@@ -187,3 +187,18 @@ def test_diff_events_reports_cancel_and_move_only_for_single_events():
     assert diff_events(old, old, now) == []
     two = [*old, Event(kst(2026, 11, 18, 10), None, False)]
     assert diff_events(two, moved, now) == []
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("비대면(https://snu-ac-kr.zoom.us/j/87149412193)", "비대면"),  # #6338: 빈 괄호가 남던 문제
+        ("서울대학교 환경대학원(82동) 113호 + Zoom", "서울대학교 환경대학원(82동) 113호"),
+        ("온라인 ( https://meet.google.com/abc )", "온라인"),
+        ("82동 113호", "82동 113호"),
+    ],
+)
+def test_clean_place(raw, expected):
+    from gses_bot.events import clean_place
+
+    assert clean_place(raw) == expected

@@ -33,7 +33,7 @@ from gses_bot.utils import KST, normalize_ws
 
 MAX_EVENTS = 8
 # 추출 규칙이 바뀌면 올립니다. 규칙 변경으로 달라진 행사는 '일정 변경' 알림 없이 조용히 갱신됩니다.
-EVENT_RULES_VERSION = 1
+EVENT_RULES_VERSION = 2
 _KO_WEEKDAYS = "월화수목금토일"
 
 
@@ -289,7 +289,8 @@ _ZOOM_TAIL = re.compile(r"\s*[(\[*+/,·]*\s*(?:zoom|줌)(?![a-z]).*$", re.I)
 
 
 def clean_place(value: str) -> str:
-    text = normalize_ws(_URL.sub("", value))
+    # '비대면(https://…zoom.us/…)' 처럼 주소를 빼고 남은 빈 괄호도 지웁니다 (#6338).
+    text = normalize_ws(re.sub(r"[(\[（]\s*[)\]）]", "", _URL.sub("", value)))
     cut = _ZOOM_TAIL.sub("", text).strip(" ,(/*+→-")
     if not cut:
         cut = "온라인 (Zoom)" if re.search(r"zoom|줌|온라인|online", text, re.I) else text

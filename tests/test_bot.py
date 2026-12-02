@@ -757,7 +757,7 @@ def test_new_seminar_card_shows_time_and_place(settings, scraper):
             "place": "서울대학교 환경대학원 82동 113호",
         }
     ]
-    assert stored["event_rules"] == 1
+    assert stored["event_rules"] == 2
     assert "deadlines" not in stored  # 행사 일시는 마감이 아님
 
 
