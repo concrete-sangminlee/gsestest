@@ -1,4 +1,9 @@
 name: GSES 공지사항 확인 및 Slack 알림
+# 실행 목록에서 모드와 계기를 바로 알 수 있게 합니다 (릴레이·Watchdog 집계도 이 이름을 씁니다).
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch'
+      && format('GSES 봇 · {0} · {1}', inputs.mode, inputs.via || 'manual')
+      || format('GSES 봇 · run · {0}', github.event_name) }}
 
 on:
   schedule:
@@ -43,15 +48,14 @@ on:
         description: 'state 가 없을 때도 최신 글 1건 전송'
         type: boolean
         default: false
+      via:
+        description: '실행 계기 (manual / chain / watchdog / cron) — 기록용'
+        type: string
+        default: manual
 
 permissions:
   contents: write  # bot-state 브랜치에 state.json 저장
   actions: write   # 비활성 자동 중지 방지 / 스케줄 재등록 (워크플로 enable API)
-
-# 실행이 겹치면 같은 글을 두 번 보내거나 state 가 덮어써질 수 있으므로 직렬화합니다.
-concurrency:
-  group: gses-notice-bot
-  cancel-in-progress: false
 
 env:
   STATE_BRANCH: bot-state
@@ -63,6 +67,13 @@ jobs:
     name: 공지 확인 및 전송
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # 실행이 겹치면 같은 글을 두 번 보내거나 state 가 덮어써질 수 있으므로 직렬화합니다.
+    # (작업 단위로 걸어 두어, 대기 타이머로 기다리는 릴레이 작업이 다음 실행을 막지 않게 합니다)
+    concurrency:
+      group: gses-notice-bot
+      cancel-in-progress: false
+    outputs:
+      chain: ${{ steps.chain.outputs.ready }}
     steps:
       - name: 저장소 체크아웃
         uses: actions/checkout@v7
@@ -149,3 +160,34 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --method PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/check_announcements.yml/enable"
+
+      - name: 릴레이 확인 (대기 타이머 환경이 있으면 켜짐)
+        id: chain
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode || 'run' }}
+        run: scripts/chain.sh check
+
+  # 대기 타이머 릴레이: 'bot-chain' 환경의 대기 타이머만큼 (러너 없이) 기다렸다가 다음 실행을 요청합니다.
+  # 환경이 없거나 타이머가 없으면 notify 의 확인 단계가 ready=false 를 내므로 이 작업은 건너뜁니다.
+  chain:
+    name: 다음 실행 예약 (대기 타이머)
+    needs: notify
+    if: always() && needs.notify.outputs.chain == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: bot-chain
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+      - name: 다음 실행 요청
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHAIN_REF: ${{ github.event.repository.default_branch || 'main' }}
+        run: scripts/chain.sh relay

@@ -30,7 +30,7 @@ code="$(curl -sS -o "$body" -w '%{http_code}' -X POST \
   -H "Authorization: Bearer ${TOKEN}" \
   -H "X-GitHub-Api-Version: 2022-11-28" \
   -H "Content-Type: application/json" \
-  --data "{\"ref\":\"${REF}\",\"inputs\":{\"mode\":\"run\"}}" \
+  --data "{\"ref\":\"${REF}\",\"inputs\":{\"mode\":\"run\",\"via\":\"cron\"}}" \
   "${API}/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches")" || code="000"
 
 case "$code" in
