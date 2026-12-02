@@ -5,8 +5,44 @@
   <link rel="alternate" href="https://gses.snu.ac.kr/news/notice/notice"/>
   <link rel="self" href="https://raw.githubusercontent.com/concrete-sangminlee/gsestest/bot-state/feed.xml"/>
   <id>tag:gses-notice-bot,2026:feed</id>
-  <updated>2026-12-01T00:00:00+09:00</updated>
+  <updated>2026-12-02T00:00:00+09:00</updated>
   <author><name>GSES Notice Bot</name></author>
+  <entry>
+    <title>[공지사항] 「서울대학교 AI 정보 포털」 시범 운영 및 개선 의견 접수 안내</title>
+    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6339"/>
+    <id>tag:gses-notice-bot,2026:post-6339</id>
+    <updated>2026-12-02T00:00:00+09:00</updated>
+    <published>2026-12-02T00:00:00+09:00</published>
+    <category term="대학원 알림"/>
+    <summary>공지사항 · 대학원 알림</summary>
+  </entry>
+  <entry>
+    <title>[세미나 및 강연] [환경대학원 제272차 콜로키움] Small City Studies and Their Representation in Planning Scholarship: A Network Analysis</title>
+    <link href="https://gses.snu.ac.kr/news/notice/seminars?md=v&amp;bbsidx=6338"/>
+    <id>tag:gses-notice-bot,2026:post-6338</id>
+    <updated>2026-12-02T00:00:00+09:00</updated>
+    <published>2026-12-02T00:00:00+09:00</published>
+    <category term="대학원 콜로키엄"/>
+    <summary>세미나 및 강연 · 대학원 콜로키엄</summary>
+  </entry>
+  <entry>
+    <title>[공지사항] 화성시인재육성재단 영재교육원 2027학년도 위촉 강사풀 모집 공고</title>
+    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6337"/>
+    <id>tag:gses-notice-bot,2026:post-6337</id>
+    <updated>2026-12-02T00:00:00+09:00</updated>
+    <published>2026-12-02T00:00:00+09:00</published>
+    <category term="대학원 알림"/>
+    <summary>공지사항 · 대학원 알림</summary>
+  </entry>
+  <entry>
+    <title>[공지사항] 서울대학교 개교 80주년 기념 특별 영상 공유 및 활용 안내</title>
+    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6336"/>
+    <id>tag:gses-notice-bot,2026:post-6336</id>
+    <updated>2026-12-02T00:00:00+09:00</updated>
+    <published>2026-12-02T00:00:00+09:00</published>
+    <category term="대학원 알림"/>
+    <summary>공지사항 · 대학원 알림</summary>
+  </entry>
   <entry>
     <title>[공지사항] 2026년 12월 환경대학원 자료실 운영 시간표</title>
     <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6335"/>
@@ -420,41 +456,5 @@
     <published>2026-10-28T00:00:00+09:00</published>
     <category term="대학원 콜로키엄"/>
     <summary>세미나 및 강연 · 대학원 콜로키엄</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 한국건설기술연구원 연구시설·장비 공동활용 안내</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6288"/>
-    <id>tag:gses-notice-bot,2026:post-6288</id>
-    <updated>2026-10-27T00:00:00+09:00</updated>
-    <published>2026-10-27T00:00:00+09:00</published>
-    <category term="대학원 알림"/>
-    <summary>공지사항 · 대학원 알림</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 2027학년도 수의과대학 수시모집 전형에 따른 건물 통제 안내</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6287"/>
-    <id>tag:gses-notice-bot,2026:post-6287</id>
-    <updated>2026-10-27T00:00:00+09:00</updated>
-    <published>2026-10-27T00:00:00+09:00</published>
-    <category term="대학원 알림"/>
-    <summary>공지사항 · 대학원 알림</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 2027학년도 사범대학 수시모집 입학 전형에 따른 건물 통제 안내</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6286"/>
-    <id>tag:gses-notice-bot,2026:post-6286</id>
-    <updated>2026-10-26T00:00:00+09:00</updated>
-    <published>2026-10-26T00:00:00+09:00</published>
-    <category term="대학원 알림"/>
-    <summary>공지사항 · 대학원 알림</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 흥캠퍼스 교육협력동 지붕 설치공사에 따른 차량 진출입 안내</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6285"/>
-    <id>tag:gses-notice-bot,2026:post-6285</id>
-    <updated>2026-10-26T00:00:00+09:00</updated>
-    <published>2026-10-26T00:00:00+09:00</published>
-    <category term="대학원 알림"/>
-    <summary>공지사항 · 대학원 알림</summary>
   </entry>
 </feed>

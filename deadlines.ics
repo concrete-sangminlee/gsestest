@@ -230,6 +230,25 @@ TRIGGER:-P1D
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:gses-6337-20261210T0600@gses-notice-bot
+DTSTAMP:20261202T082535Z
+DTSTART:20261210T053000Z
+DTEND:20261210T060000Z
+SUMMARY:⏰ 모집기간 마감 — 화성시인재육성재단 영재교
+ 육원 2027학년도 위촉 강사풀 모집 공고
+DESCRIPTION:공지사항 · 화성시인재육성재단 영재교육원 202
+ 7학년도 위촉 강사풀 모집 공고\nhttps://gses.snu.ac.kr/news/not
+ ice/notice?md=v&bbsidx=6337
+URL:https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6337
+CATEGORIES:공지사항
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:⏰ 모집기간 마감
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:gses-6325-20261211T0900@gses-notice-bot
 DTSTAMP:20261123T094316Z
 DTSTART:20261211T083000Z
