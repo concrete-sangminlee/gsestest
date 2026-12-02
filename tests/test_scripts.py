@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -77,7 +78,7 @@ def test_trigger_bot_statuses(tmp_path, status, code, message):
         in args
     )
     assert "Authorization: Bearer github_pat_test" in args
-    assert '{"ref":"main","inputs":{"mode":"run"}}' in args
+    assert '{"ref":"main","inputs":{"mode":"run","via":"cron"}}' in args
     # 응답 없는 API 때문에 cron 작업이 멈추지 않도록 시간 제한이 있어야 합니다.
     assert args[args.index("--max-time") + 1] == "30"
     assert args[args.index("--connect-timeout") + 1] == "10"
@@ -209,3 +210,145 @@ def test_state_branch_fails_instead_of_resetting_when_remote_is_unreachable(stat
     assert "접속할 수 없습니다" in result.stderr
     assert result.stderr.count("다시 시도합니다") == 2
     assert not (work / ".state" / "state.json").exists()
+
+
+# ---------------------------------------------------------------------- chain.sh (대기 타이머 릴레이)
+CHAIN_GH = r"""
+echo "gh $*" >> "$GH_LOG"
+case "$*" in
+  *"environments/bot-chain"*) [ -n "${FAKE_ENV_FAIL:-}" ] && exit 1; printf '%s' "$FAKE_ENV" ;;
+  *"actions/runs/123"*) printf '{"id": 123, "created_at": "%s"}' "$FAKE_CREATED" ;;
+  *"runs?per_page=20"*) printf '%s' "$FAKE_RUNS" ;;
+  *"--method POST"*) echo "dispatched" ;;
+esac
+"""
+TIMER_25 = (
+    '{"protection_rules": [{"id": 1, "node_id": "x", "type": "wait_timer", "wait_timer": 25}]}'
+)
+
+
+def minutes_ago(minutes: int) -> str:
+    return subprocess.run(
+        ["date", "-u", "-d", f"-{minutes} minutes", "+%Y-%m-%dT%H:%M:%SZ"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+
+
+def chain(tmp_path: Path, command: str, **env: str) -> tuple[subprocess.CompletedProcess, str, str]:
+    bin_dir = fake_bin(tmp_path, "gh", CHAIN_GH)
+    fake_bin(tmp_path, "curl", "exit 22\n")  # 인증 없는 조회도 실패하는 경우
+    log, output = tmp_path / "gh.log", tmp_path / "output.txt"
+    log.touch()
+    defaults = {
+        "GITHUB_REPOSITORY": "o/r",
+        "GITHUB_RUN_ID": "123",
+        "GH_LOG": str(log),
+        "GITHUB_OUTPUT": str(output),
+        "FAKE_ENV": TIMER_25,
+        "FAKE_CREATED": minutes_ago(27),
+        "FAKE_RUNS": '{"workflow_runs": []}',
+    }
+    result = subprocess.run(
+        ["bash", str(ROOT / "scripts" / "chain.sh"), command],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", **defaults, **env},
+        cwd=tmp_path,
+        check=False,
+    )
+    out = output.read_text(encoding="utf-8") if output.exists() else ""
+    return result, log.read_text(encoding="utf-8"), out
+
+
+@pytest.mark.parametrize(
+    ("env", "ready"),
+    [
+        ({}, "true"),
+        ({"FAKE_ENV": '{"protection_rules": []}'}, "false"),  # 타이머 없는 환경 (자동 생성 등)
+        ({"FAKE_ENV": TIMER_25.replace("25", "3")}, "false"),  # 너무 짧은 타이머
+        ({"FAKE_ENV_FAIL": "1"}, "false"),  # 환경 없음 / 조회 실패
+        ({"MODE": "status"}, "false"),  # 정기 실행이 아닌 수동 모드
+        ({"MODE": "digest"}, "true"),
+    ],
+)
+def test_chain_check(tmp_path, env, ready):
+    result, _, out = chain(tmp_path, "check", **env)
+    assert result.returncode == 0, result.stderr
+    assert f"ready={ready}" in out
+
+
+def relay(tmp_path: Path, **env: str) -> tuple[subprocess.CompletedProcess, str]:
+    result, calls, _ = chain(tmp_path, "relay", **env)
+    return result, calls
+
+
+def test_chain_relay_dispatches_next_run(tmp_path):
+    result, calls = relay(tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert "--method POST repos/o/r/actions/workflows/check_announcements.yml/dispatches" in calls
+    assert "inputs[mode]=run" in calls and "inputs[via]=chain" in calls
+
+
+def test_chain_relay_stops_when_timer_was_not_applied(tmp_path):
+    """대기 타이머 없이 바로 실행됐다면(1분 경과) 요청을 멈춰 연속 재실행 폭주를 막습니다."""
+    result, calls = relay(tmp_path, FAKE_CREATED=minutes_ago(1))
+    assert result.returncode == 0
+    assert "--method POST" not in calls
+    assert "적용되지 않았습니다" in result.stdout
+
+
+def test_chain_relay_stops_when_timer_removed(tmp_path):
+    result, calls = relay(tmp_path, FAKE_ENV='{"protection_rules": []}')
+    assert result.returncode == 0 and "--method POST" not in calls
+
+
+def test_chain_relay_yields_to_newer_regular_run(tmp_path):
+    newer = json.dumps(
+        {
+            "workflow_runs": [
+                {
+                    "id": 200,
+                    "created_at": minutes_ago(5),
+                    "conclusion": None,
+                    "display_title": "GSES 봇 · run · schedule",
+                }
+            ]
+        }
+    )
+    result, calls = relay(tmp_path, FAKE_RUNS=newer)
+    assert result.returncode == 0 and "--method POST" not in calls
+    assert "이어 가므로" in result.stdout
+
+
+@pytest.mark.parametrize(
+    "title_and_conclusion",
+    [
+        ("GSES 봇 · status · manual", "success"),  # 릴레이하지 않는 수동 모드
+        ("GSES 봇 · run · schedule", "cancelled"),  # 동시 실행 제한으로 취소된 실행
+    ],
+)
+def test_chain_relay_ignores_runs_that_will_not_continue(tmp_path, title_and_conclusion):
+    title, conclusion = title_and_conclusion
+    runs = json.dumps(
+        {
+            "workflow_runs": [
+                {
+                    "id": 200,
+                    "created_at": minutes_ago(5),
+                    "conclusion": conclusion,
+                    "display_title": title,
+                },
+                {
+                    "id": 123,
+                    "created_at": minutes_ago(27),
+                    "conclusion": None,
+                    "display_title": "GSES 봇 · run · chain",
+                },
+            ]
+        }
+    )
+    result, calls = relay(tmp_path, FAKE_RUNS=runs)
+    assert result.returncode == 0, result.stderr
+    assert "--method POST" in calls

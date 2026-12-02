@@ -27,7 +27,8 @@ GitHub Actions 에서 30분마다 실행되며, 서버 없이 무료로 운영�
 | 🚨 **장애 감시** | 연속 수집 실패 시 Slack 장애 알림 1회, 복구되면 복구 알림 |
 | 🗄️ **만료 없는 상태 저장** | `bot-state` 브랜치에 커밋 (Artifact 90일·Cache 7일 만료 문제 해결), 이력 추적 가능 |
 | 🔋 **자동 중지 방지** | 매 실행·배포마다 워크플로 재활성화 API 호출 → 60일 비활성 중지 방지 + 스케줄 재등록 |
-| ⏱ **외부 cron** (권장) | cron-job.org 등이 30분마다 GitHub API 로 봇을 실행 → GitHub 예약 실행이 버려져도 정시 동작 ([설정](#외부-cron-으로-실행-권장)) |
+| 🔁 **대기 타이머 릴레이** (권장) | 실행이 끝나면 Environment 대기 타이머(25분)만큼 러너 없이 기다렸다가 다음 실행 → 외부 서비스·토큰 없이 약 27분 간격 ([설정 1분](#대기-타이머-릴레이-권장-1분-설정)) |
+| ⏱ **외부 cron** (대안) | cron-job.org 등이 30분마다 GitHub API 로 봇을 실행 ([설정](#외부-cron-으로-실행-대안)) |
 | 🐕 **Watchdog** | 별도 워크플로가 매시간 봇의 마지막 실행을 확인, 60분 넘게 비었으면 직접 실행 + 최근 24시간 트리거별 실행 수 표시 |
 | 💓 **생존 신호** (선택) | healthchecks.io 등에 매 실행 신호 → 봇이 멈추면 외부 서비스가 메일로 알려 줌 |
 
@@ -48,10 +49,13 @@ v1 봇은 **2026-05-08 이후 약 6개월간 멈춰 있었습니다.**
 - **v2.2 이후 실측 (11/05~11/09)**: 봇은 정상 동작했지만(19회 모두 성공, 놓친 글 없음) GitHub 예약 실행은
   하루 48번 예정 중 **약 5번(≈10%)만** 실행돼 간격이 4~8시간까지 벌어졌습니다. 부하가 높으면 GitHub 가 예약 실행을
   버리는 공식 동작이라 저장소 쪽에서 고칠 수 없고, 월요일 한 번뿐인 주간 브리핑 슬롯도 버려졌습니다(11/09).
-  → v2.3: 주간 브리핑은 그 주 아무 실행에서나 보내도록 바꾸고, **[외부 cron](#외부-cron-으로-실행-권장)** 설정을 추가했습니다.
+  → v2.3: 주간 브리핑은 그 주 아무 실행에서나 보내도록 바꾸고, **[외부 cron](#외부-cron-으로-실행-대안)** 설정을 추가했습니다.
 
 - **v2.3 이후 실측 (11/13~11/25)**: 실행 84회 모두 성공(GitHub 스케줄 45, Watchdog 39), 실행 간격 중앙값 3.8시간·최대 8시간.
   Watchdog 이 실행의 절반 가까이를 채우고 있습니다. 외부 cron 은 아직 설정되지 않았습니다.
+
+- **v2.5 이후 실측 (11/26~12/02)**: 실행 34회 모두 성공했지만 하루 5.8회, **최대 17.8시간 공백**(봇·Watchdog 모두 멈춤).
+  → v2.6: 외부 서비스 없이 저장소 설정 1분으로 약 27분 간격을 만드는 [대기 타이머 릴레이](#대기-타이머-릴레이-권장-1분-설정).
   → v2.3.2: 실행 간격을 감안해 리마인더 시각을 08시로 앞당기고(09시 기준이면 08:46 실행이 대기해 15:32 에야 감),
   수동 브리핑 이중 발송·새 글 카드와 리마인더 중복을 없앴습니다. v2.4: 세미나·행사 일시·장소를 읽습니다.
 
@@ -98,7 +102,29 @@ v1 봇은 **2026-05-08 이후 약 6개월간 멈춰 있었습니다.**
 
 > Webhook URL 은 절대 코드/README 에 커밋하지 마세요.
 
-## 외부 cron 으로 실행 (권장)
+## 대기 타이머 릴레이 (권장, 1분 설정)
+
+GitHub 예약 실행은 부하가 높으면 버려집니다. 이 저장소 실측: **11/26~12/02 하루 5.8회, 최대 17.8시간 공백**
+(12/01 12:04 ~ 12/02 05:57 KST 동안 봇도 Watchdog 도 한 번도 실행되지 않음). 이 상태면 전날 아침 리마인더와
+새 글 알림이 반나절씩 늦습니다.
+
+릴레이는 실행이 끝날 때 `bot-chain` 환경의 **대기 타이머**만큼 기다렸다가 다음 실행을 요청합니다.
+기다리는 동안은 러너를 쓰지 않고 과금 시간에도 들어가지 않습니다 (GitHub 문서: *Wait time will not count towards your
+billable time*). 외부 서비스·토큰이 필요 없고, 저장소 관리자가 **한 번만** 아래를 해 두면 됩니다.
+
+1. 저장소 **Settings → Environments → New environment** → 이름 `bot-chain` → *Configure environment*
+2. **Wait timer** 체크 → `25` (분) → **Save protection rules**
+3. 끝. 다음 실행부터 자동으로 이어집니다 (바로 시작하려면 *Actions → GSES 공지사항 확인 및 Slack 알림 → Run workflow*).
+
+- 실행 목록에 `GSES 봇 · run · chain` 이 약 27분 간격으로 쌓이면 동작 중입니다. 실행마다 `bot-chain` 환경에
+  배포 기록(deployment)이 하나씩 남습니다 (저장소 첫 화면의 *Deployments* — 무시해도 됩니다).
+- **끄기**: 환경의 Wait timer 를 해제하거나 환경을 삭제. 다음 차례부터 릴레이가 멈추고 예약 실행·Watchdog 만 남습니다.
+- **안전장치**: 환경이 없거나 타이머가 10분 미만이면 릴레이 작업 자체를 건너뜁니다(없는 환경을 참조하면 GitHub 가 보호 규칙
+  없이 자동 생성하므로 먼저 확인). 타이머가 실제로 적용되지 않은 채 실행되면(실행 후 경과 시간으로 확인) 다음 요청을 멈추고,
+  더 최근에 시작된 정기 실행이 있으면 그쪽에 넘겨 릴레이가 항상 하나만 돌게 합니다.
+- 릴레이가 어떤 이유로 끊겨도 GitHub 예약 실행이나 Watchdog 이 실행되는 순간 다시 이어집니다.
+
+## 외부 cron 으로 실행 (대안)
 
 GitHub 예약 실행은 부하가 높으면 버려집니다(이 저장소 실측 약 10%만 실행). 무료 외부 cron 서비스가 30분마다
 GitHub API 로 봇을 실행하게 하면 정시에 돕니다. 한 번만 설정하면 되고 5분 정도 걸립니다.
@@ -132,7 +158,7 @@ GSES_DISPATCH_TOKEN=github_pat_여기에_붙여넣기 scripts/trigger_bot.sh
 | Execution schedule | *Every 30 minutes* |
 | ADVANCED → Request method | `POST` |
 | ADVANCED → Headers | 아래 4개 (Key / Value) |
-| ADVANCED → Request body | `{"ref":"main","inputs":{"mode":"run"}}` |
+| ADVANCED → Request body | `{"ref":"main","inputs":{"mode":"run","via":"cron"}}` |
 | Notifications (선택) | *Notify me when execution fails* 켜기 → 토큰 만료 시 메일로 알 수 있음 |
 
 | Header key | Value |
@@ -147,7 +173,7 @@ GSES_DISPATCH_TOKEN=github_pat_여기에_붙여넣기 scripts/trigger_bot.sh
 ### 3) 동작 확인
 
 - Actions 탭: 30분마다 `workflow_dispatch` 실행이 생깁니다 (실행자 = 토큰 주인).
-- `Bot Watchdog` 실행의 Summary: `최근 24시간 봇 실행: 외부 cron·수동 48 · GitHub 스케줄 5 …` 처럼 트리거별 횟수가 나옵니다.
+- `Bot Watchdog` 실행의 Summary: `최근 24시간 봇 실행: 대기 타이머 릴레이 50 · GitHub 스케줄 5 · Watchdog 1 …` 처럼 트리거별 횟수가 나옵니다.
 - 직접 운영하는 서버가 있다면 cron-job.org 대신 crontab 에 `*/30 * * * * GSES_DISPATCH_TOKEN=… /path/to/scripts/trigger_bot.sh` 도 됩니다.
 
 > 공개 저장소의 GitHub Actions 실행 시간은 무료입니다. 30분마다 1분 이내로 끝나며, 학교 사이트에는 실행당 4번만 요청합니다.
@@ -418,7 +444,8 @@ cron 으로 돌릴 때는 아래 예처럼 등록하세요 (경로는 환경에 
 | 증상 | 확인할 것 |
 |---|---|
 | 알림이 전혀 안 옴 | Actions 탭에서 워크플로가 **Enabled** 인지, 최근 실행이 있는지 확인 → `mode: ping` |
-| 실행 간격이 몇 시간씩 벌어짐 | GitHub 예약 실행이 버려지는 것입니다. [외부 cron](#외부-cron-으로-실행-권장) 을 설정하세요 |
+| 실행 간격이 몇 시간씩 벌어짐 | GitHub 예약 실행이 버려지는 것입니다. [대기 타이머 릴레이](#대기-타이머-릴레이-권장-1분-설정)(1분 설정) 또는 [외부 cron](#외부-cron-으로-실행-대안) |
+| 릴레이가 안 이어짐 | 봇 실행의 *릴레이 확인* 단계 로그: `대기 타이머가 없거나` → 환경 설정 확인 / *다음 실행 예약* 작업의 Summary 에 멈춘 이유 |
 | 외부 cron 이 401/403 | 401: 토큰 만료·오타 → 새 토큰으로 헤더 교체 / 403: 토큰에 Actions `Read and write` 권한 추가 |
 | `active` 인데 정기 실행이 없음 | `Bot Watchdog` 실행 기록(Summary)에 마지막 봇 실행 시각이 나옵니다. 둘 다 멈췄다면 **⋯ → Disable → Enable** 또는 `Run workflow` 한 번 |
 | 캘린더에 안 보임 | Google Calendar 는 구독 캘린더를 몇 시간~하루 간격으로 새로 읽습니다. `.ics` 주소를 브라우저로 열어 최신인지 확인 |
@@ -468,6 +495,7 @@ CI 는 Python 3.10–3.13 에서 테스트, Ruff, ShellCheck 를 실행합니다
 ├── scripts/state_branch.sh          # bot-state 브랜치 복원/저장 (+ 구독 파일 공개)
 ├── scripts/watchdog.sh              # 봇이 멈췄으면 직접 실행 + 트리거별 실행 수
 ├── scripts/trigger_bot.sh           # 외부 cron/토큰 확인용 workflow_dispatch 호출
+├── scripts/chain.sh                 # 대기 타이머 릴레이 (check: 켤지 판단, relay: 다음 실행 요청)
 ├── tests/                           # pytest + 실제 HTML 픽스처
 ├── fetch_announcements.py           # v1 호환 진입점
 └── .github/workflows/
