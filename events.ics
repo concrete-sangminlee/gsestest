@@ -10,37 +10,6 @@ X-WR-CALDESC:게시판 공지에서 자동 추출한 세미나·행사 일
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:gses-ev-6331-20261202T0430@gses-notice-bot
-DTSTAMP:20261124T055523Z
-DTSTART:20261202T043000Z
-DTEND:20261202T053000Z
-SUMMARY:세계 토양의 날 기념행사 안내
-DESCRIPTION:공지사항 · 세계 토양의 날 기념행사 안내\n12.02
-  (수) 13:30\nhttps://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6331
-LOCATION:aT센터 5층 그랜드홀(서울 서초구 소재)
-URL:https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6331
-CATEGORIES:공지사항
-STATUS:CONFIRMED
-TRANSP:TRANSPARENT
-END:VEVENT
-BEGIN:VEVENT
-UID:gses-ev-6332-20261202T0700@gses-notice-bot
-DTSTAMP:20261125T053147Z
-DTSTART:20261202T070000Z
-DTEND:20261202T080000Z
-SUMMARY:[환경대학원 제269차 콜로키움] Urban cooling research and
-  policy development in Sydney\, Australia
-DESCRIPTION:세미나 및 강연 · [환경대학원 제269차 콜로키움
- ] Urban cooling research and policy development in Sydney\, Australia\n12.
- 02 (수) 16:00~17:00\nhttps://gses.snu.ac.kr/news/notice/seminars?md=v&bbs
- idx=6332
-LOCATION:서울대학교 환경대학원 82동 113호
-URL:https://gses.snu.ac.kr/news/notice/seminars?md=v&bbsidx=6332
-CATEGORIES:세미나 및 강연
-STATUS:CONFIRMED
-TRANSP:TRANSPARENT
-END:VEVENT
-BEGIN:VEVENT
 UID:gses-ev-6334-20261204T0200@gses-notice-bot
 DTSTAMP:20261127T040754Z
 DTSTART:20261204T020000Z

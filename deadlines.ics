@@ -10,46 +10,6 @@ X-WR-CALDESC:게시판 공지에서 자동 추출한 마감 일정 · https
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:gses-6297-20261202T0800@gses-notice-bot
-DTSTAMP:20261105T092845Z
-DTSTART:20261202T073000Z
-DTEND:20261202T080000Z
-SUMMARY:⏰ ①논문원고 & ②유사도 검사지 제출 마감 — [환
- 경관리학과] 2026-2 환경관리학과 석사논문 최종심사 공
- 고 / Final Thesis Defense (Master/Dept. of Environmental Management)
-DESCRIPTION:공지사항 · [환경관리학과] 2026-2 환경관리학과 
- 석사논문 최종심사 공고 / Final Thesis Defense (Master/Dept. of E
- nvironmental Management)\nhttps://gses.snu.ac.kr/news/notice/notice?md=v&b
- bsidx=6297
-URL:https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6297
-CATEGORIES:공지사항
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:⏰ ①논문원고 & ②유사도 검사지 제출 마감
-TRIGGER:-P1D
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:gses-6327-20261202T1459@gses-notice-bot
-DTSTAMP:20261126T010532Z
-DTSTART;VALUE=DATE:20261202
-DTEND;VALUE=DATE:20261203
-SUMMARY:⏰ 제출기한 마감 — 2027년 우수 대학원생 융복합 
- 자율연구 지원 신청 안내
-DESCRIPTION:공지사항 · 2027년 우수 대학원생 융복합 자율연
- 구 지원 신청 안내\nhttps://gses.snu.ac.kr/news/notice/notice?md=v&b
- bsidx=6327
-URL:https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6327
-CATEGORIES:공지사항
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:⏰ 제출기한 마감
-TRIGGER:-P1D
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:gses-6260-20261202T2359@gses-notice-bot
 DTSTAMP:20261105T092845Z
 DTSTART:20261202T232900Z
@@ -348,6 +308,26 @@ TRIGGER:-P1D
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:gses-6341-20261221T0900@gses-notice-bot
+DTSTAMP:20261203T184536Z
+DTSTART:20261221T083000Z
+DTEND:20261221T090000Z
+SUMMARY:⏰ 접수기간 마감 — 서울대학교 환경대학원 4단계
+  BK21 대전환기 지속가능도시 혁신인재 양성단 박사후연
+ 구원 채용 공고
+DESCRIPTION:새소식 · 서울대학교 환경대학원 4단계 BK21 대
+ 전환기 지속가능도시 혁신인재 양성단 박사후연구원 채
+ 용 공고\nhttps://gses.snu.ac.kr/news/notice/news?md=v&bbsidx=6341
+URL:https://gses.snu.ac.kr/news/notice/news?md=v&bbsidx=6341
+CATEGORIES:새소식
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:⏰ 접수기간 마감
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:gses-6323-20270205T0700@gses-notice-bot
 DTSTAMP:20261120T070003Z
 DTSTART:20270205T063000Z
@@ -380,6 +360,26 @@ TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:⏰ 서류 제출 마감
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gses-6341-20270831T1459@gses-notice-bot
+DTSTAMP:20261203T184536Z
+DTSTART;VALUE=DATE:20270831
+DTEND;VALUE=DATE:20270901
+SUMMARY:⏰ 계약기간 마감 — 서울대학교 환경대학원 4단계
+  BK21 대전환기 지속가능도시 혁신인재 양성단 박사후연
+ 구원 채용 공고
+DESCRIPTION:새소식 · 서울대학교 환경대학원 4단계 BK21 대
+ 전환기 지속가능도시 혁신인재 양성단 박사후연구원 채
+ 용 공고\nhttps://gses.snu.ac.kr/news/notice/news?md=v&bbsidx=6341
+URL:https://gses.snu.ac.kr/news/notice/news?md=v&bbsidx=6341
+CATEGORIES:새소식
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:⏰ 계약기간 마감
 TRIGGER:-P1D
 END:VALARM
 END:VEVENT
