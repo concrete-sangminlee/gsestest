@@ -5,8 +5,17 @@
   <link rel="alternate" href="https://gses.snu.ac.kr/news/notice/notice"/>
   <link rel="self" href="https://raw.githubusercontent.com/concrete-sangminlee/gsestest/bot-state/feed.xml"/>
   <id>tag:gses-notice-bot,2026:feed</id>
-  <updated>2026-12-03T00:00:00+09:00</updated>
+  <updated>2026-12-07T00:00:00+09:00</updated>
   <author><name>GSES Notice Bot</name></author>
+  <entry>
+    <title>[공지사항] [220동] 6층 생명공학공동연구원 산하 생물정보연구소 공간 환경개선 공사에 따른 협조 요청</title>
+    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6342"/>
+    <id>tag:gses-notice-bot,2026:post-6342</id>
+    <updated>2026-12-07T00:00:00+09:00</updated>
+    <published>2026-12-07T00:00:00+09:00</published>
+    <category term="대학원 알림"/>
+    <summary>공지사항 · 대학원 알림</summary>
+  </entry>
   <entry>
     <title>[새소식] 서울대학교 환경대학원 4단계 BK21 대전환기 지속가능도시 혁신인재 양성단 박사후연구원 채용 공고</title>
     <link href="https://gses.snu.ac.kr/news/notice/news?md=v&amp;bbsidx=6341"/>
@@ -447,14 +456,5 @@
     <published>2026-10-29T00:00:00+09:00</published>
     <category term="학사 논문"/>
     <summary>공지사항 · 학사 논문</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 2026학년도 Lab 단위 심리검사 진단 프로그램</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6291"/>
-    <id>tag:gses-notice-bot,2026:post-6291</id>
-    <updated>2026-10-28T00:00:00+09:00</updated>
-    <published>2026-10-28T00:00:00+09:00</published>
-    <category term="학사 학생"/>
-    <summary>공지사항 · 학사 학생</summary>
   </entry>
 </feed>
