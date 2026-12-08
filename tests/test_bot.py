@@ -826,3 +826,101 @@ def test_cancelled_event_is_announced_once_and_not_reminded(settings, scraper, s
     again = FakeSlack()
     bot_at(settings, scraper, at(11, 3, 12, 0), again).run()
     assert again.messages == []
+
+
+# ---------------------------------------------------------------------- v2.7: 변경 감지·실패 처리 보강
+def test_title_change_also_reports_deadline_change(settings, scraper, session):
+    """제목과 마감이 같은 실행에서 바뀌어도 '마감 변경'(옛 날짜 → 새 날짜)을 알립니다."""
+    baseline(settings, scraper)
+    state = State.load(settings.state_file)
+    state.update_title("6298", "옛 제목")
+    state.save(settings.state_file, NOW)
+    move_proposal_deadline(session)
+    for notify in (True, False):
+        settings.notify_title_changes = notify
+        slack = FakeSlack()
+        report = bot_at(settings, scraper, at(11, 5, 14, 0), slack).run()
+        if notify:
+            assert [d[2].at.day for d in report.deadline_changes] == [1]
+            assert len(change_texts(slack)) == 1
+            assert "11.27" in change_texts(slack)[0] or "11.27" in json.dumps(slack.messages)
+            break
+
+
+def test_unsent_change_is_retried_when_other_change_message_fails(settings, scraper, session):
+    """마감 변경 알림 전송이 실패하면 같은 실행의 행사 변경도 기록하지 않아 다음 실행에서 둘 다 다시 감지."""
+    bot_at(settings, scraper, at(11, 2, 10, 0), FakeSlack()).run()
+    move_proposal_deadline(session)
+    session.pages[SEMINAR] = session.pages[SEMINAR].replace("15:00~17:00", "16:00~18:00", 1)
+    failed = bot_at(settings, scraper, at(11, 3, 10, 30), FakeSlack(fail_on=1)).run()
+    assert failed.exit_code == EXIT_FAILURE
+    stored = saved(settings)["seen"]["6290"]["events"][0]
+    assert stored["start"] == "2026-11-04T15:00+09:00"  # 알리지 못한 행사 변경은 반영 안 됨
+    retry = FakeSlack()
+    report = bot_at(settings, scraper, at(11, 3, 11, 0), retry).run()
+    assert report.deadline_changes and report.event_changes
+    texts = [m["text"] for m in retry.messages]
+    assert any(t.startswith("📅 마감 일정 변경") for t in texts)
+    assert any(t.startswith("🕒 행사 일정 변경") for t in texts)
+
+
+def test_deleted_post_leaves_recheck_queue_and_stops_reminders(settings, scraper, session):
+    """다시 읽기가 3번(하루 간격) 연속 실패한 글은 삭제된 것으로 보고 마감을 지웁니다."""
+    baseline(settings, scraper)
+    del session.pages[DETAIL_6298]  # 글 삭제 → 상세 404
+    for day in (6, 7, 8):
+        bot_at(settings, scraper, at(11, day, 10), FakeSlack()).run()
+        entry = saved(settings)["seen"]["6298"]
+        if day < 8:
+            assert entry["detail_failures"] == day - 5 and entry["deadlines"]
+    assert "deadlines" not in entry and "detail_failures" not in entry
+    slack = FakeSlack()
+    bot_at(settings, scraper, at(11, 26, 9, 10), slack).run()
+    assert reminder_texts(slack) == []
+
+
+def test_all_day_event_reminder_until_noon(settings, scraper):
+    """종일 행사는 당일 정오 전까지는 '오늘 행사'로 알릴 수 있음 (실행 간격이 18시간씩 벌어져도)."""
+    from gses_bot.events import Event
+
+    bot_at(settings, scraper, at(11, 2, 10, 0), FakeSlack()).run()
+    settings.deadline_recheck_hours = 0  # 아래에서 넣은 종일 행사를 다시 읽기로 덮어쓰지 않게
+    state = State.load(settings.state_file)
+    state.seen["6290"]["events"] = [
+        Event(at(11, 10, 0, 0), None, True).to_dict()  # 종일 행사
+    ]
+    state.save(settings.state_file, NOW)
+    early = FakeSlack()
+    bot_at(settings, scraper, at(11, 9, 7, 0), early).run()  # 전날 아침 8시 전
+    assert event_reminder_texts(early) == []
+    slack = FakeSlack()
+    bot_at(settings, scraper, at(11, 10, 1, 0), slack).run()  # 다음 실행은 당일 새벽
+    assert [t.split(":")[0] for t in event_reminder_texts(slack)] == ["🕒 오늘 행사"]
+    late = FakeSlack()
+    bot_at(settings, scraper, at(11, 10, 13, 0), late).run()
+    assert event_reminder_texts(late) == []
+
+
+def test_failed_board_scan_does_not_prune(settings, scraper, session):
+    """수집에 실패한 게시판의 글은 '보이는 글'이 아니므로, 그 실행에서는 state 를 정리하지 않습니다."""
+    baseline(settings, scraper)
+    settings.max_state_entries = 40  # 50건 → 정리 대상 10건
+    session.fail.add(f"{BASE}/news/notice/notice")
+    report = make_bot(settings, scraper, FakeSlack()).run()
+    assert report.failed and len(saved(settings)["seen"]) == 50
+    session.fail.clear()
+    make_bot(settings, scraper, FakeSlack()).run()
+    assert len(saved(settings)["seen"]) <= 50
+
+
+def test_stale_full_title_is_dropped_after_title_change(settings, scraper):
+    from gses_bot.models import Post
+
+    baseline(settings, scraper)
+    state = State.load(settings.state_file)
+    state.seen["6298"]["full_title"] = "아주 긴 옛 전체 제목"
+    post = Post(board="notice", bbsidx="6298", title=state.seen["6298"]["title"], url="x")
+    post.full_title = state.seen["6298"]["title"]
+    post.detail_loaded = True
+    state.update_details(post, NOW)
+    assert "full_title" not in state.seen["6298"]
