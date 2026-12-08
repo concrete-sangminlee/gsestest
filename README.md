@@ -128,7 +128,7 @@ billable time*). 외부 서비스·토큰이 필요 없고, 저장소 관리자�
 
 GitHub 예약 실행은 부하가 높으면 버려집니다(이 저장소 실측 약 10%만 실행). 무료 외부 cron 서비스가 30분마다
 GitHub API 로 봇을 실행하게 하면 정시에 돕니다. 한 번만 설정하면 되고 5분 정도 걸립니다.
-GitHub 예약 실행과 Watchdog 은 그대로 두어 외부 cron 이 멈춰도 보조로 동작합니다 (동시 실행은 자동으로 직렬화).
+GitHub 예약 실행과 Watchdog 은 그대로 두어 외부 cron 이 멈춰도 보조로 동작합니다 (봇 작업은 한 번에 하나만 돌고, 기다리던 실행은 더 새로운 실행이 오면 취소됩니다).
 
 ### 1) GitHub 토큰 만들기 (2분)
 
@@ -455,7 +455,7 @@ cron 으로 돌릴 때는 아래 예처럼 등록하세요 (경로는 환경에 
 | Slack 전송 실패 + `💡` 안내 | 로그의 💡 줄이 할 일입니다. `no_service`/`invalid_token` = 웹훅 삭제 → 새 웹훅으로 `SLACK_WEBHOOK_URL` 교체, `channel_is_archived` = 채널 복원 |
 | 지금 상태가 궁금함 | **Run workflow** → `mode: status`: 실행 요약(Summary)에 다가오는 마감·행사, 다음 브리핑, 장애 상태가 표로 나옵니다 |
 | 세미나 일시가 안 보임 | 일시가 포스터 이미지에만 있는 글은 읽지 못합니다. 본문 표기 예시를 이슈로 남겨 주세요 (`preview --bbsidx <번호>`) |
-| 같은 글이 두 번 옴 | `bot-state` 브랜치의 최근 커밋, 워크플로 동시 실행 여부 확인 (concurrency 로 직렬화됨) |
+| 같은 글이 두 번 옴 | `bot-state` 브랜치의 최근 커밋, 워크플로 동시 실행 여부 확인 (봇 작업은 concurrency 로 한 번에 하나만 실행) |
 | `invalid_blocks` | 카드 구성 문제. `python -m gses_bot preview --bbsidx <번호>` 로 JSON 을 Block Kit Builder 에서 확인 |
 | 워크플로가 또 꺼짐 | keepalive 단계 로그 확인 (`actions: write` 권한 필요). 다시 Enable 하면 됩니다 |
 
