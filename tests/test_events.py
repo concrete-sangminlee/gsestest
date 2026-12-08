@@ -202,3 +202,44 @@ def test_clean_place(raw, expected):
     from gses_bot.events import clean_place
 
     assert clean_place(raw) == expected
+
+
+# ---------------------------------------------------------------------- v2.8: 2026-12 실데이터 감사
+def test_time_in_parentheses_after_ampm():
+    """#6298 '4. 프로포절 발표: 2026. 12. 16.(수) 오전 (9:00-11:45)'"""
+    events, _ = extract_events(
+        "4. 프로포절 발표: 2026. 12. 16.(수) 오전 (9:00-11:45)",
+        date(2026, 11, 2),
+        "[환경관리학과] 2026-2 환경관리학과 석사논문 프로포절 공고",
+        "notice",
+    )
+    assert [fmt_event_time(e) for e in events] == ["12.16 (수) 09:00~11:45"]
+
+
+def test_haengsa_iljeong_label():
+    """#6328 '가.행사일정: '26.11.30.(월) 10:00 ~ 17:00 / 장소' (행사 글로 분류되지 않은 제목)."""
+    events, _ = extract_events(
+        "가.행사일정: '26.11.30.(월) 10:00 ~ 17:00 / SNU Commons 행정관(대학본부 60동 1층)",
+        date(2026, 11, 20),
+        "SNU AI Innovation Day x 제2회 서울대학교 생성형 AI 활용 경진대회",
+        "notice",
+    )
+    assert [fmt_event_time(e) for e in events] == ["11.30 (월) 10:00~17:00"]
+
+
+def test_plain_iljeong_is_not_an_event():
+    events, _ = extract_events(
+        "가. 일정: 2026. 11. 30.(월)", date(2026, 11, 20), "장학금 안내", "notice"
+    )
+    assert events == []
+
+
+def test_thesis_presentation_heading_then_date():
+    """#6292 '다. 박사논문지도위원회 발표' 다음 줄 '2026년 12월 16일(수) 미정'."""
+    events, _ = extract_events(
+        "다. 박사논문지도위원회 발표\n2026년 12월 16일(수) 미정",
+        date(2026, 11, 2),
+        "[환경계획학과] 2026학년도 2학기 도시및지역계획학전공 박사논문지도위원회 공고",
+        "notice",
+    )
+    assert [fmt_event_time(e) for e in events] == ["12.16 (수)"]

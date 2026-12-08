@@ -33,7 +33,7 @@ from gses_bot.utils import KST, normalize_ws
 
 MAX_EVENTS = 8
 # 추출 규칙이 바뀌면 올립니다. 규칙 변경으로 달라진 행사는 '일정 변경' 알림 없이 조용히 갱신됩니다.
-EVENT_RULES_VERSION = 2
+EVENT_RULES_VERSION = 3
 _KO_WEEKDAYS = "월화수목금토일"
 
 
@@ -110,7 +110,7 @@ _LABELLED = re.compile(_BULLET + r"(?P<label>[^:：｜|]{1,40}?)\s*[:：｜|]\s*
 _HEADING = re.compile(r"^\s*(?:[가나다라마바사아자차카타파하][.)]|\d{1,2}[.)]|[①-⑳]|[■□▶◆◇]\s)")
 _WHEN = re.compile(
     r"^(?:(?P<q>.{1,20}?)\s*)??(?P<k>일\s*시(?:\s*(?:및|·|ㆍ|/|,|&)\s*장\s*소)?|시\s*간|날\s*짜|일\s*자|"
-    r"date\s*(?:&|and)\s*time|date|when)$",
+    r"date\s*(?:&|and)\s*time|date|when|일\s*정)$",
     re.I,
 )
 _PERIOD = re.compile(r"^(?:(?P<q>행사|운영|개최|전시|축제)\s*)?기\s*간$")
@@ -129,6 +129,9 @@ _THESIS_LABEL = re.compile(
     r"^(?:thesis\s+proposal\s+)?presentation$|^final\s+thesis\s+defen[cs]e$",
     re.I,
 )
+_THESIS_HEADING = re.compile(
+    _BULLET + r"(?:박사|석사)?\s*(?:논문\s*)?(?:지도위원회|프로포절|최종\s*심사)?\s*발표\s*$"
+)
 _NOT_EVENT_LABEL = re.compile(r"제출|자료|신청|접수|마감|기한|결과|당첨|합격|선정|submi", re.I)
 
 # ---------------------------------------------------------------------- 날짜 뒤의 시각
@@ -137,7 +140,7 @@ _AP = r"(?:오전|오후|am|pm|a\.m\.|p\.m\.)"
 
 def _t(n: int) -> str:
     return (
-        rf"(?P<ap{n}>{_AP})?\s*(?P<h{n}>\d{{1,2}})"
+        rf"(?P<ap{n}>{_AP})?[\s(（]*(?P<h{n}>\d{{1,2}})"
         rf"(?P<mk{n}>\s*[:：]\s*(?P<mi{n}>\d{{2}})"
         rf"|\s*시(?:\s*(?P<mm{n}>\d{{1,2}})\s*분|\s*(?P<half{n}>반))?)?"
         rf"\s*(?P<pa{n}>am|pm|a\.m\.|p\.m\.)?"
@@ -328,7 +331,7 @@ def _event(when: _When, *, place: str = "", label: str = "") -> Event:
 
 def normalize_line(raw: str) -> str:
     """두 추출기가 같은 줄을 같은 문자열로 보도록 맞춥니다."""
-    return normalize_ws(raw.replace("～", "~").replace("〜", "~"))
+    return normalize_ws(raw.replace("～", "~").replace("〜", "~").replace("∼", "~"))
 
 
 def is_event_post(title: str, board: str) -> bool:
@@ -384,13 +387,18 @@ def extract_events(
         if not match:
             if gated and _WHEN_HEADING.match(line):
                 pending = 6
+            elif thesis and _THESIS_HEADING.match(line):
+                pending = 1  # '다. 박사논문지도위원회 발표' 다음 줄의 날짜 (#6292)
             continue
         when_label = _WHEN.match(label)
         if when_label:
             qualifier = (when_label.group("q") or "").strip()
+            is_schedule = re.fullmatch(r"일\s*정", when_label.group("k"))
+            if is_schedule and not re.match(r"행\s*사", qualifier):
+                continue  # '일정' 은 '행사일정' 일 때만 (#6328)
             if qualifier and not _QUAL_EVENT.search(qualifier):
                 continue  # '통제 일시', '작업 일시', '정책평가 일시'
-            if qualifier and not (gated or thesis):
+            if qualifier and not (gated or thesis or re.match(r"행\s*사", qualifier)):
                 continue
             if not qualifier and not gated and not (thesis and "장" in when_label.group("k")):
                 continue

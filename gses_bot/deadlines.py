@@ -33,6 +33,7 @@ _EN_MONTHS = {
 
 _WD_REQ = r"\s*\(\s*(?P<wd>[월화수목금토일]|(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*)\.?\s*\)"
 _WD = f"(?:{_WD_REQ})?"
+_WD_EN = f"(?:,?{_WD_REQ})?"  # 'Nov 04, (Wed.)'
 _PATTERNS = [
     # 2026. 11. 27.(금) / 2026.12.4(금) / 2026-10-21
     re.compile(
@@ -55,7 +56,7 @@ _PATTERNS = [
         r"(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s*)?"
         r"(?P<mon>jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|"
         r"sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(?P<d>\d{1,2})(?:st|nd|rd|th)?"
-        r"(?!\d)" + _WD + r"(?:,?\s*(?P<y>20\d{2}))?" + _WD.replace("wd", "wd2"),
+        r"(?!\d)" + _WD_EN + r"(?:,?\s*(?P<y>20\d{2}))?" + _WD_EN.replace("wd", "wd2"),
         re.I,
     ),
     # (~11/30) — 제목에 자주 쓰는 마감 표기. 물결 뒤에 오는 경우만.
@@ -94,6 +95,10 @@ _EVENT_TITLE = re.compile(
 # (#6304 '다. 환불기간 및 환불액' 아래 3개 구간). '환불 신청 …까지' 처럼 강한 단어가 있으면 유지.
 _INFO_WORDS = re.compile(r"환불|반환")
 _URL = re.compile(r"https?://\S+")
+# 휴일·제외일 안내 (#5401 '공휴일(10.9.(수))', #5047 '10.9.(월) (공휴일) 방문제출 불가')
+_EXCLUDED_DAY = re.compile(r"공휴일|휴무|개교기념일|미운영|불가|제외")
+# 계약·근무·수업 기간 등은 마감이 아님 (#6341 '3. 계약기간' 아래 '2027. 2. 1. ~ 2027. 8. 31.')
+_TERM_WORDS = re.compile(r"(?:계약|근무|활동|수업|연구|사업|임용|수혜)\s*기간")
 _PERIOD_LABELS = {"기간", "일정", "일시", "행사기간", "운영기간", "개최기간"}
 # 소제목 표시 ('가.', '1.', '①', '■'). '○ ● ㅇ -' 는 목록 글머리라 소제목으로 보지 않습니다.
 _HEADING = re.compile(r"^\s*(?:[가나다라마바사아자차카타파하][.)]|\d{1,2}[.)]|[①-⑳]|[■□▶◆◇]\s)")
@@ -318,7 +323,10 @@ def extract_deadlines(
     skip_lines: 행사 일시로 이미 쓴 줄 (events.normalize_line 형태). 마감으로 보지 않습니다.
     """
     found: dict[date, tuple[int, Deadline]] = {}
-    lines = [title, *text.splitlines()] if title else text.splitlines()
+    # 제목은 본문 다음에 봅니다: 같은 날짜가 본문에도 있으면
+    # 본문 줄('나. 신청기간: …')이 라벨이 됩니다
+    # (#5401·#5047 처럼 제목 전체가 라벨이 되던 문제).
+    lines = [*text.splitlines(), title] if title else text.splitlines()
     restricted = bool(_NON_DEADLINE_TITLE.search(title))
     event_post = bool(_EVENT_TITLE.search(title))
     heading = ""  # 가장 가까운 소제목 ('가. 수강료 및 납부기간')
@@ -326,8 +334,9 @@ def extract_deadlines(
     # 그 칸이 앞 행의 설명(날짜 줄 다음 칸)이면 엉뚱한 라벨이 붙으므로 쓰지 않습니다.
     previous_cell = ""
     after_date_line = False
+    row_cells: list[str] = []  # 이전 날짜 줄 이후의 짧은 칸들 (표의 행 이름) — 성격 판단용
     for raw_line in lines:
-        line = normalize_ws(raw_line.replace("～", "~").replace("〜", "~"))
+        line = normalize_ws(raw_line.replace("～", "~").replace("〜", "~").replace("∼", "~"))
         if not line:
             continue
         hits = _find_hits(line) if re.search(r"\d", line) and line not in skip_lines else []
@@ -335,13 +344,19 @@ def extract_deadlines(
             if _HEADING.match(line) and len(line) <= 60:
                 heading = _clean_label(line)
                 previous_cell = ""
-            elif len(line) <= 25 and line not in _GENERIC_CELLS and not after_date_line:
+                row_cells = []
+                after_date_line = False
+                continue  # 소제목은 표의 행 이름 칸이 아님 (#6248 '5. 모집기간')
+            if len(line) <= 25 and line not in _GENERIC_CELLS and not after_date_line:
                 previous_cell = line
             else:
                 previous_cell = ""
+            if len(line) <= 40 and line not in _GENERIC_CELLS:
+                row_cells = [*row_cells, line][-2:]
             after_date_line = False
             continue
         cell, previous_cell, after_date_line = previous_cell, "", True
+        cells_text, last_cells, row_cells = " ".join(row_cells), row_cells, []
         strong = bool(_STRONG_WORDS.search(line))
         weak = bool(_WEAK_WORDS.search(line))
         is_event = bool(_EVENT_WORDS.search(line))
@@ -353,7 +368,16 @@ def extract_deadlines(
             is_event = bool(_EVENT_WORDS.search(heading))
         elif not strong and heading and _EVENT_WORDS.search(heading):
             is_event = True  # '1. 통제일시' 아래의 '가. 일반전형: …까지' 는 행사 날짜
+        if bare_row and not (strong or weak or is_event) and cells_text:
+            # 표가 '행 이름 칸 / 날짜 칸' 으로 풀린 경우
+            # (#6255 '수강신청' / '2026. 10. 27.(화) ∼ 11. 3.(화)')
+            strong = bool(_STRONG_WORDS.search(cells_text))
+            is_event = bool(_EVENT_WORDS.search(cells_text))
         if restricted and not _STRONG_WORDS.search(line):
+            continue
+        if (
+            _TERM_WORDS.search(line) or (bare_row and _TERM_WORDS.search(f"{heading} {cells_text}"))
+        ) and not _STRONG_WORDS.search(_clean_label(line[: hits[0].start])):
             continue
         informational = _INFO_WORDS.search(line) or (
             bare_row and heading and _INFO_WORDS.search(heading)
@@ -363,6 +387,8 @@ def extract_deadlines(
         line_label = _clean_label(line[: hits[0].start]).replace(" ", "")
         if event_post and not strong and line_label in _PERIOD_LABELS:
             continue
+        if bare_row and not cell and last_cells:
+            cell = last_cells[-1]  # 날짜 줄 바로 다음 칸이 행 이름인 표 (#6255)
         context = " · ".join(filter(None, (heading, cell))) if bare_row else ""
         year_hint: int | None = None
         for index, hit in enumerate(hits):
@@ -387,6 +413,8 @@ def extract_deadlines(
             elif (strong and not is_event) or (strong and weak):
                 strength = 1  # 같은 줄의 '제출', 'Deadline:' 등
             if not strength:
+                continue
+            if strength == 1 and _EXCLUDED_DAY.search(line):
                 continue
             if resolved < reference or resolved > reference + timedelta(days=400):
                 continue
@@ -441,7 +469,7 @@ def fmt_dday(days: int) -> str:
 
 
 # 추출 규칙이 바뀌면 올립니다. 규칙 변경으로 달라진 마감은 '마감 변경' 알림 없이 조용히 갱신됩니다.
-RULES_VERSION = 5
+RULES_VERSION = 6
 
 
 def diff_deadlines(
