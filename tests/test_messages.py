@@ -261,3 +261,70 @@ def test_ping_includes_calendar_subscription():
         Settings(), NOW, 1, None, calendar_url="https://calendar.google.com/x"
     )
     assert "마감 캘린더 구독하기" in json.dumps(message, ensure_ascii=False)
+
+
+# ---------------------------------------------------------------------- v2.9: 출력 리뷰
+def _all_blocks(message: dict) -> list[dict]:
+    return message["blocks"] + message["attachments"][0]["blocks"]
+
+
+def test_many_title_changes_stay_within_block_limit():
+    """제목 변경 13건 이상이 한 실행에 오면 블록 상한(50)을 넘어 실행 전체가 죽던 문제."""
+    changes = []
+    for index in range(16):
+        post = rich_post(6000 + index)
+        post.deadlines = [Deadline(datetime(2026, 11, 27, 17, 0, tzinfo=KST), "신청", True)]
+        changes.append(TitleChange(post, f"옛 제목 {index} (~11/20)"))
+    message = build_title_change_message(changes, NOW)
+    assert len(_all_blocks(message)) <= MAX_BLOCKS
+    text = json.dumps(message, ensure_ascii=False)
+    assert "외 6건" in text and "제목이 바뀐 글 16건" in text
+    assert "~옛 제목" not in text  # 제목 속 '~' 와 겹치는 취소선을 쓰지 않음
+
+
+def test_push_text_is_escaped_but_mention_kept():
+    post = rich_post(7001, title="문화도시 R&D <지원사업> 안내", highlight="R&D")
+    post.full_title = None
+    (message, _), *_ = build_post_messages(
+        BOARDS["notice"], [post], NOW, base_url=BASE, mention="<!here>"
+    )
+    assert message["text"].startswith("<!here> ")
+    assert "R&amp;D &lt;지원사업&gt;" in message["text"]
+    assert "<지원사업>" not in message["text"]
+
+
+def test_alert_escapes_raw_error_text():
+    health = Health(
+        consecutive_failures=3,
+        first_failure_at="2026-12-08T03:00:00+09:00",
+        last_error="요청 실패 (<urllib3.connection.HTTPSConnection object>) <!channel> ```x```",
+    )
+    text = json.dumps(build_alert_message(health, 3, NOW), ensure_ascii=False)
+    assert "<!channel>" not in text and "<urllib3" not in text
+    assert "&lt;!channel&gt;" in text
+    assert "2026-12-08T03:00" not in text  # 읽기 쉬운 시각으로
+
+
+def test_place_only_event_change_shows_old_and_new_place():
+    from gses_bot.events import Event
+    from gses_bot.messages import build_event_change_message
+
+    ref = NoticeRef(board="seminars", bbsidx="1", title="콜로키움", url=f"{BASE}/x")
+    start = datetime(2026, 12, 9, 10, 30, tzinfo=KST)
+    end = datetime(2026, 12, 9, 11, 30, tzinfo=KST)
+    old = Event(start, end, False, "82동 113호")
+    new = Event(start, end, False, "39동 201호")
+    text = json.dumps(build_event_change_message([(ref, old, new)], NOW), ensure_ascii=False)
+    assert "📍 *39동 201호* (이전 82동 113호)" in text
+    assert "~12.09" not in text  # 시각에는 취소선 없음 (시각이 안 바뀜)
+
+
+def test_reminder_header_with_mixed_days():
+    ref = NoticeRef(board="notice", bbsidx="1", title="공고", url=f"{BASE}/x")
+    now = datetime(2026, 11, 24, 9, 0, tzinfo=KST)
+    items = [
+        (ref, Deadline(datetime(2026, 11, 25, 17, 0, tzinfo=KST), "1차", True)),
+        (ref, Deadline(datetime(2026, 11, 27, 17, 0, tzinfo=KST), "2차", True)),
+    ]
+    assert build_reminder_message(items, now)["text"].startswith("⏰ 마감 임박")
+    assert build_reminder_message(items[:1], now)["text"].startswith("⏰ 내일 마감")

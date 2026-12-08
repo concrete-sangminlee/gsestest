@@ -819,7 +819,11 @@ class Bot:
     def _update_health(self, state: State, report: RunReport, now: datetime, dry_run: bool) -> None:
         threshold = self.settings.failure_alert_threshold
         if report.failed:
-            error = " | ".join(f"{BOARDS[k].name}: {v}" for k, v in report.failed.items())
+            # 게시판마다 같은 오류(사이트 다운)가 반복되므로 오류별로 묶습니다.
+            grouped: dict[str, list[str]] = {}
+            for key, value in report.failed.items():
+                grouped.setdefault(value, []).append(BOARDS[key].name)
+            error = " | ".join(f"{', '.join(names)}: {value}" for value, names in grouped.items())
             if dry_run:
                 return
             health = state.record_failure(error, now)
@@ -890,6 +894,7 @@ class Bot:
             len(state.seen),
             state.updated_at,
             calendar_url=calendar_subscribe_url(self.settings),
+            events_calendar_url=calendar_subscribe_url(self.settings, EVENTS_ICS_NAME),
         )
         clients = [c for c in [self.slack, *self.routes.values()] if c is not None]
         unique = list({id(client): client for client in clients}.values())
@@ -949,6 +954,7 @@ class Bot:
             boards=settings.boards,
             calendar_url=calendar_subscribe_url(settings),
             events=events,
+            events_calendar_url=calendar_subscribe_url(settings, EVENTS_ICS_NAME),
         )
 
     def _auto_digest(
@@ -1091,11 +1097,13 @@ DETAIL_FAILURE_LIMIT = 3
 _EPOCH = datetime(2026, 1, 1, tzinfo=KST)  # 결정적 출력을 위한 고정 기본값
 
 
-def calendar_subscribe_url(settings: Settings) -> str | None:
+def calendar_subscribe_url(settings: Settings, name: str = ICS_NAME) -> str | None:
     """Google Calendar 구독 링크 (webcal 주소를 cid 로 넘김)."""
     if not settings.exports or not settings.export_base_url:
         return None
-    ics = f"{settings.export_base_url}/{ICS_NAME}".replace("https://", "webcal://", 1)
+    if name == EVENTS_ICS_NAME and not settings.events:
+        return None
+    ics = f"{settings.export_base_url}/{name}".replace("https://", "webcal://", 1)
     return "https://calendar.google.com/calendar/render?cid=" + quote(ics, safe="")
 
 

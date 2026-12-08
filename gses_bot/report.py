@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from pathlib import Path
 
 from gses_bot.boards import BOARDS
@@ -16,7 +17,10 @@ log = logging.getLogger(__name__)
 
 
 def _md_escape(text: str) -> str:
-    return slack_escape(text).replace("|", "\\|")
+    """표 칸에 넣을 글: 줄바꿈 제거, & < > 와 Markdown 특수문자 이스케이프."""
+    text = " ".join(str(text).split())
+    text = slack_escape(text).replace("|", "\\|")
+    return re.sub(r"([\\`*_\[\]])", r"\\\1", text)
 
 
 def summary_markdown(report: RunReport) -> str:
