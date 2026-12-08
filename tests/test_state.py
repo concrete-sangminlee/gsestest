@@ -134,11 +134,11 @@ def test_deadlines_reminders_and_pruning(tmp_path):
     post.full_title = "전체 제목"
     post.deadlines = [
         Deadline(datetime(2026, 11, 27, 17, 0, tzinfo=KST), "신청", True),
-        Deadline(datetime(2026, 11, 1, 23, 59, tzinfo=KST), "지난 마감", False),
+        Deadline(datetime(2026, 9, 1, 23, 59, tzinfo=KST), "지난 마감", False),  # 30일 넘게 지남
     ]
     state = State()
     state.remember(post, NOW)
-    state.mark_reminded("7", {"2026-11-27T17:00+09:00|1", "2026-11-01T23:59+09:00|1"})
+    state.mark_reminded("7", {"2026-11-27T17:00+09:00|1", "2026-09-01T23:59+09:00|1"})
     state.digest["last_sent_at"] = "2026-11-02T08:41:00+09:00"
     state.save(path, NOW)
 

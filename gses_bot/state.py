@@ -28,6 +28,7 @@ from gses_bot.events import EVENT_RULES_VERSION, EVENT_TITLE, Event
 from gses_bot.models import Post
 
 STATE_VERSION = 2
+PAST_RETENTION_DAYS = 30
 
 
 class StateError(RuntimeError):
@@ -313,8 +314,12 @@ class State:
             entry["reminded"] = sorted(set(entry.get("reminded") or []) | keys)
 
     def prune_deadlines(self, now: datetime) -> None:
-        """하루 넘게 지난 마감과 그 리마인더 기록을 정리합니다."""
-        cutoff = now.timestamp() - 86400
+        """30일 넘게 지난 마감·행사와 그 리마인더 기록을 정리합니다.
+
+        지난 일정도 한 달은 남겨 구독 캘린더에서 바로 사라지지 않게 합니다
+        (리마인더·브리핑·재확인은 다가오는 것만 봅니다).
+        """
+        cutoff = now.timestamp() - PAST_RETENTION_DAYS * 86400
         for entry in self.seen.values():
             keep = []
             for raw in entry.get("deadlines") or []:

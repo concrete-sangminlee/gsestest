@@ -8,6 +8,7 @@ Slack 제한: 메시지당 블록 50개, section/context 텍스트 3000자, head
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from datetime import datetime, timedelta
 from typing import Any
@@ -81,10 +82,25 @@ def _footer() -> Block:
     return context(f"🤖 {BOT_NAME} v{__version__}  ·  {BRAND} 게시판 자동 알림")
 
 
+_MENTION_TOKEN = re.compile(r"(<!(?:here|channel|everyone)>|<@[A-Z0-9]+>|<!subteam\^[A-Z0-9]+>)")
+
+
+def _escape_text(text: str) -> str:
+    """푸시 알림·대체 문구(`text`)도 mrkdwn 으로 해석되므로 제목의 & < > 를 이스케이프합니다.
+
+    멘션 토큰(<!here>, <@U…>, <!subteam^…>)만 그대로 둡니다.
+    """
+    return "".join(
+        part if _MENTION_TOKEN.fullmatch(part) else slack_escape(part)
+        for part in _MENTION_TOKEN.split(text)
+    )
+
+
 def _message(text: str, blocks: list[Block], color: str, card: list[Block]) -> Message:
     total = len(blocks) + len(card)
     if total > MAX_BLOCKS:  # pragma: no cover - 빌더가 지키는 불변식
         raise ValueError(f"Slack 블록 수 제한 초과: {total}")
+    text = _escape_text(text)
     return {
         "text": truncate(text, 3000),
         "blocks": blocks,
@@ -301,10 +317,14 @@ def build_post_messages(
     return results
 
 
+MAX_TITLE_CHANGES = 10  # 1건당 최대 4블록(구분선·본문·메타·마감) → 10건이면 44블록 (상한 50)
+
+
 def build_title_change_message(changes: Sequence[TitleChange], now: datetime) -> Message:
-    changes = list(changes)[: MAX_POSTS_PER_MESSAGE * 2]
+    total = len(changes)
+    changes = list(changes)[:MAX_TITLE_CHANGES]
     blocks = [
-        header(f"✏️  제목이 바뀐 글 {len(changes)}건"),
+        header(f"✏️  제목이 바뀐 글 {total}건"),
         context(f"🏫 {BRAND}  ·  🕐 {fmt_datetime(now)} KST  ·  마감 연장·일정 변경일 수 있어요"),
     ]
     card: list[Block] = []
@@ -316,7 +336,8 @@ def build_title_change_message(changes: Sequence[TitleChange], now: datetime) ->
         card.append(
             section(
                 f"*{link(post.url, truncate(post.display_title, 280))}*\n"
-                f"~{slack_escape(truncate(change.old_title, 200))}~",
+                # 취소선(~…~)은 제목 안의 '~'(예: '(~11/30)')와 겹쳐 깨지므로 쓰지 않습니다.
+                f"이전 제목: {slack_escape(truncate(change.old_title, 200))}",
                 accessory=button("열기", post.url, f"edit-{post.bbsidx}"),
             )
         )
@@ -325,9 +346,11 @@ def build_title_change_message(changes: Sequence[TitleChange], now: datetime) ->
         due = deadline_line(post.deadlines, now, title=post.display_title, url=post.url)
         if due:
             card.append(context(due))  # 제목이 '(연장)' 처럼 바뀐 경우 새 마감을 바로 보여 줌
+    if total > len(changes):
+        card.append(context(f"_외 {total - len(changes)}건은 게시판에서 확인해 주세요._"))
     card.append(_footer())
     first = changes[0].post.display_title if changes else ""
-    return _message(f"✏️ 제목 변경 {len(changes)}건: {first}", blocks, COLOR_EDIT, card)
+    return _message(f"✏️ 제목 변경 {total}건: {first}", blocks, COLOR_EDIT, card)
 
 
 # ---------------------------------------------------------------------- 운영 메시지
@@ -338,6 +361,7 @@ def build_ping_message(
     last_updated: str | None,
     *,
     calendar_url: str | None = None,
+    events_calendar_url: str | None = None,
 ) -> Message:
     boards = ", ".join(f"{BOARDS[key].emoji} {BOARDS[key].name}" for key in settings.boards)
     blocks = [
@@ -359,20 +383,26 @@ def build_ping_message(
         context(
             "✅ *Status: Connected*",
             f"📦 추적 중인 글 {seen_count:,}개"
-            + (f" · 상태 갱신 {last_updated}" if last_updated else ""),
+            + (f" · 마지막 확인 {_fmt_iso(last_updated)}" if last_updated else ""),
         ),
     ]
     if filters:
         card.insert(1, context("🔎 " + slack_escape("  |  ".join(filters))))
     if calendar_url:
         card.append(context(f"📅 <{calendar_url}|마감 캘린더 구독하기> (Google Calendar)"))
+    if events_calendar_url:
+        card.append(
+            context(f"🕒 <{events_calendar_url}|세미나·행사 캘린더 구독하기> (Google Calendar)")
+        )
     card.append(context(f"🕐 {fmt_datetime(now)} KST  ·  🤖 {BOT_NAME} v{__version__}"))
     return _message(f"{BOT_NAME} 연결 테스트", blocks, COLOR_OK, card)
 
 
 def build_alert_message(health: Health, threshold: int, now: datetime) -> Message:
-    since = health.first_failure_at or "-"
-    error = truncate(health.last_error or "알 수 없는 오류", 900)
+    since = _fmt_iso(health.first_failure_at) or "-"
+    # 오류 문자열의 '<urllib3…>' 같은 꺾쇠는 이스케이프해야 링크·멘션으로 해석되지 않습니다.
+    error = slack_escape(truncate(health.last_error or "알 수 없는 오류", 900))
+    error = error.replace("```", "'" * 3)
     blocks = [
         header("🚨  게시판 수집 장애"),
         section(
@@ -422,7 +452,14 @@ def build_reminder_message(
 ) -> Message:
     items = list(items)[:MAX_REMINDERS_PER_MESSAGE]
     soonest = min((deadline.days_left(now) for _, deadline in items), default=0)
-    title = "오늘 마감" if soonest <= 0 else "내일 마감" if soonest == 1 else "마감 임박"
+    latest = max((deadline.days_left(now) for _, deadline in items), default=0)
+    # 모든 항목이 같은 날일 때만 '오늘/내일' (D-3·D-1 이 섞이면 '마감 임박')
+    if latest <= 0:
+        title = "오늘 마감"
+    elif soonest == latest == 1:
+        title = "내일 마감"
+    else:
+        title = "마감 임박"
     blocks = [
         header(f"⏰  {title} · {len(items)}건"),
         context(f"🏫 {BRAND}  ·  🕐 {fmt_datetime(now)} KST"),
@@ -493,6 +530,7 @@ def build_digest_message(
     boards: Sequence[str],
     calendar_url: str | None = None,
     events: Sequence[tuple[NoticeRef, Event]] = (),
+    events_calendar_url: str | None = None,
 ) -> Message:
     start = now.astimezone(KST).date()
     end = start + timedelta(days=days - 1)
@@ -514,7 +552,7 @@ def build_digest_message(
         extra = len(events) - MAX_DIGEST_EVENTS
         if extra > 0:
             lines.append(f"_외 {extra}건_")
-        card.extend(_list_sections(f"*🕒 이번 주 행사 {len(events)}건*", lines))
+        card.extend(_list_sections(f"*🕒 앞으로 {days}일 행사 {len(events)}건*", lines))
         card.append(divider())
     if deadlines:
         lines = []
@@ -558,11 +596,16 @@ def build_digest_message(
                     BOARDS[key].list_url(base_url),
                     f"digest-{key}",
                 )
-                for key in boards[: 4 if calendar_url else 5]
+                for key in boards[: 5 - bool(calendar_url) - bool(events_calendar_url)]
             ]
             + (
                 [button("📅 마감 캘린더 구독", calendar_url, "digest-calendar")]
                 if calendar_url
+                else []
+            )
+            + (
+                [button("🕒 행사 캘린더 구독", events_calendar_url, "digest-events-calendar")]
+                if events_calendar_url
                 else []
             ),
         }
@@ -670,13 +713,20 @@ def build_event_change_message(
     for position, (ref, old, new) in enumerate(changes):
         if position:
             card.append(divider())
+        # 시각 표기(10:30~11:30)에 '~' 가 들어 있어 취소선(~…~)은 쓰지 않습니다.
+        before, after = slack_escape(fmt_event_time(old)), slack_escape(fmt_event_time(new))
+        moved = (old.start, old.end, old.all_day) != (new.start, new.end, new.all_day)
         if new.cancelled:
-            change = f"❌ *취소* · ~{slack_escape(fmt_event_time(old))}~"
+            change = f"❌ *행사 취소* · {before}"
+        elif moved:
+            change = f"🕒 *{after}* (이전 {before})"
         else:
-            before, after = slack_escape(fmt_event_time(old)), slack_escape(fmt_event_time(new))
-            change = f"~{before}~ → *{after}*"
-            if old.place != new.place and new.place:
-                change += f"  ·  📍 {slack_escape(truncate(new.place, 60))}"
+            change = f"🕒 {after}"
+        if not new.cancelled and old.place != new.place and new.place:
+            place = f"📍 *{slack_escape(truncate(new.place, 60))}*"
+            if old.place:
+                place += f" (이전 {slack_escape(truncate(old.place, 40))})"
+            change += f"  ·  {place}"
         card.append(
             section(
                 f"{change}\n{BOARDS[ref.board].emoji} {link(ref.url, truncate(ref.title, 200))}",
@@ -685,6 +735,16 @@ def build_event_change_message(
         )
     card.append(_footer())
     ref, _, new = changes[0]
-    state = "취소" if new.cancelled else fmt_event_time(new)
+    state = "취소" if new.cancelled else f"→ {fmt_event_time(new)}"
     more = f" 외 {len(changes) - 1}건" if len(changes) > 1 else ""
     return _message(f"🕒 행사 일정 변경: {ref.title} ({state}){more}", blocks, COLOR_EDIT, card)
+
+
+def _fmt_iso(value: str | None) -> str | None:
+    """state 의 ISO 시각 → '2026.12.08 (화) 16:34' (읽을 수 없으면 원문)."""
+    if not value:
+        return None
+    try:
+        return fmt_datetime(datetime.fromisoformat(value))
+    except ValueError:
+        return value

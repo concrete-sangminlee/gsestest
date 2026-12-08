@@ -419,8 +419,13 @@ def test_reminder_failure_is_retried(settings, scraper):
 
 
 def test_passed_deadlines_are_pruned(settings, scraper):
+    """지난 마감은 30일 동안 캘린더에 남았다가 정리됩니다 (리마인더는 다가오는 것만)."""
     baseline(settings, scraper)
     bot_at(settings, scraper, at(12, 20), FakeSlack()).run()
+    kept = saved(settings)["seen"]["6298"]["deadlines"]
+    assert kept and all(d["at"] < "2026-12-20" for d in kept)
+    later = datetime(2027, 1, 20, 9, 0, tzinfo=KST)
+    Bot(settings, scraper=scraper, slack=FakeSlack(), clock=lambda: later).run()
     assert "deadlines" not in saved(settings)["seen"]["6298"]
 
 
@@ -604,10 +609,12 @@ def test_card_and_digest_have_calendar_links(settings, scraper):
         if b["type"] == "actions"
         for e in b["elements"]
     ]
-    assert buttons[-1]["url"] == (
+    urls = {b["action_id"]: b["url"] for b in buttons}
+    assert urls["digest-calendar"] == (
         "https://calendar.google.com/calendar/render?cid="
         "webcal%3A%2F%2Fraw.githubusercontent.com%2Fo%2Fr%2Fbot-state%2Fdeadlines.ics"
     )
+    assert urls["digest-events-calendar"].endswith("%2Fevents.ics")
     assert len(buttons) <= 5
 
 
@@ -800,7 +807,7 @@ def test_digest_lists_this_weeks_events_and_ics_is_written(settings, scraper):
     assert report.digest_sent
     (digest,) = [m for m in slack.messages if m["text"].startswith("🗓")]
     assert digest["text"].endswith("행사 1건")
-    assert "*🕒 이번 주 행사 1건*" in card_texts(slack)
+    assert "*🕒 앞으로 7일 행사 1건*" in card_texts(slack)
     ics = (settings.state_file.parent / "events.ics").read_text(encoding="utf-8")
     assert "UID:gses-ev-6290-20261104T0600@gses-notice-bot" in ics
     assert "LOCATION:서울대학교 환경대학원 82동 113호" in ics
