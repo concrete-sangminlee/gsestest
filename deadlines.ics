@@ -10,46 +10,6 @@ X-WR-CALDESC:게시판 공지에서 자동 추출한 마감 일정 · https
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:gses-6260-20261206T2359@gses-notice-bot
-DTSTAMP:20261105T092845Z
-DTSTART:20261206T232900Z
-DTEND:20261206T235900Z
-SUMMARY:⏰ 발표자료 제출 마감 — 2026-2 도시계획학과 석사
- 학위논문 최종심사 공고
-DESCRIPTION:공지사항 · 2026-2 도시계획학과 석사학위논문 
- 최종심사 공고\nhttps://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx
- =6260
-URL:https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6260
-CATEGORIES:공지사항
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:⏰ 발표자료 제출 마감
-TRIGGER:-P1D
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:gses-6297-20261206T2359@gses-notice-bot
-DTSTAMP:20261105T092845Z
-DTSTART:20261206T232900Z
-DTEND:20261206T235900Z
-SUMMARY:⏰ 발표자료 제출 마감 — [환경관리학과] 2026-2 환
- 경관리학과 석사논문 최종심사 공고 / Final Thesis Defense (M
- aster/Dept. of Environmental Management)
-DESCRIPTION:공지사항 · [환경관리학과] 2026-2 환경관리학과 
- 석사논문 최종심사 공고 / Final Thesis Defense (Master/Dept. of E
- nvironmental Management)\nhttps://gses.snu.ac.kr/news/notice/notice?md=v&b
- bsidx=6297
-URL:https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6297
-CATEGORIES:공지사항
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:⏰ 발표자료 제출 마감
-TRIGGER:-P1D
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:gses-6298-20261209T0800@gses-notice-bot
 DTSTAMP:20261105T092845Z
 DTSTART:20261209T073000Z
