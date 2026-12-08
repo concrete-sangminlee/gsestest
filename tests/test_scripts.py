@@ -216,7 +216,12 @@ def test_state_branch_fails_instead_of_resetting_when_remote_is_unreachable(stat
 CHAIN_GH = r"""
 echo "gh $*" >> "$GH_LOG"
 case "$*" in
-  *"environments/bot-chain"*) [ -n "${FAKE_ENV_FAIL:-}" ] && exit 1; printf '%s' "$FAKE_ENV" ;;
+  *"environments/bot-chain"*)
+    if [ -n "${FAKE_ENV_FAIL:-}" ]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi
+    printf '%s' "$FAKE_ENV" ;;
+  *"actions/runs/123/jobs"*)
+    printf '{"jobs": [{"name": "공지 확인 및 전송", "completed_at": "%s"}]}' \
+      "${FAKE_NOTIFY_DONE:-$FAKE_CREATED}" ;;
   *"actions/runs/123"*) printf '{"id": 123, "created_at": "%s"}' "$FAKE_CREATED" ;;
   *"runs?per_page=20"*) printf '%s' "$FAKE_RUNS" ;;
   *"--method POST"*) echo "dispatched" ;;
@@ -249,6 +254,7 @@ def chain(tmp_path: Path, command: str, **env: str) -> tuple[subprocess.Complete
         "FAKE_ENV": TIMER_25,
         "FAKE_CREATED": minutes_ago(27),
         "FAKE_RUNS": '{"workflow_runs": []}',
+        "CHAIN_RETRY_DELAY": "0",
     }
     result = subprocess.run(
         ["bash", str(ROOT / "scripts" / "chain.sh"), command],
@@ -311,6 +317,7 @@ def test_chain_relay_yields_to_newer_regular_run(tmp_path):
                 {
                     "id": 200,
                     "created_at": minutes_ago(5),
+                    "status": "waiting",
                     "conclusion": None,
                     "display_title": "GSES 봇 · run · schedule",
                 }
@@ -337,6 +344,7 @@ def test_chain_relay_ignores_runs_that_will_not_continue(tmp_path, title_and_con
                 {
                     "id": 200,
                     "created_at": minutes_ago(5),
+                    "status": "completed",
                     "conclusion": conclusion,
                     "display_title": title,
                 },
@@ -352,3 +360,68 @@ def test_chain_relay_ignores_runs_that_will_not_continue(tmp_path, title_and_con
     result, calls = relay(tmp_path, FAKE_RUNS=runs)
     assert result.returncode == 0, result.stderr
     assert "--method POST" in calls
+
+
+def test_chain_relay_survives_transient_env_lookup_failure(tmp_path):
+    """환경 조회가 일시적으로 실패해도(502) check 때 본 타이머로 이어 갑니다."""
+    result, calls = relay(tmp_path, FAKE_ENV_FAIL="1", CHAIN_WAIT_HINT="25")
+    assert result.returncode == 0, result.stderr
+    assert "--method POST" in calls
+
+
+def test_chain_relay_hint_does_not_bypass_elapsed_guard(tmp_path):
+    _, calls = relay(tmp_path, FAKE_ENV_FAIL="1", CHAIN_WAIT_HINT="25", FAKE_CREATED=minutes_ago(1))
+    assert "--method POST" not in calls
+
+
+def test_chain_check_does_not_relay_when_lookup_fails(tmp_path):
+    result, _, out = chain(tmp_path, "check", FAKE_ENV_FAIL="1")
+    assert result.returncode == 0 and "ready=false" in out
+    assert "조회하지 못해" in result.stdout
+
+
+def test_chain_relay_does_not_yield_to_finished_newer_run(tmp_path):
+    """자기 릴레이가 건너뛰어졌거나 실패한(이미 끝난) 최근 실행에 양보하면 릴레이가 끊깁니다."""
+    runs = json.dumps(
+        {
+            "workflow_runs": [
+                {
+                    "id": 200,
+                    "created_at": minutes_ago(20),
+                    "status": "completed",
+                    "conclusion": "success",
+                    "display_title": "GSES 봇 · run · schedule",
+                }
+            ]
+        }
+    )
+    _, calls = relay(tmp_path, FAKE_RUNS=runs)
+    assert "--method POST" in calls
+
+
+def test_chain_elapsed_is_measured_from_bot_job_end(tmp_path):
+    """실행이 늦게 시작돼(생성 24분 후 봇 작업 종료) 타이머 없이 바로 온 경우를 잡아냅니다."""
+    _, calls = relay(tmp_path, FAKE_CREATED=minutes_ago(24), FAKE_NOTIFY_DONE=minutes_ago(1))
+    assert "--method POST" not in calls
+
+
+def test_run_name_contract():
+    """워크플로 run-name 이 만드는 제목을 chain.sh(정확히 일치)와 watchdog 집계가 읽을 수 있어야 합니다."""
+    import re
+
+    wf = (ROOT / ".github/workflows/check_announcements.yml").read_text(encoding="utf-8")
+    assert "format('GSES 봇 · {0} · {1}', inputs.mode, inputs.via || 'manual')" in wf
+    assert "format('GSES 봇 · run · {0}', github.event_name)" in wf
+    assert "options: [manual, chain, watchdog, cron]" in wf
+    chain_sh = (ROOT / "scripts/chain.sh").read_text(encoding="utf-8")
+    pattern = re.search(r'fullmatch\(r"(.+?)"', chain_sh).group(1)
+    for title, relays in [
+        ("GSES 봇 · run · chain", True),
+        ("GSES 봇 · digest · manual", True),
+        ("GSES 봇 · run · schedule", True),
+        ("GSES 봇 · run · workflow_dispatch", True),
+        ("GSES 봇 · status · manual", False),
+        ("GSES 봇 · dry-run · chain", False),
+        ("GSES 봇 · status · x · run · y", False),
+    ]:
+        assert bool(re.fullmatch(pattern, title)) is relays, title
