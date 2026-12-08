@@ -554,7 +554,7 @@ def test_rules_upgrade_updates_silently(settings, scraper, session):
     bot_at(settings, scraper, at(11, 5, 14, 0), slack).run()
     assert change_texts(slack) == []
     entry = saved(settings)["seen"]["6298"]
-    assert entry["rules"] == 5 and entry["deadlines"][0]["at"] == "2026-12-01T17:00+09:00"
+    assert entry["rules"] == 6 and entry["deadlines"][0]["at"] == "2026-12-01T17:00+09:00"
 
 
 def test_deadline_change_failure_is_retried(settings, scraper, session):
@@ -757,7 +757,7 @@ def test_new_seminar_card_shows_time_and_place(settings, scraper):
             "place": "서울대학교 환경대학원 82동 113호",
         }
     ]
-    assert stored["event_rules"] == 2
+    assert stored["event_rules"] == 3
     assert "deadlines" not in stored  # 행사 일시는 마감이 아님
 
 

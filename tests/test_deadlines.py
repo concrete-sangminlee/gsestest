@@ -242,3 +242,67 @@ def test_label_drops_urls():
         "신청 ｜ https://forms.gle/AbC (2026년 8월 31일 (월) 16:00 까지)", date(2026, 8, 20)
     )
     assert [d.label for d in found] == ["신청"]
+
+
+# ---------------------------------------------------------------------- v2.8: 2026-12 실데이터 감사 (120건)
+def _dl(text: str, ref: date, title: str = "") -> list[tuple[str, str]]:
+    return [(d.at.strftime("%m-%d %H:%M"), d.label) for d in extract_deadlines(text, ref, title)]
+
+
+def test_unicode_tilde_range():
+    """'∼'(U+223C) 도 물결로 (#5928)."""
+    found = _dl("나. 신청기간: 2026. 2. 12.(목) ∼ 4. 3.(금) 23:59까지", date(2026, 2, 10))
+    assert found == [("04-03 23:59", "신청기간")]
+
+
+def test_contract_and_term_periods_are_not_deadlines():
+    """#6341 '3. 계약기간' 아래 '2027. 2. 1. ~ 2027. 8. 31.' — 근무 기간이지 마감이 아님."""
+    text = "3. 계약기간\n- 2027. 2. 1. ~ 2027. 8. 31. (7개월 계약, 성과에 따라 재계약 가능)"
+    assert _dl(text, date(2026, 12, 3)) == []
+    assert _dl("가. 근무기간: 2027. 3. 1. ~ 2028. 2. 28.", date(2026, 12, 3)) == []
+    # 강한 마감 단어가 앞에 있으면 유지
+    assert _dl("서류 제출: 2026. 12. 10.(목)까지 (계약기간 1년)", date(2026, 12, 3))
+
+
+def test_holiday_exclusion_notes_are_not_deadlines():
+    ref = date(2024, 10, 2)
+    text = (
+        "※서류 방문 제출 가능 일시: 위의 기간 내, 공휴일(10.9.(수), 토요일/일요일) 및 점심시간 제외"
+    )
+    assert _dl(text, ref) == []
+    assert _dl("※10.9.(월) (공휴일) 방문제출 불가", date(2023, 10, 2)) == []
+
+
+def test_english_range_with_comma_before_weekday():
+    """#6294 'Nov 04, (Wed.), 09:00 a.m. ~ Nov 18 (Wed.), 17:00' — 시작일은 마감이 아님."""
+    line = (
+        "1. Submission of the Application Form for the Dissertation Proposal: "
+        "Nov 04, (Wed.), 09:00 a.m. ~ Nov 18 (Wed.), 17:00 p.m"
+    )
+    assert [at for at, _ in _dl(line, date(2026, 10, 30))] == ["11-18 17:00"]
+
+
+def test_table_rows_named_by_previous_cells():
+    """#6255 표가 '행 이름 / 날짜' 로 풀린 수강신청 일정."""
+    text = "\n".join(
+        [
+            "가. 일정",
+            "예비 수강신청",
+            "2026. 10. 20.(화) ∼ 10. 23.(금)",
+            "수강신청",
+            "2026. 10. 27.(화) ∼ 11. 3.(화)",
+        ]
+    )
+    found = _dl(text, date(2026, 10, 15))
+    assert [at for at, _ in found] == ["10-23 23:59", "11-03 23:59"]
+    assert found[0][1].endswith("예비 수강신청")
+
+
+def test_body_line_wins_over_title_as_label():
+    """같은 날짜가 제목과 본문에 다 있으면 본문 줄이 라벨 (#5401)."""
+    found = _dl(
+        "가. 지원서 접수 (인터넷): 2024. 10. 7.(월) ~ 10. 11.(금) 17:00",
+        date(2024, 10, 2),
+        "2025학년도 환경대학원 전기모집 안내 (2024.10.7.(월) ~ 10.11.(금) 17:00)",
+    )
+    assert found == [("10-11 17:00", "지원서 접수 (인터넷)")]
