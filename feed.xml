@@ -5,8 +5,17 @@
   <link rel="alternate" href="https://gses.snu.ac.kr/news/notice/notice"/>
   <link rel="self" href="https://raw.githubusercontent.com/concrete-sangminlee/gsestest/bot-state/feed.xml"/>
   <id>tag:gses-notice-bot,2026:feed</id>
-  <updated>2026-12-07T00:00:00+09:00</updated>
+  <updated>2026-12-08T00:00:00+09:00</updated>
   <author><name>GSES Notice Bot</name></author>
+  <entry>
+    <title>[공지사항] 2027학년도 1학기 등록, 복학(복귀), 재입학(복적) 및 휴학 일정 안내</title>
+    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6343"/>
+    <id>tag:gses-notice-bot,2026:post-6343</id>
+    <updated>2026-12-08T00:00:00+09:00</updated>
+    <published>2026-12-08T00:00:00+09:00</published>
+    <category term="학사 학사"/>
+    <summary>공지사항 · 학사 학사</summary>
+  </entry>
   <entry>
     <title>[공지사항] [220동] 6층 생명공학공동연구원 산하 생물정보연구소 공간 환경개선 공사에 따른 협조 요청</title>
     <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6342"/>
@@ -447,14 +456,5 @@
     <published>2026-10-29T00:00:00+09:00</published>
     <category term="학사 수업"/>
     <summary>공지사항 · 학사 수업</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] [환경계획학과] 2026학년도 2학기 도시및지역계획학전공 박사논문지도위원회 공고</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6292"/>
-    <id>tag:gses-notice-bot,2026:post-6292</id>
-    <updated>2026-10-29T00:00:00+09:00</updated>
-    <published>2026-10-29T00:00:00+09:00</published>
-    <category term="학사 논문"/>
-    <summary>공지사항 · 학사 논문</summary>
   </entry>
 </feed>

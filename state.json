@@ -15,6 +15,14 @@
     }
   },
   "seen": {
+    "6343": {
+      "board": "notice",
+      "title": "2027학년도 1학기 등록, 복학(복귀), 재입학(복적) 및 휴학 일정 안내",
+      "category": "학사 학사",
+      "first_seen": "2026-12-08T16:34:57+09:00",
+      "posted": "2026-12-08",
+      "event_rules": 2
+    },
     "6342": {
       "board": "notice",
       "title": "[220동] 6층 생명공학공동연구원 산하 생물정보연구소 공간 환경개선 공사에 따른 협조 요청",
@@ -60,20 +68,8 @@
       "first_seen": "2026-12-02T17:25:35+09:00",
       "posted": "2026-12-02",
       "full_title": "[환경대학원 제272차 콜로키움] Small City Studies and Their Representation in Planning Scholarship: A Network Analysis",
-      "events": [
-        {
-          "start": "2026-12-07T10:00+09:00",
-          "all_day": false,
-          "end": "2026-12-07T12:50+09:00",
-          "place": "비대면",
-          "link": "https://snu-ac-kr.zoom.us/j/87149412193"
-        }
-      ],
       "event_rules": 2,
-      "checked_at": "2026-12-07T10:56:44+09:00",
-      "event_reminded": [
-        "2026-12-07T10:00+09:00|1"
-      ]
+      "checked_at": "2026-12-07T10:56:44+09:00"
     },
     "6337": {
       "board": "notice",
@@ -1586,5 +1582,5 @@
     "last_sent_at": "2026-12-07T09:06:03+09:00"
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-08T11:21:13+09:00"
+  "updated_at": "2026-12-08T16:34:57+09:00"
 }
