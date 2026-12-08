@@ -60,6 +60,21 @@ STATUS:CONFIRMED
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
+UID:gses-ev-6292-20261215T1500@gses-notice-bot
+DTSTAMP:20261105T092845Z
+DTSTART;VALUE=DATE:20261216
+DTEND;VALUE=DATE:20261217
+SUMMARY:[환경계획학과] 2026학년도 2학기 도시및지역계획학
+ 전공 박사논문지도위원회 공고
+DESCRIPTION:공지사항 · [환경계획학과] 2026학년도 2학기 도
+ 시및지역계획학전공 박사논문지도위원회 공고\n12.16 (수
+ )\nhttps://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6292
+URL:https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6292
+CATEGORIES:공지사항
+STATUS:CONFIRMED
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
 UID:gses-ev-6294-20261215T1500@gses-notice-bot
 DTSTAMP:20261105T092845Z
 DTSTART;VALUE=DATE:20261216

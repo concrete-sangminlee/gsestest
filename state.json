@@ -92,9 +92,9 @@
           "has_time": true
         }
       ],
-      "rules": 5,
-      "event_rules": 2,
-      "checked_at": "2026-12-07T20:47:31+09:00"
+      "rules": 6,
+      "event_rules": 3,
+      "checked_at": "2026-12-08T22:30:26+09:00"
     },
     "6336": {
       "board": "notice",
@@ -212,9 +212,9 @@
           "has_time": true
         }
       ],
-      "rules": 5,
-      "checked_at": "2026-12-07T20:47:31+09:00",
-      "event_rules": 2
+      "rules": 6,
+      "checked_at": "2026-12-08T22:30:26+09:00",
+      "event_rules": 3
     },
     "6324": {
       "board": "seminars",
@@ -243,9 +243,9 @@
           "has_time": false
         }
       ],
-      "rules": 5,
-      "checked_at": "2026-12-07T20:47:31+09:00",
-      "event_rules": 2
+      "rules": 6,
+      "checked_at": "2026-12-08T22:30:26+09:00",
+      "event_rules": 3
     },
     "6322": {
       "board": "notice",
@@ -314,9 +314,9 @@
           "has_time": false
         }
       ],
-      "rules": 5,
-      "checked_at": "2026-12-07T20:47:31+09:00",
-      "event_rules": 2
+      "rules": 6,
+      "checked_at": "2026-12-08T22:30:26+09:00",
+      "event_rules": 3
     },
     "6315": {
       "board": "notice",
@@ -585,6 +585,11 @@
       "posted": "2026-10-29",
       "deadlines": [
         {
+          "at": "2026-11-13T17:00+09:00",
+          "label": "박사논문지도위원회 신청서와 수료 점검표 제출",
+          "has_time": true
+        },
+        {
           "at": "2026-12-10T08:59+09:00",
           "label": "원고제출",
           "has_time": true
@@ -595,9 +600,15 @@
           "has_time": true
         }
       ],
-      "rules": 5,
-      "checked_at": "2026-12-07T20:47:31+09:00",
-      "event_rules": 2
+      "rules": 6,
+      "checked_at": "2026-12-08T22:30:26+09:00",
+      "event_rules": 3,
+      "events": [
+        {
+          "start": "2026-12-16T00:00+09:00",
+          "all_day": true
+        }
+      ]
     },
     "6291": {
       "board": "notice",
@@ -1590,5 +1601,5 @@
     "last_sent_at": "2026-12-07T09:06:03+09:00"
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-08T18:53:26+09:00"
+  "updated_at": "2026-12-08T22:30:26+09:00"
 }
