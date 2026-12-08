@@ -280,13 +280,12 @@ class Bot:
                 for post in report.filtered + report.overflow:
                     state.remember(post, now)
                 self._send_title_changes(state, report, changes, now)
-        for change in changes:
-            if change.post.detail_loaded and state.is_seen(change.post.bbsidx):
-                state.update_details(change.post, now)
-
         if report.slack_error is None and not force_init:  # init 은 어떤 알림도 보내지 않음
             # 본문 수정으로 바뀐 마감을 먼저 반영해야 리마인더가 새 날짜로 갑니다.
-            self._recheck_deadlines(state, report, now, dry_run)
+            # 제목이 바뀐 글은 이미 상세를 다시 읽었으므로 같은 비교에 넣어
+            # 바뀐 마감·행사도 알립니다.
+            prepared = [c.post for c in changes if state.is_seen(c.post.bbsidx)]
+            self._recheck_deadlines(state, report, now, dry_run, prepared)
         if report.slack_error is None and not force_init:
             self._send_reminders(state, report, now, dry_run)
         if report.slack_error is None and not force_init:
@@ -302,7 +301,9 @@ class Bot:
 
         self._update_health(state, report, now, dry_run)
         state.prune_deadlines(now)
-        pruned = state.prune(settings.max_state_entries, protect=visible)
+        # 수집에 실패한 게시판의 글은 '보이는 글'에 없으므로, 그런 실행에서는 정리하지 않습니다
+        # (고정 글이 지워졌다가 다음 실행에서 새 글로 다시 알림되는 것 방지).
+        pruned = 0 if report.failed else state.prune(settings.max_state_entries, protect=visible)
         if pruned:
             log.info("🧹 오래된 state 항목 %d개 정리", pruned)
         if not dry_run:
@@ -356,93 +357,175 @@ class Bot:
             )
 
     def _recheck_deadlines(
-        self, state: State, report: RunReport, now: datetime, dry_run: bool
+        self,
+        state: State,
+        report: RunReport,
+        now: datetime,
+        dry_run: bool,
+        prepared: Iterable[Post] = (),
     ) -> None:
-        """마감이 다가오는 글은 하루 한 번 상세를 다시 읽어 본문 수정(마감 연장 등)을 잡습니다.
+        """마감·행사가 남은 글을 하루 한 번 다시 읽어 본문 수정(연장, 변경·취소)을 잡습니다.
 
         실제 공지도 '★ 프로포절 신청서 제출일 11. 27.(금) 17:00 로 변경' 처럼 제목은 그대로 두고
         본문만 고치는 경우가 많습니다. 추출 규칙 버전이 바뀐 항목은 알림 없이 조용히 갱신합니다.
+
+        prepared: 이번 실행에서 이미 상세를 다시 읽은 글(제목이 바뀐 글). 같은 방식으로 비교해
+        제목 변경과 함께 바뀐 마감·행사도 '변경' 알림으로 알립니다.
         """
         settings = self.settings
-        if not settings.fetch_details or settings.deadline_recheck_hours <= 0:
-            return
-        interval = timedelta(hours=settings.deadline_recheck_hours)
-        candidates = state.recheck_candidates(now, interval)[: settings.deadline_recheck_max]
-        updates: list[tuple[Post, list[tuple[Deadline | None, Deadline]], NoticeRef]] = []
-        event_changes: list[tuple[NoticeRef, Event, Event]] = []
-        for bbsidx, entry in candidates:
-            ref = self._ref(bbsidx, entry)
-            if ref is None:
-                continue
-            post = Post(
-                board=ref.board,
-                bbsidx=bbsidx,
-                title=entry.get("title") or ref.title,
-                url=ref.url,
-                category=entry.get("category"),
-                posted=ref.posted,
-            )
-            self.scraper.enrich(post)
-            if not post.detail_loaded:
-                if not entry.get("deadlines") and not entry.get("events"):
-                    # 행사 정보 보충 대상(삭제된 글 등)은 매 실행 다시 시도하지 않도록 확인 표시만
-                    entry["event_rules"] = EVENT_RULES_VERSION
-                continue  # 마감·행사가 있는 글은 다음 실행에서 다시 시도
-            report.rechecked += 1
-            self._extract_deadlines(post, now)
-            old = [d for raw in entry.get("deadlines") or [] if (d := Deadline.from_dict(raw))]
-            same_rules = entry.get("rules") == RULES_VERSION
-            diff = diff_deadlines(old, post.deadlines, now) if same_rules else []
-            if diff and not self._ref_matches_filters(ref):
-                diff = []
-            if entry.get("event_rules") == EVENT_RULES_VERSION and self._ref_matches_filters(ref):
-                old_events = [e for raw in entry.get("events") or [] if (e := Event.from_dict(raw))]
-                event_changes += [(ref, a, b) for a, b in diff_events(old_events, post.events, now)]
-            updates.append((post, diff, ref))
-        if report.rechecked:
-            log.info("🔁 마감 재확인 %d건", report.rechecked)
+        items: list[tuple[Post, dict[str, Any], NoticeRef]] = []
+        done: set[str] = set()
+        for post in prepared:
+            entry = state.seen.get(post.bbsidx)
+            ref = self._ref(post.bbsidx, entry) if entry is not None else None
+            if entry is not None and ref is not None and post.detail_loaded:
+                items.append((post, entry, ref))
+                done.add(post.bbsidx)
 
-        report.deadline_changes = [(ref, old, new) for _, diff, ref in updates for old, new in diff]
-        if report.deadline_changes:
-            message = build_deadline_change_message(report.deadline_changes, now)
-            for ref, old, new in report.deadline_changes:
-                log.info(
-                    "   📅 #%s %s: %s → %s",
-                    ref.bbsidx,
-                    new.label,
-                    old.at.strftime("%m.%d %H:%M") if old else "(추가)",
-                    new.at.strftime("%m.%d %H:%M"),
+        if settings.fetch_details and settings.deadline_recheck_hours > 0:
+            interval = timedelta(hours=settings.deadline_recheck_hours)
+            candidates = [
+                (bbsidx, entry)
+                for bbsidx, entry in state.recheck_candidates(now, interval)
+                if bbsidx not in done
+            ][: settings.deadline_recheck_max]
+            for bbsidx, entry in candidates:
+                ref = self._ref(bbsidx, entry)
+                if ref is None:
+                    continue
+                post = Post(
+                    board=ref.board,
+                    bbsidx=bbsidx,
+                    title=entry.get("title") or ref.title,
+                    url=ref.url,
+                    category=entry.get("category"),
+                    posted=ref.posted,
                 )
-            if dry_run:
-                report.payloads.append(message)
-            else:
-                try:
-                    self._deliver(message)
-                    report.messages_sent += 1
-                except SlackError as exc:
-                    report.slack_error = str(exc)
-                    log.error("❌ 마감 변경 알림 전송 실패: %s", exc)
-                    # 변경을 알리지 못한 글은 기록을 갱신하지 않아 다음 실행에서 다시 감지합니다.
-                    updates = [item for item in updates if not item[1]]
-        report.event_changes = event_changes
-        if event_changes and report.slack_error is None:
-            message = build_event_change_message(event_changes, now)
-            for ref, _, new_event in event_changes:
-                note = " (취소)" if new_event.cancelled else ""
-                log.info("   🕒 #%s 행사 변경%s", ref.bbsidx, note)
-            if dry_run:
-                report.payloads.append(message)
-            else:
-                try:
-                    self._deliver(message)
-                    report.messages_sent += 1
-                except SlackError as exc:
-                    report.slack_error = str(exc)
-                    log.error("❌ 행사 변경 알림 전송 실패: %s", exc)
-                    changed = {ref.bbsidx for ref, _, _ in event_changes}
-                    updates = [item for item in updates if item[0].bbsidx not in changed]
-        for post, _, _ in updates:
+                self.scraper.enrich(post)
+                if not post.detail_loaded:
+                    self._detail_failed(entry, bbsidx, report, now, dry_run)
+                    continue
+                report.rechecked += 1
+                self._extract_deadlines(post, now)
+                items.append((post, entry, ref))
+        if report.rechecked:
+            log.info("🔁 마감·행사 재확인 %d건", report.rechecked)
+
+        deadline_diffs: dict[str, list[tuple[Deadline | None, Deadline]]] = {}
+        event_diffs: dict[str, list[tuple[Event, Event]]] = {}
+        for post, entry, ref in items:
+            if not self._ref_matches_filters(ref):
+                continue
+            if entry.get("rules") == RULES_VERSION:
+                old = [d for raw in entry.get("deadlines") or [] if (d := Deadline.from_dict(raw))]
+                if diff := diff_deadlines(old, post.deadlines, now):
+                    deadline_diffs[post.bbsidx] = diff
+            if entry.get("event_rules") == EVENT_RULES_VERSION:
+                old_events = [e for raw in entry.get("events") or [] if (e := Event.from_dict(raw))]
+                if diff := diff_events(old_events, post.events, now):
+                    event_diffs[post.bbsidx] = diff
+        refs = {post.bbsidx: ref for post, _, ref in items}
+        report.deadline_changes = [
+            (refs[key], old, new) for key, diff in deadline_diffs.items() for old, new in diff
+        ]
+        report.event_changes = [
+            (refs[key], old, new) for key, diff in event_diffs.items() for old, new in diff
+        ]
+        for ref, old, new in report.deadline_changes:
+            log.info(
+                "   📅 #%s %s: %s → %s",
+                ref.bbsidx,
+                new.label,
+                old.at.strftime("%m.%d %H:%M") if old else "(추가)",
+                new.at.strftime("%m.%d %H:%M"),
+            )
+        for ref, _, new_event in report.event_changes:
+            note = " (취소)" if new_event.cancelled else ""
+            log.info("   🕒 #%s 행사 변경%s", ref.bbsidx, note)
+
+        deadlines_sent = self._send_change(
+            report,
+            build_deadline_change_message(report.deadline_changes, now)
+            if report.deadline_changes
+            else None,
+            "마감 변경",
+            dry_run,
+        )
+        events_sent = self._send_change(
+            report,
+            build_event_change_message(report.event_changes, now) if report.event_changes else None,
+            "행사 변경",
+            dry_run,
+        )
+        # 알리지 못한 변경은 기록하지 않아 다음 실행에서 다시 감지합니다 (알린 쪽만 반영).
+        for post, entry, _ in items:
+            unsent_deadlines = post.bbsidx in deadline_diffs and not deadlines_sent
+            unsent_events = post.bbsidx in event_diffs and not events_sent
+            kept = {
+                key: entry[key]
+                for key in (
+                    *(("deadlines", "rules") if unsent_deadlines else ()),
+                    *(("events", "event_rules") if unsent_events else ()),
+                )
+                if key in entry
+            }
             state.update_details(post, now)
+            if unsent_deadlines:
+                for key in ("deadlines", "rules"):
+                    entry.pop(key, None)
+            if unsent_events:
+                for key in ("events", "event_rules"):
+                    entry.pop(key, None)
+            entry.update(kept)
+            if unsent_deadlines or unsent_events:
+                entry.pop("checked_at", None)  # 다음 실행에서 바로 다시 읽어 알림을 재시도
+
+    def _send_change(
+        self, report: RunReport, message: Message | None, what: str, dry_run: bool
+    ) -> bool:
+        """변경 알림 1건 전송. 보낼 게 없거나 보냈으면 True (dry-run 은 미리보기만)."""
+        if message is None:
+            return True
+        if dry_run:
+            report.payloads.append(message)
+            return True
+        if report.slack_error is not None:
+            return False  # 앞선 전송이 실패한 실행에서는 더 보내지 않음
+        try:
+            self._deliver(message)
+        except SlackError as exc:
+            report.slack_error = str(exc)
+            log.error("❌ %s 알림 전송 실패: %s", what, exc)
+            return False
+        report.messages_sent += 1
+        return True
+
+    def _detail_failed(
+        self,
+        entry: dict[str, Any],
+        bbsidx: str,
+        report: RunReport,
+        now: datetime,
+        dry_run: bool,
+    ) -> None:
+        """다시 읽기에 실패한 글: 대기열 맨 뒤로 보내고, 3번 연속(하루 간격) 실패하면
+        삭제된 글로 보고 마감·행사를 지웁니다 (삭제된 글의 리마인더 방지).
+        사이트 전체 장애 중에는 세지 않습니다.
+        """
+        if not entry.get("deadlines") and not entry.get("events"):
+            # 행사 정보 보충 대상(삭제된 글 등)은 매 실행 다시 시도하지 않도록 확인 표시만
+            entry["event_rules"] = EVENT_RULES_VERSION
+            return
+        if report.failed or dry_run:
+            return
+        entry["checked_at"] = now.isoformat(timespec="seconds")
+        failures = int(entry.get("detail_failures") or 0) + 1
+        if failures >= DETAIL_FAILURE_LIMIT:
+            log.warning("🗑  #%s 상세를 %d번 연속 읽지 못해 마감·행사를 지웁니다", bbsidx, failures)
+            for key in ("deadlines", "rules", "events", "detail_failures", "checked_at"):
+                entry.pop(key, None)
+        else:
+            entry["detail_failures"] = failures
 
     def _write_exports(self, state: State, report: RunReport) -> None:
         """구독용 마감 캘린더(.ics)와 새 글 피드(Atom)를 state 옆에 씁니다."""
@@ -586,7 +669,15 @@ class Bot:
         due: list[tuple[NoticeRef, Event, set[str]]] = []
         covered: list[tuple[str, set[str]]] = []
         for bbsidx, entry, event in state.events():
-            if event.cancelled or event.start <= now:
+            # 종일 행사는 그날 정오까지 '오늘 행사'로 알릴 수 있게 합니다
+            # (00:00 기준이면 전날 낮에만 가능해
+            # 실행 간격이 18시간씩 벌어지면 놓침). 시각이 있는 행사는 시작 전까지.
+            cutoff = (
+                datetime.combine(event.start.astimezone(KST).date(), time(12), tzinfo=KST)
+                if event.all_day
+                else event.start
+            )
+            if event.cancelled or now >= cutoff:
                 continue
             days = days_until(event, now)
             applicable = [k for k in offsets if days <= k]
@@ -996,6 +1087,7 @@ class Bot:
         }
 
 
+DETAIL_FAILURE_LIMIT = 3
 _EPOCH = datetime(2026, 1, 1, tzinfo=KST)  # 결정적 출력을 위한 고정 기본값
 
 

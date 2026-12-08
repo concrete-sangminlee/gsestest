@@ -218,6 +218,10 @@ class State:
             return
         if post.full_title and post.full_title != entry.get("title"):
             entry["full_title"] = post.full_title
+        elif post.full_title:
+            # 제목이 바뀌어 목록 제목과 같아졌으면 옛 전체 제목을 지움
+            entry.pop("full_title", None)
+        entry.pop("detail_failures", None)
         if post.deadlines:
             entry["deadlines"] = [deadline.to_dict() for deadline in post.deadlines]
             entry["rules"] = RULES_VERSION
