@@ -5,8 +5,17 @@
   <link rel="alternate" href="https://gses.snu.ac.kr/news/notice/notice"/>
   <link rel="self" href="https://raw.githubusercontent.com/concrete-sangminlee/gsestest/bot-state/feed.xml"/>
   <id>tag:gses-notice-bot,2026:feed</id>
-  <updated>2026-12-08T00:00:00+09:00</updated>
+  <updated>2026-12-09T00:00:00+09:00</updated>
   <author><name>GSES Notice Bot</name></author>
+  <entry>
+    <title>[세미나 및 강연] [아시아이주센터/ 환경대학원 BK 제273차 콜로키움] 경계에 선 아이들: 이주배경 아동청소년의 권리 보장 현황과 정착경험</title>
+    <link href="https://gses.snu.ac.kr/news/notice/seminars?md=v&amp;bbsidx=6345"/>
+    <id>tag:gses-notice-bot,2026:post-6345</id>
+    <updated>2026-12-09T00:00:00+09:00</updated>
+    <published>2026-12-09T00:00:00+09:00</published>
+    <category term="대학원 콜로키엄"/>
+    <summary>세미나 및 강연 · 대학원 콜로키엄</summary>
+  </entry>
   <entry>
     <title>[공지사항] 2027학년도 1학기 한국장학재단 학자금 지원구간 산정 신청 안내</title>
     <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6344"/>
@@ -447,14 +456,5 @@
     <published>2026-10-29T00:00:00+09:00</published>
     <category term="대학원 알림"/>
     <summary>공지사항 · 대학원 알림</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 2026-2 도시계획학과 석사논문 프로포절 공고/Notice on Dissertation Proposal Presentation and Manuscript Submission in Dept. of Urban Planning</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6294"/>
-    <id>tag:gses-notice-bot,2026:post-6294</id>
-    <updated>2026-10-29T00:00:00+09:00</updated>
-    <published>2026-10-29T00:00:00+09:00</published>
-    <category term="학사 논문"/>
-    <summary>공지사항 · 학사 논문</summary>
   </entry>
 </feed>

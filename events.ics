@@ -60,6 +60,23 @@ STATUS:CONFIRMED
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
+UID:gses-ev-6345-20261215T0430@gses-notice-bot
+DTSTAMP:20261209T125743Z
+DTSTART:20261215T043000Z
+DTEND:20261215T060000Z
+SUMMARY:[아시아이주센터/ 환경대학원 BK 제273차 콜로키움] 
+ 경계에 선 아이들: 이주배경 아동청소년의 권리 보장 현
+ 황과 정착경험
+DESCRIPTION:세미나 및 강연 · [아시아이주센터/ 환경대학원
+  BK 제273차 콜로키움] 경계에 선 아이들: 이주배경 아동
+ 청소년의 권리 보장 현황과 정착경험\n12.15 (화) 13:30~15:00
+ \nhttps://gses.snu.ac.kr/news/notice/seminars?md=v&bbsidx=6345
+URL:https://gses.snu.ac.kr/news/notice/seminars?md=v&bbsidx=6345
+CATEGORIES:세미나 및 강연
+STATUS:CONFIRMED
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
 UID:gses-ev-6292-20261215T1500@gses-notice-bot
 DTSTAMP:20261105T092845Z
 DTSTART;VALUE=DATE:20261216
