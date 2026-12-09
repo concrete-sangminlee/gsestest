@@ -470,6 +470,9 @@ def fmt_dday(days: int) -> str:
 
 # 추출 규칙이 바뀌면 올립니다. 규칙 변경으로 달라진 마감은 '마감 변경' 알림 없이 조용히 갱신됩니다.
 RULES_VERSION = 6
+# 캘린더 링크의 제목 길이: 한글은 URL 인코딩으로 약 9배 길어지므로 짧게
+# (Slack section 3000자 안에 링크가 온전히 들어가게)
+GCAL_TEXT_MAX = 80
 
 
 def diff_deadlines(
@@ -513,7 +516,7 @@ def gcal_url(title: str, deadline: Deadline, link: str) -> str:
     query = urlencode(
         {
             "action": "TEMPLATE",
-            "text": name[:200],
+            "text": name[:GCAL_TEXT_MAX],
             "dates": dates,
             "details": f"원문: {link}",
             "ctz": "Asia/Seoul",

@@ -28,7 +28,7 @@ import re
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 
-from gses_bot.deadlines import find_dates, resolve_year, weekday_index
+from gses_bot.deadlines import GCAL_TEXT_MAX, find_dates, resolve_year, weekday_index
 from gses_bot.utils import KST, normalize_ws
 
 MAX_EVENTS = 8
@@ -525,11 +525,11 @@ def gcal_event_url(title: str, event: Event, link: str) -> str:
     details = f"원문: {link}" + (f"\n온라인: {event.link}" if event.link else "")
     query = {
         "action": "TEMPLATE",
-        "text": title[:200],
+        "text": title[:GCAL_TEXT_MAX],
         "dates": dates,
         "details": details,
         "ctz": "Asia/Seoul",
     }
     if event.place:
-        query["location"] = event.place
+        query["location"] = event.place[:60]
     return f"https://calendar.google.com/calendar/render?{urlencode(query)}"
