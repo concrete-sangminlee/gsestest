@@ -57,3 +57,20 @@ jobs:
             requirements-dev.txt
       - run: pip install --disable-pip-version-check -r requirements-dev.txt
       - run: python -m pytest
+
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      # pyproject.toml 만으로 설치되고 명령이 동작하는지 (requirements.txt 와 어긋나지 않게)
+      - name: pip install .
+        run: |
+          python -m venv /tmp/venv
+          /tmp/venv/bin/pip install --disable-pip-version-check .
+          /tmp/venv/bin/gses-bot --version
+          /tmp/venv/bin/gses-bot --help > /dev/null

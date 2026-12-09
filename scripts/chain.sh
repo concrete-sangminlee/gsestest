@@ -90,7 +90,7 @@ check() {
     echo "🔁 '${ENVIRONMENT}' 대기 타이머 ${timer}분 → 끝나면 다음 실행을 요청합니다"
     echo "ready=true" >> "$OUTPUT"
   else
-    echo "ℹ️  '${ENVIRONMENT}' 환경의 대기 타이머가 없거나 ${MIN_WAIT}분 미만(${timer}) → 릴레이 꺼짐 (README '대기 타이머 릴레이')"
+    echo "ℹ️  '${ENVIRONMENT}' 환경의 대기 타이머가 없거나 ${MIN_WAIT}분 미만(${timer}) → 릴레이 꺼짐 (docs/OPERATIONS.md '대기 타이머 릴레이')"
     echo "ready=false" >> "$OUTPUT"
   fi
 }
