@@ -50,16 +50,11 @@
           "at": "2026-12-21T18:00+09:00",
           "label": "접수기간",
           "has_time": true
-        },
-        {
-          "at": "2027-08-31T23:59+09:00",
-          "label": "계약기간",
-          "has_time": false
         }
       ],
-      "rules": 5,
-      "event_rules": 2,
-      "checked_at": "2026-12-08T11:21:13+09:00"
+      "rules": 6,
+      "event_rules": 3,
+      "checked_at": "2026-12-09T11:23:50+09:00"
     },
     "6339": {
       "board": "notice",
@@ -477,6 +472,16 @@
       "posted": "2026-11-02",
       "deadlines": [
         {
+          "at": "2026-11-27T17:00+09:00",
+          "label": "논문 프로포절 신청서 제출",
+          "has_time": true
+        },
+        {
+          "at": "2026-12-04T17:00+09:00",
+          "label": "사유서 제출일",
+          "has_time": true
+        },
+        {
           "at": "2026-12-09T17:00+09:00",
           "label": "프로포절 원고 제출",
           "has_time": true
@@ -487,17 +492,18 @@
           "has_time": true
         }
       ],
-      "rules": 5,
-      "checked_at": "2026-12-08T11:21:13+09:00",
+      "rules": 6,
+      "checked_at": "2026-12-09T11:23:50+09:00",
       "events": [
         {
-          "start": "2026-12-16T00:00+09:00",
-          "all_day": true,
+          "start": "2026-12-16T09:00+09:00",
+          "all_day": false,
+          "end": "2026-12-16T11:45+09:00",
           "place": "82동 113호 (대면심사로 진행)",
           "label": "프로포절 발표"
         }
       ],
-      "event_rules": 2,
+      "event_rules": 3,
       "reminded": [
         "2026-12-09T17:00+09:00|1"
       ]
@@ -509,8 +515,8 @@
       "first_seen": "2026-11-05T18:28:45+09:00",
       "posted": "2026-11-02",
       "full_title": "[환경관리학과] 2026-2 환경관리학과 석사논문 최종심사 공고 / Final Thesis Defense (Master/Dept. of Environmental Management)",
-      "rules": 5,
-      "checked_at": "2026-12-08T11:21:13+09:00",
+      "rules": 6,
+      "checked_at": "2026-12-09T11:23:50+09:00",
       "events": [
         {
           "start": "2026-12-09T10:30+09:00",
@@ -520,9 +526,26 @@
           "label": "최종심사 발표"
         }
       ],
-      "event_rules": 2,
+      "event_rules": 3,
       "event_reminded": [
         "2026-12-09T10:30+09:00|1"
+      ],
+      "deadlines": [
+        {
+          "at": "2026-12-02T17:00+09:00",
+          "label": "①논문원고 & ②유사도 검사지 제출",
+          "has_time": true
+        },
+        {
+          "at": "2026-12-04T17:00+09:00",
+          "label": "사유서 제출일",
+          "has_time": true
+        },
+        {
+          "at": "2026-12-07T08:59+09:00",
+          "label": "발표자료 제출",
+          "has_time": true
+        }
       ]
     },
     "6296": {
@@ -550,6 +573,11 @@
       "full_title": "2026-2 도시계획학과 석사논문 프로포절 공고/Notice on Dissertation Proposal Presentation and Manuscript Submission in Dept. of Urban Planning",
       "deadlines": [
         {
+          "at": "2026-11-18T17:00+09:00",
+          "label": "논문 프로포절 신청서 제출",
+          "has_time": true
+        },
+        {
           "at": "2026-12-10T08:59+09:00",
           "label": "원고제출",
           "has_time": true
@@ -560,8 +588,8 @@
           "has_time": true
         }
       ],
-      "rules": 5,
-      "checked_at": "2026-12-08T11:21:13+09:00",
+      "rules": 6,
+      "checked_at": "2026-12-09T11:23:50+09:00",
       "events": [
         {
           "start": "2026-12-16T00:00+09:00",
@@ -569,7 +597,7 @@
           "label": "발표"
         }
       ],
-      "event_rules": 2,
+      "event_rules": 3,
       "reminded": [
         "2026-12-10T08:59+09:00|1"
       ]
@@ -761,8 +789,8 @@
       "category": "학사 논문",
       "first_seen": "2026-11-05T18:28:45+09:00",
       "posted": "2026-10-20",
-      "rules": 5,
-      "checked_at": "2026-12-08T11:21:13+09:00",
+      "rules": 6,
+      "checked_at": "2026-12-09T11:23:50+09:00",
       "events": [
         {
           "start": "2026-12-09T00:00+09:00",
@@ -770,9 +798,21 @@
           "label": "최종심사 발표일"
         }
       ],
-      "event_rules": 2,
+      "event_rules": 3,
       "event_reminded": [
         "2026-12-09T00:00+09:00|1"
+      ],
+      "deadlines": [
+        {
+          "at": "2026-12-03T08:59+09:00",
+          "label": "논문원고 및 유사도 검사지 제출",
+          "has_time": true
+        },
+        {
+          "at": "2026-12-07T08:59+09:00",
+          "label": "발표자료 제출",
+          "has_time": true
+        }
       ]
     },
     "6259": {
@@ -1610,5 +1650,5 @@
     "last_sent_at": "2026-12-07T09:06:03+09:00"
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-09T09:51:54+09:00"
+  "updated_at": "2026-12-09T11:23:50+09:00"
 }
