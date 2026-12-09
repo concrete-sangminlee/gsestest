@@ -136,28 +136,42 @@ def calendar_link(title: str, deadline: Deadline, url: str) -> str:
     return f"<{gcal_url(title, deadline, url)}|📅 캘린더>"
 
 
+MAX_CARD_DEADLINES = 3
+
+
 def deadline_line(
     deadlines: Sequence[Deadline],
     now: datetime,
     *,
     title: str | None = None,
     url: str | None = None,
+    limit: int = MAX_CARD_DEADLINES,
 ) -> str | None:
-    """'⏰ *D-22* · 11.27 (금) 17:00 — 논문 프로포절 신청서 제출  외 3건  · 📅 캘린더'"""
+    """다가오는 마감을 최대 limit 건까지 한 줄씩:
+
+        🚨 *내일 마감* · 12.09 (수) 17:00 — 프로포절 원고 제출  ·  📅 캘린더
+        ⏰ *D-6* · 12.14 (월) 08:59 — 프로포절 발표자료 제출
+        _외 1건_
+
+    캘린더 링크는 길어서(한글 제목이 URL 인코딩되면 수백 자) 첫 줄에만 붙입니다
+    (section 3000자 제한).
+    """
     pending = upcoming(list(deadlines), now)
     if not pending:
         return None
-    first = pending[0]
-    days = first.days_left(now)
-    icon = "🚨" if days <= 1 else "⏰"
-    text = f"{icon} *{fmt_dday(days)}* · {fmt_deadline(first)}"
-    if first.label:
-        text += f" — {slack_escape(truncate(first.label, 40))}"
-    if len(pending) > 1:
-        text += f"  _외 {len(pending) - 1}건_"
-    if title and url:
-        text += f"  ·  {calendar_link(title, first, url)}"
-    return text
+    lines = []
+    for position, deadline in enumerate(pending[:limit]):
+        days = deadline.days_left(now)
+        icon = "🚨" if days <= 1 else "⏰"
+        text = f"{icon} *{fmt_dday(days)}* · {fmt_deadline(deadline)}"
+        if deadline.label:
+            text += f" — {slack_escape(truncate(deadline.label, 40))}"
+        if position == 0 and title and url:
+            text += f"  ·  {calendar_link(title, deadline, url)}"
+        lines.append(text)
+    if len(pending) > limit:
+        lines.append(f"_외 {len(pending) - limit}건_")
+    return "\n".join(lines)
 
 
 def event_line(

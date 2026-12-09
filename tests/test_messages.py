@@ -189,7 +189,12 @@ def _deadline(day: int, label: str = "신청서 제출", hour: int | None = 17) 
 def test_deadline_line_shows_next_upcoming():
     deadlines = [_deadline(3), _deadline(27, "프로포절 <신청>"), _deadline(30)]
     line = deadline_line(deadlines, NOW)
-    assert line == "⏰ *D-23* · 11.27 (금) 17:00 — 프로포절 &lt;신청&gt;  _외 1건_"
+    assert line == (
+        "⏰ *D-23* · 11.27 (금) 17:00 — 프로포절 &lt;신청&gt;\n⏰ *D-26* · 11.30 (월) 17:00 — 신청서 제출"
+    )
+    many = [_deadline(day) for day in (20, 21, 22, 23, 24)]
+    lines = deadline_line(many, NOW).split("\n")
+    assert len(lines) == 4 and lines[-1] == "_외 2건_"
     assert deadline_line([_deadline(5)], NOW).startswith("🚨 *내일 마감*")
     assert deadline_line([_deadline(3)], NOW) is None
 
@@ -328,3 +333,23 @@ def test_reminder_header_with_mixed_days():
     ]
     assert build_reminder_message(items, now)["text"].startswith("⏰ 마감 임박")
     assert build_reminder_message(items[:1], now)["text"].startswith("⏰ 내일 마감")
+
+
+def test_card_with_many_deadlines_and_event_fits_section_limit():
+    """마감 여러 줄 + 행사 줄 + 긴 제목이어도 section 3000자 안에서 잘리지 않아야 링크가 깨지지 않음."""
+    from gses_bot.events import Event
+
+    post = rich_post(7100)
+    post.deadlines = [_deadline(day, "가" * 40) for day in (20, 21, 22, 23, 24)]
+    post.events = [
+        Event(
+            datetime(2026, 11, 25, 14, 0, tzinfo=KST),
+            datetime(2026, 11, 25, 17, 0, tzinfo=KST),
+            False,
+            "나" * 80,
+            "https://snu-ac-kr.zoom.us/j/123456789",
+        )
+    ]
+    section = post_blocks(post, now=NOW)[0]["text"]["text"]
+    assert len(section) < 3000 and not section.endswith("…")
+    assert section.count("calendar.google.com") == 2  # 첫 마감 + 행사

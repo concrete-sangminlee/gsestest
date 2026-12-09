@@ -436,7 +436,9 @@ def test_new_post_card_shows_dday(settings, scraper):
     make_bot(settings, scraper, slack).run()
     card = json.dumps(slack.messages[0], ensure_ascii=False)
     assert "*D-23* · 11.27 (금) 17:00 — 논문 프로포절 신청서 제출" in card
-    assert "_외 3건_" in card
+    # 마감 4건 → 3건은 한 줄씩, 나머지는 '외 1건'
+    assert "⏰ *D-30* · 12.04 (금) 17:00 — 사유서 제출일" in card
+    assert "_외 1건_" in card
 
 
 def test_ai_summary_is_used_and_budgeted(settings, scraper):
