@@ -71,6 +71,13 @@ _TIME = re.compile(
 )
 _UNTIL = re.compile(r"^[\s,)\]]{0,3}(?:\([^)]{0,12}\))?\s{0,2}(까지|마감|until)", re.I)
 _RANGE_SEP = re.compile(r"^\s*[~～〜–-]\s*$")
+# '12. 14.(월)부터 확인' — 시작일이지 마감이 아닙니다 (AI대학원 snuai-76).
+_FROM = re.compile(r"^[\s,)\]]{0,3}(?:\([^)]{0,12}\))?\s{0,2}(?:부터|이후|from\b)", re.I)
+# '기존에 안내된 … 일정(12.7 ~ 12.11 17:00)을 부득이하게 연기합니다' — 더는 유효하지 않은 일정
+# (AI대학원 snuai-74). 새 일정이 같은 줄에 있으면('→', '변경 후', '…까지로') 그대로 읽습니다.
+_SUPERSEDED_OLD = re.compile(r"기존|당초|종전|변경\s*전")
+_SUPERSEDED_VERB = re.compile(r"연기|취소|철회|변경|순연")
+_SUPERSEDED_NEW = re.compile(r"→|->|변경\s*후|새\s*일정|까지로|로\s*(?:연장|변경|연기)")
 
 # 강한 신호: 행사성 문구와 함께 있어도 마감으로 봄 / 약한 신호: 행사 줄이 아닐 때만
 _STRONG_WORDS = re.compile(
@@ -376,6 +383,12 @@ def extract_deadlines(
         if restricted and not _STRONG_WORDS.search(line):
             continue
         if (
+            _SUPERSEDED_OLD.search(line)
+            and _SUPERSEDED_VERB.search(line)
+            and not _SUPERSEDED_NEW.search(line)
+        ):
+            continue
+        if (
             _TERM_WORDS.search(line) or (bare_row and _TERM_WORDS.search(f"{heading} {cells_text}"))
         ) and not _STRONG_WORDS.search(_clean_label(line[: hits[0].start])):
             continue
@@ -402,8 +415,8 @@ def extract_deadlines(
             if resolved is None:
                 continue
             year_hint = resolved.year
-            if starts_range:
-                continue  # 기간의 시작일은 마감이 아님
+            if starts_range or _FROM.match(line[hit.end :]):
+                continue  # 기간의 시작일·'…부터' 는 마감이 아님
 
             strength = 0
             if _UNTIL.match(line[hit.end :]) and (strong or not is_event):
@@ -469,7 +482,7 @@ def fmt_dday(days: int) -> str:
 
 
 # 추출 규칙이 바뀌면 올립니다. 규칙 변경으로 달라진 마감은 '마감 변경' 알림 없이 조용히 갱신됩니다.
-RULES_VERSION = 6
+RULES_VERSION = 7
 # 캘린더 링크의 제목 길이: 한글은 URL 인코딩으로 약 9배 길어지므로 짧게
 # (Slack section 3000자 안에 링크가 온전히 들어가게)
 GCAL_TEXT_MAX = 80

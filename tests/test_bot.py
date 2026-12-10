@@ -6,6 +6,7 @@ from datetime import datetime
 import pytest
 
 from gses_bot.bot import EXIT_FAILURE, EXIT_OK, Bot, has_images
+from gses_bot.deadlines import RULES_VERSION
 from gses_bot.models import AISummary
 from gses_bot.slack import SlackError
 from gses_bot.state import State, StateError
@@ -561,7 +562,9 @@ def test_rules_upgrade_updates_silently(settings, scraper, session):
     bot_at(settings, scraper, at(11, 5, 14, 0), slack).run()
     assert change_texts(slack) == []
     entry = saved(settings)["seen"]["6298"]
-    assert entry["rules"] == 6 and entry["deadlines"][0]["at"] == "2026-12-01T17:00+09:00"
+    assert (
+        entry["rules"] == RULES_VERSION and entry["deadlines"][0]["at"] == "2026-12-01T17:00+09:00"
+    )
 
 
 def test_deadline_change_failure_is_retried(settings, scraper, session):

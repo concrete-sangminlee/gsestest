@@ -30,6 +30,7 @@ python -m gses_bot --help
 | `python -m gses_bot init` | 기준점만 저장 |
 | `python -m gses_bot ping` | Slack 연결 테스트 |
 | `python -m gses_bot test-post --board seminars` | 최신 글 1건 테스트 전송 |
+| `python -m gses_bot preview --board gsai --bbsidx 18656` | 다른 사이트 글 미리보기 (gsai 글 ID · snuai uid) |
 | `python -m gses_bot preview --bbsidx 6298` | 메시지 JSON + [Block Kit Builder](https://app.slack.com/block-kit-builder) 미리보기 링크 |
 | `python -m gses_bot digest --dry-run` | 주간 브리핑 미리보기 (JSON) |
 | `python -m gses_bot status` | state 요약 (추적 글 수, 다가오는 마감 수 등) |
@@ -65,7 +66,7 @@ CI 는 Python 3.10–3.13 에서 테스트, Ruff, ShellCheck, actionlint, 패키
 ├── gses_bot/
 │   ├── cli.py          # 명령행 (run/init/ping/test-post/preview/digest/status), 생존 신호
 │   ├── bot.py          # 오케스트레이션: 스캔 → 판정 → 필터 → 전송 → 리마인더 → 저장 → 장애 감시
-│   ├── scraper.py      # 목록/상세 페이지 파서, 페이지 스캔
+│   ├── scraper.py      # 목록/상세 파서 (gses HTML · gsai WordPress RSS · snuai KBoard), 페이지 스캔
 │   ├── deadlines.py    # 본문 마감 추출 (한/영 날짜, 기간, 요일 검증, 표 형식)
 │   ├── events.py       # 세미나·행사 일시·장소 추출 (회차, 취소, Zoom, 마감과 상호 배제)
 │   ├── ai.py           # Claude API 요약 (선택)
@@ -74,7 +75,7 @@ CI 는 Python 3.10–3.13 에서 테스트, Ruff, ShellCheck, actionlint, 패키
 │   ├── slack.py        # Webhook/Bot Token 전송, 재시도·rate limit 처리
 │   ├── state.py        # state.json v2 (원자적 저장, v1 마이그레이션, 정리)
 │   ├── config.py       # 환경변수 설정
-│   ├── boards.py       # 게시판 정의
+│   ├── boards.py       # 사이트·게시판 정의, URL, 사이트별 글 키(gsai-…, snuai-…)
 │   └── report.py       # 실행 요약 (콘솔/Job Summary)
 ├── scripts/state_branch.sh          # bot-state 브랜치 복원/저장 (+ 구독 파일 공개)
 ├── scripts/watchdog.sh              # 봇이 멈췄으면 직접 실행 + 트리거별 실행 수

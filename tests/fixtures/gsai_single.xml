@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>[IPAI Seminar] Human-Centered Edge AI: From Robotics to AR Glasses - 협동과정 인공지능 전공</title>
+	<atom:link href="https://gsai.snu.ac.kr/18635/feed/?withoutcomments=1" rel="self" type="application/rss+xml" />
+	<link>https://gsai.snu.ac.kr/18635/</link>
+	<description>Just another SNU Sites site</description>
+	<lastBuildDate>Tue, 01 Dec 2026 04:38:32 +0000</lastBuildDate>
+	<language>ko-KR</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	
+	<item>
+		<title>[IPAI Seminar] Human-Centered Edge AI: From Robotics to AR Glasses</title>
+		<link>https://gsai.snu.ac.kr/18635/</link>
+					<comments>https://gsai.snu.ac.kr/18635/#respond</comments>
+		
+		<dc:creator><![CDATA[IPAI_admin7]]></dc:creator>
+		<pubDate>Tue, 01 Dec 2026 13:38:32 +0000</pubDate>
+				<category><![CDATA[분류되지 않음]]></category>
+		<category><![CDATA[세미나 게시판]]></category>
+		<guid isPermaLink="false">https://gsai.snu.ac.kr/IPAI-Seminar-Human-Centered-Ed/</guid>
+
+					<description><![CDATA[<p>Amazon의 &#160;김예린 박사님이 &#34;Human-Centered Edge AI: From Robotics to AR Glasses&#34;을 주제로 세미나를 진행합니다. 관심 있는 학생들의 많은 참여 바랍니다. 이번 세미나의 호스트는 전세영 교수님(서울대학교 협동과정 인공지능전공 / 전기&#183;정보공학부)입니다. &#160; 1. 발표 내용 &#160;In this talk, Yelin Kim will discuss how demanding multimodal AI systems can be deployed directly onto wearable and robotic edge devices [&#8230;]</p>
+<p>The post <a href="https://gsai.snu.ac.kr/18635/">[IPAI Seminar] Human-Centered Edge AI: From Robotics to AR Glasses</a> appeared first on <a href="https://gsai.snu.ac.kr">협동과정 인공지능 전공</a>.</p>
+]]></description>
+										<content:encoded><![CDATA[<p>Amazon의 &nbsp;김예린 박사님이 &quot;<strong>Human-Centered Edge AI: From Robotics to AR Glasses&quot;</strong>을 주제로 세미나를 진행합니다. 관심 있는 학생들의 많은 참여 바랍니다. 이번 세미나의 호스트는 전세영 교수님(서울대학교 협동과정 인공지능전공 / 전기&middot;정보공학부)입니다.</p>
+<p>&nbsp;</p>
+<p>1. 발표 내용</p>
+<p>&nbsp;In this talk, Yelin Kim will discuss how demanding multimodal AI systems can be deployed directly onto wearable and robotic edge devices where traditional cloud-first approaches break down. Focusing on Amazon&#39;s smart AR delivery glasses, she will share how these fully on-device wearables achieve real-time perception within a strict 5-7 W power budget and severe latency constraints. The talk will also explore how architectural patterns from Amazon&#39;s home robot, Astro, evolved into shared foundations for multimodal perception and edge AI processing across wearable systems. Finally, Yelin will discuss reusable engineering and applied-science patterns for building entirely new product categories, including multimodal fusion, hardware-software co-optimization, evaluation methodology, and production learning loops under tight power, thermal, and compute constraints, along with open problems shaping the next generation of human-centered AI.</p>
+<p>&nbsp;</p>
+<p>2.&nbsp; 김예린 박사님 소개</p>
+<p>&nbsp;Yelin Kim is a lead scientist on Amazon&#39;s Last Mile AR Delivery Glasses project in Sunnyvale, California. She directs the AI technical strategy for Amazon&#39;s last-hundred-yard delivery program built on AR smart glasses, leading a cross-organization science team spanning computer vision, SLAM/VIO, and on-device multimodal perception. Over the past decade, she has bridged frontier AI research and large-scale product delivery, shipping real-time perception models on power- and latency-constrained wearable and robotic edge devices. Previously, she led Edge AI and human-centered perception for Amazon&#39;s first consumer home robot, Astro, delivering human-robot interaction features and founding its affective computing charter. A former tenure-track professor at SUNY Albany, Yelin has authored numerous peer-reviewed publications at top conferences and journals. Her recent work includes an ECCV 2026 Oral and a CVPR 2026 Highlight (top 2.5%). She holds four granted U.S. patents in multimodal and on-device perception. Her honors include a Google Faculty Research Award and a Best Paper Award at ACM Multimedia. She earned her M.S. and Ph.D. in Electrical Engineering: Systems from the University of Michigan and her B.S. in Electrical and Computer Engineering from Seoul National University.</p>
+<p>3.&nbsp;사전 참가 링크</p>
+<p>사전 참가 신청 링크는&nbsp;<a href="https://forms.gle/xaGvjPAPLGzJpUZSA" rel="noopener noreferrer" target="_blank">https://forms.gle/xaGvjPAPLGzJpUZSA</a>&nbsp;입니다. 세미나 장소에서는 음식물 섭취가 금지되어 있습니다.</p>
+<p><img decoding="async" alt="" src="/wp-content/uploads/editor/89/EDITOR_20261201043809_QVwL90Yyus.JPG" style="width: 1000px; height: 1406px;" /></p>
+<p>The post <a href="https://gsai.snu.ac.kr/18635/">[IPAI Seminar] Human-Centered Edge AI: From Robotics to AR Glasses</a> appeared first on <a href="https://gsai.snu.ac.kr">협동과정 인공지능 전공</a>.</p>
+]]></content:encoded>
+					
+					<wfw:commentRss>https://gsai.snu.ac.kr/18635/feed/</wfw:commentRss>
+			<slash:comments>0</slash:comments>
+		
+		
+			</item>
+	</channel>
+</rss>

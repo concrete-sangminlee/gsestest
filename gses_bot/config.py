@@ -131,10 +131,16 @@ def parse_weekday(raw: str | None) -> int | None:
 
 
 def board_webhooks(env: Mapping[str, str]) -> dict[str, str]:
-    """SLACK_WEBHOOK_URL_SEMINARS 처럼 게시판별로 다른 채널로 보낼 Webhook."""
+    """게시판(또는 사이트)별로 다른 채널로 보낼 Webhook.
+
+    SLACK_WEBHOOK_URL_<게시판> (예: _SEMINARS, _SNUAI_CONTRACT) 이 우선이고, 없으면
+    SLACK_WEBHOOK_URL_<사이트> (예: _GSES, _GSAI, _SNUAI) 로 그 사이트 게시판 전체를 보냅니다.
+    """
     routes = {}
-    for key in BOARDS:
-        url = _get(env, f"SLACK_WEBHOOK_URL_{key.upper()}")
+    for key, board in BOARDS.items():
+        url = _get(env, f"SLACK_WEBHOOK_URL_{key.upper()}") or _get(
+            env, f"SLACK_WEBHOOK_URL_{board.site.upper()}"
+        )
         if url:
             routes[key] = url
     return routes

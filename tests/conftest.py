@@ -14,6 +14,13 @@ from gses_bot.utils import KST
 
 FIXTURES = Path(__file__).parent / "fixtures"
 BASE = "https://gses.snu.ac.kr"
+GSAI = "https://gsai.snu.ac.kr"
+SNUAI = "https://snuai.snu.ac.kr"
+SNUAI_NOTICE = "/%ea%b3%b5%ec%a7%80%ec%82%ac%ed%95%ad/"
+SNUAI_CONTRACT = (
+    "/%ec%88%98%eb%a6%ac%ec%a0%95%eb%b3%b4%ea%b3%bc%ed%95%99%ea%b3%bc"
+    "%ea%b3%84%ec%95%bd%ed%95%99%ea%b3%bc/"
+)
 NOW = datetime(2026, 11, 4, 13, 30, tzinfo=KST)
 
 
@@ -66,6 +73,15 @@ def site_pages() -> dict[str, str]:
         f"{BASE}/news/notice/notice?md=v&bbsidx=6298": fixture("detail_attachments.html"),
         f"{BASE}/news/notice/notice?md=v&bbsidx=6301": fixture("detail_image.html"),
         f"{BASE}/news/notice/seminars?md=v&bbsidx=6290": fixture("detail_seminar.html"),
+        # 협동과정 인공지능전공 (WordPress 피드)
+        f"{GSAI}/feed/": fixture("gsai_feed.xml"),
+        f"{GSAI}/18635/feed/?withoutcomments=1": fixture("gsai_single.xml"),
+        # AI대학원 (KBoard)
+        f"{SNUAI}{SNUAI_NOTICE}": fixture("snuai_list.html"),
+        f"{SNUAI}{SNUAI_NOTICE}?pageid=2": fixture("snuai_list_p2.html"),  # 상단 고정글만
+        f"{SNUAI}{SNUAI_NOTICE}?mod=document&uid=76": fixture("snuai_detail.html"),
+        f"{SNUAI}{SNUAI_CONTRACT}": fixture("snuai_contract_list.html"),
+        f"{SNUAI}{SNUAI_CONTRACT}?pageid=2": '<div><ul class="board_body"></ul></div>',  # 빈 쪽
     }
 
 

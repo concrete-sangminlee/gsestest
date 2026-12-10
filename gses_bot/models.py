@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import TYPE_CHECKING
 
+from gses_bot.boards import key_number
+
 if TYPE_CHECKING:
     from gses_bot.deadlines import Deadline
     from gses_bot.events import Event
@@ -56,7 +58,7 @@ class Post:
 
     @property
     def sort_key(self) -> tuple[date, int]:
-        return (self.posted or date.min, int(self.bbsidx))
+        return (self.posted or date.min, key_number(self.bbsidx))
 
     def search_text(self) -> str:
         return " ".join(filter(None, (self.category, self.title, self.full_title)))

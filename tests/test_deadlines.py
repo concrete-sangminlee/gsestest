@@ -306,3 +306,30 @@ def test_body_line_wins_over_title_as_label():
         "2025학년도 환경대학원 전기모집 안내 (2024.10.7.(월) ~ 10.11.(금) 17:00)",
     )
     assert found == [("10-11 17:00", "지원서 접수 (인터넷)")]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        # AI대학원 snuai-76: 시작일 ('…부터 확인')
+        "다만, 예정된 시일보다 기한이 조금 더 소요될 것으로 생각되어, "
+        "2026. 12. 14.(월)부터 확인하여 주시면 감사하겠습니다.",
+        # AI대학원 snuai-74: 연기되어 더는 유효하지 않은 기존 일정
+        "이에 따라 기존에 안내된 입학지원서 접수 및 지원서류 제출 일정"
+        "(2026. 12. 7.(월) 10:00 ~ 12. 11.(금) 17:00)을 부득이하게 연기합니다.",
+    ],
+)
+def test_start_dates_and_superseded_schedules_are_not_deadlines(line):
+    assert extract_deadlines(line, date(2026, 12, 4)) == []
+
+
+def test_postponed_schedule_keeps_the_new_date():
+    found = extract_deadlines(
+        "서류 제출 기한 변경: 기존 2026. 12. 11.(금) → 2026. 12. 18.(금) 17:00까지로 연기",
+        date(2026, 12, 4),
+    )
+    assert "12.18 (금) 17:00" in [fmt_deadline(d) for d in found]
+    # '부터 … 까지' 는 끝 날짜만
+    assert one("신청 기간: 2026. 12. 7.(월)부터 12. 11.(금)까지", date(2026, 12, 4))[0] == (
+        "12.11 (금)"
+    )

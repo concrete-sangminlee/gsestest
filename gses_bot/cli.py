@@ -48,6 +48,8 @@ EPILOG = """\
   python -m gses_bot --dry-run
   python -m gses_bot test-post --board seminars
   python -m gses_bot preview --bbsidx 6298
+  python -m gses_bot test-post --board gsai --bbsidx 18656
+  python -m gses_bot preview --board snuai
   GSES_BOARDS=notice,seminars python -m gses_bot
 """
 
@@ -81,7 +83,10 @@ def setup_logging(verbose: bool = False, quiet: bool = False, *, to_stderr: bool
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="gses-bot",
-        description="서울대학교 환경대학원(gses.snu.ac.kr) 게시판 새 글을 Slack 으로 알립니다.",
+        description=(
+            "서울대학교 환경대학원(gses)·협동과정 인공지능전공(gsai)·AI대학원(snuai) 게시판 "
+            "새 글을 Slack 으로 알립니다."
+        ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=EPILOG,
     )
@@ -95,7 +100,10 @@ def build_parser() -> argparse.ArgumentParser:
         default="notice",
         help="test-post/preview 대상 게시판 (기본값: notice)",
     )
-    parser.add_argument("--bbsidx", help="test-post/preview 대상 글 번호 (기본값: 최신 글)")
+    parser.add_argument(
+        "--bbsidx",
+        help="test-post/preview 대상 글 번호 (gses bbsidx · gsai 글 ID · snuai uid, 기본: 최신 글)",
+    )
     parser.add_argument(
         "--boards", help="감시할 게시판 목록 (GSES_BOARDS 대신), 예: notice,seminars"
     )
