@@ -276,6 +276,27 @@ TRIGGER:-P1D
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:gses-snuai-77-20261211T0800@gses-notice-bot
+DTSTAMP:20261210T081228Z
+DTSTART:20261211T073000Z
+DTEND:20261211T080000Z
+SUMMARY:⏰ 입학지원서 접수 마감 — 2027학년도 AI대학원 수
+ 리정보과학과(계약학과) 신입생 모집안내 변경 공지
+DESCRIPTION:AI대학원 계약학과 · 2027학년도 AI대학원 수리정
+ 보과학과(계약학과) 신입생 모집안내 변경 공지\nhttps://s
+ nuai.snu.ac.kr/%ec%88%98%eb%a6%ac%ec%a0%95%eb%b3%b4%ea%b3%bc%ed%95%99%ea%b
+ 3%bc%ea%b3%84%ec%95%bd%ed%95%99%ea%b3%bc/?mod=document&uid=77
+URL:https://snuai.snu.ac.kr/%ec%88%98%eb%a6%ac%ec%a0%95%eb%b3%b4%ea%b3%bc%e
+ d%95%99%ea%b3%bc%ea%b3%84%ec%95%bd%ed%95%99%ea%b3%bc/?mod=document&uid=77
+CATEGORIES:AI대학원 계약학과
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:⏰ 입학지원서 접수 마감
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:gses-6325-20261211T0900@gses-notice-bot
 DTSTAMP:20261123T094316Z
 DTSTART:20261211T083000Z
@@ -352,6 +373,27 @@ TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:⏰ 프로포절 발표자료 제출 마감
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gses-snuai-77-20261215T0800@gses-notice-bot
+DTSTAMP:20261210T081228Z
+DTSTART:20261215T073000Z
+DTEND:20261215T080000Z
+SUMMARY:⏰ 지원서류는 마감 — 2027학년도 AI대학원 수리정
+ 보과학과(계약학과) 신입생 모집안내 변경 공지
+DESCRIPTION:AI대학원 계약학과 · 2027학년도 AI대학원 수리정
+ 보과학과(계약학과) 신입생 모집안내 변경 공지\nhttps://s
+ nuai.snu.ac.kr/%ec%88%98%eb%a6%ac%ec%a0%95%eb%b3%b4%ea%b3%bc%ed%95%99%ea%b
+ 3%bc%ea%b3%84%ec%95%bd%ed%95%99%ea%b3%bc/?mod=document&uid=77
+URL:https://snuai.snu.ac.kr/%ec%88%98%eb%a6%ac%ec%a0%95%eb%b3%b4%ea%b3%bc%e
+ d%95%99%ea%b3%bc%ea%b3%84%ec%95%bd%ed%95%99%ea%b3%bc/?mod=document&uid=77
+CATEGORIES:AI대학원 계약학과
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:⏰ 지원서류는 마감
 TRIGGER:-P1D
 END:VALARM
 END:VEVENT

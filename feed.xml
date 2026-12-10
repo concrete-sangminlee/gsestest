@@ -5,8 +5,16 @@
   <link rel="alternate" href="https://gses.snu.ac.kr/news/notice/notice"/>
   <link rel="self" href="https://raw.githubusercontent.com/concrete-sangminlee/gsestest/bot-state/feed.xml"/>
   <id>tag:gses-notice-bot,2026:feed</id>
-  <updated>2026-12-09T00:00:00+09:00</updated>
+  <updated>2026-12-10T00:00:00+09:00</updated>
   <author><name>GSES Notice Bot</name></author>
+  <entry>
+    <title>[AI대학원 계약학과] 2027학년도 AI대학원 수리정보과학과(계약학과) 신입생 모집안내 변경 공지</title>
+    <link href="https://snuai.snu.ac.kr/%ec%88%98%eb%a6%ac%ec%a0%95%eb%b3%b4%ea%b3%bc%ed%95%99%ea%b3%bc%ea%b3%84%ec%95%bd%ed%95%99%ea%b3%bc/?mod=document&amp;uid=77"/>
+    <id>tag:gses-notice-bot,2026:post-snuai-77</id>
+    <updated>2026-12-10T00:00:00+09:00</updated>
+    <published>2026-12-10T00:00:00+09:00</published>
+    <summary>AI대학원 계약학과</summary>
+  </entry>
   <entry>
     <title>[세미나 및 강연] [아시아이주센터/ 환경대학원 BK 제273차 콜로키움] 경계에 선 아이들: 이주배경 아동청소년의 권리 보장 현황과 정착경험</title>
     <link href="https://gses.snu.ac.kr/news/notice/seminars?md=v&amp;bbsidx=6345"/>
@@ -446,14 +454,5 @@
     <published>2026-11-13T00:00:00+09:00</published>
     <category term="대학원 알림"/>
     <summary>공지사항 · 대학원 알림</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 2026학년도 제2학기 등록금 분납 4차(최종) 수납계획 알림</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6311"/>
-    <id>tag:gses-notice-bot,2026:post-6311</id>
-    <updated>2026-11-12T00:00:00+09:00</updated>
-    <published>2026-11-12T00:00:00+09:00</published>
-    <category term="학사 학사"/>
-    <summary>공지사항 · 학사 학사</summary>
   </entry>
 </feed>
