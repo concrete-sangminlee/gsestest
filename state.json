@@ -4,6 +4,9 @@
     "admissions": {
       "initialized_at": "2026-11-05T18:28:45+09:00"
     },
+    "gsai": {
+      "initialized_at": "2026-12-10T11:16:34+09:00"
+    },
     "news": {
       "initialized_at": "2026-11-05T18:28:45+09:00"
     },
@@ -12,9 +15,84 @@
     },
     "seminars": {
       "initialized_at": "2026-11-05T18:28:45+09:00"
+    },
+    "snuai": {
+      "initialized_at": "2026-12-10T11:16:34+09:00"
+    },
+    "snuai_contract": {
+      "initialized_at": "2026-12-10T11:16:34+09:00"
     }
   },
   "seen": {
+    "snuai-76": {
+      "board": "snuai",
+      "title": "2027학년도 1학기 한국장학재단 학자금지원구간 산정 신청 안내",
+      "category": "학사",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-12-07",
+      "event_rules": 3
+    },
+    "snuai-75": {
+      "board": "snuai",
+      "title": "2027학년도 1학기 신입생 교내장학금 신청 안내",
+      "category": "학사",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-12-07",
+      "deadlines": [
+        {
+          "at": "2026-12-23T23:59+09:00",
+          "label": "신청기간",
+          "has_time": false
+        }
+      ],
+      "rules": 7,
+      "event_rules": 3,
+      "checked_at": "2026-12-10T11:16:34+09:00"
+    },
+    "snuai-74": {
+      "board": "snuai_contract",
+      "title": "[중요] 2027학년도 AI대학원 수리정보과학과(계약학과) 신입생 입학지원서 접수 일정 연기 등 안내",
+      "category": null,
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-12-04",
+      "event_rules": 3
+    },
+    "snuai-73": {
+      "board": "snuai_contract",
+      "title": "\"2027학년도 AI대학원 수리정보과학과(계약학과) 신입생 모집안내\"",
+      "category": null,
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-11-02"
+    },
+    "snuai-72": {
+      "board": "snuai",
+      "title": "[2027학년도 전기] AI대학원 신입생 모집 1단계 합격자 발표 공고",
+      "category": "학사",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-10-23",
+      "event_rules": 3
+    },
+    "snuai-69": {
+      "board": "snuai",
+      "title": "2027 Spring Graduate School of Artificial Intelligence Admission Guide",
+      "category": null,
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-08-25"
+    },
+    "snuai-49": {
+      "board": "snuai",
+      "title": "AI대학원 홈페이지 오픈 안내",
+      "category": null,
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-08-14"
+    },
+    "snuai-48": {
+      "board": "snuai",
+      "title": "2027학년도 대학원 전기 모집 안내",
+      "category": null,
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-08-25"
+    },
     "6345": {
       "board": "seminars",
       "title": "[아시아이주센터/ 환경대학원 BK 제273차 콜로키움] 경계에 선 아이들: 이주배경 아동청소년의 권리 보장 현황과 정착경험",
@@ -228,7 +306,10 @@
       ],
       "rules": 6,
       "checked_at": "2026-12-10T03:49:58+09:00",
-      "event_rules": 3
+      "event_rules": 3,
+      "reminded": [
+        "2026-12-11T18:00+09:00|1"
+      ]
     },
     "6324": {
       "board": "seminars",
@@ -380,11 +461,11 @@
     },
     "6310": {
       "board": "notice",
-      "title": "2026학년도 2학기 환경계획학과 도시및지역계획학전공 박사논문지도위원회 공개 심사 공지",
+      "title": "2026학년도 2학기 환경계획학과 도시및지역계획학전공 박사논문지도위원회 공개 심사 공지(수정:12.10)",
       "category": "학사 논문",
       "first_seen": "2026-12-04T03:45:36+09:00",
       "posted": "2026-11-12",
-      "event_rules": 2
+      "event_rules": 3
     },
     "6309": {
       "board": "notice",
@@ -1653,6 +1734,303 @@
       "category": null,
       "first_seen": "2026-11-05T18:28:45+09:00",
       "posted": "2021-09-08"
+    },
+    "gsai-18656": {
+      "board": "gsai",
+      "title": "2026학년도 2학기 강의 평가 실시 안내(~12/28)",
+      "category": "수학/성적",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-12-08",
+      "deadlines": [
+        {
+          "at": "2026-12-28T23:59+09:00",
+          "label": "기 간",
+          "has_time": false
+        }
+      ],
+      "rules": 7,
+      "event_rules": 3,
+      "checked_at": "2026-12-10T11:16:34+09:00"
+    },
+    "gsai-18653": {
+      "board": "gsai",
+      "title": "전기정보공학부 연구팀, Qualcomm Innovation Fellowship 2026 Winner 3팀 선정",
+      "category": "대학원 소식",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-12-04",
+      "event_rules": 3
+    },
+    "gsai-18642": {
+      "board": "gsai",
+      "title": "2027학년도 1학기 한국 장학재단 학자금 지원구간 산정 신청 안내",
+      "category": "장학/국제",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-12-03",
+      "event_rules": 3
+    },
+    "gsai-18635": {
+      "board": "gsai",
+      "title": "[IPAI Seminar] Human-Centered Edge AI: From Robotics to AR Glasses",
+      "category": "세미나 게시판",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-12-01",
+      "event_rules": 3
+    },
+    "gsai-18627": {
+      "board": "gsai",
+      "title": "2027 우수 대학원생 융복합 자율연구 지원 신청(~11/30)",
+      "category": "연구/대학생활",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-11-25",
+      "deadlines": [
+        {
+          "at": "2026-11-30T23:59+09:00",
+          "label": "신청기한",
+          "has_time": false
+        }
+      ],
+      "rules": 7,
+      "event_rules": 3,
+      "checked_at": "2026-12-10T11:16:34+09:00"
+    },
+    "gsai-18625": {
+      "board": "gsai",
+      "title": "[채용] 2026 신입 전 직군 공개채용(~11/29)",
+      "category": "채용/행사/세미나",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-11-25",
+      "deadlines": [
+        {
+          "at": "2026-11-29T23:59+09:00",
+          "label": "접수 기간",
+          "has_time": false
+        }
+      ],
+      "rules": 7,
+      "event_rules": 3,
+      "checked_at": "2026-12-10T11:16:34+09:00"
+    },
+    "gsai-18623": {
+      "board": "gsai",
+      "title": "[인턴십] 2027 안랩 체험형 인턴십 (~11/30)",
+      "category": "채용/행사/세미나",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-11-25",
+      "deadlines": [
+        {
+          "at": "2026-11-30T23:59+09:00",
+          "label": "접수 기간",
+          "has_time": false
+        }
+      ],
+      "rules": 7,
+      "event_rules": 3,
+      "checked_at": "2026-12-10T11:16:34+09:00"
+    },
+    "gsai-18619": {
+      "board": "gsai",
+      "title": "2026학년도 2학기 ANCHOR사업단 이공계 외국인 우수 대학원생 학업보조금, 연구장학금 안내",
+      "category": "장학/국제",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-11-23",
+      "event_rules": 3
+    },
+    "gsai-18615": {
+      "board": "gsai",
+      "title": "2027학년도 1학기 대학원생 교내장학금 신청 안내(12.11/18시까지)",
+      "category": "장학/국제",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-11-21",
+      "deadlines": [
+        {
+          "at": "2026-12-11T18:00+09:00",
+          "label": "신청기간",
+          "has_time": true
+        }
+      ],
+      "rules": 7,
+      "event_rules": 3,
+      "checked_at": "2026-12-10T11:16:34+09:00",
+      "reminded": [
+        "2026-12-11T18:00+09:00|1"
+      ]
+    },
+    "gsai-18611": {
+      "board": "gsai",
+      "title": "2026-2학기 수료예정자 명단 및 서류 제출 안내(2027년 2월 수료예정자)",
+      "category": "입학/졸업",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-11-20",
+      "deadlines": [
+        {
+          "at": "2026-12-21T23:59+09:00",
+          "label": "사전 제출기한",
+          "has_time": false
+        }
+      ],
+      "rules": 7,
+      "event_rules": 3,
+      "checked_at": "2026-12-10T11:16:34+09:00"
+    },
+    "gsai-18607": {
+      "board": "gsai",
+      "title": "2026학년도 동계 계절수업 수강료 납부 및 환불 계획 안내",
+      "category": "수학/성적",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-11-19",
+      "event_rules": 3
+    },
+    "gsai-18604": {
+      "board": "gsai",
+      "title": "한국공학한림원 ‘공학의 가치 숏폼 콘테스트’ 개최(~11.20(금))",
+      "category": "채용/행사/세미나",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-11-17",
+      "event_rules": 3
+    },
+    "gsai-18601": {
+      "board": "gsai",
+      "title": "[IPAI Seminar] 추천 파운데이션 모델의 최신 동향",
+      "category": "세미나 게시판",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-11-16",
+      "event_rules": 3
+    },
+    "gsai-18590": {
+      "board": "gsai",
+      "title": "2027학년도 관정이종환교육재단 신규 대학원 장학생 선발 안내(~02.01.)",
+      "category": "장학/국제",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-11-09",
+      "event_rules": 3
+    },
+    "gsai-18588": {
+      "board": "gsai",
+      "title": "[채용] 서울대학교 인지신경과학 연구실(Connectome Lab) 파트타임 서버 관리자 모집",
+      "category": "채용/행사/세미나",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-11-09",
+      "event_rules": 3
+    },
+    "gsai-18585": {
+      "board": "gsai",
+      "title": "[LG CNS]서울대학교 컴퓨터공학부&협동과정 인공지능전공 2기 산학장학생 모집 및 설명회 안내",
+      "category": "장학/국제",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-11-07",
+      "event_rules": 3
+    },
+    "gsai-18582": {
+      "board": "gsai",
+      "title": "2026학년도 2학기 석사·박사통합과정 포기 처리 일정 안내",
+      "category": "입학/졸업",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-11-04",
+      "event_rules": 3
+    },
+    "gsai-18578": {
+      "board": "gsai",
+      "title": "(추가지원) 2026년 하반기 BK21 4단계 대학원혁신사업 대학원생 국제공동연구 지원사업 추가지원 안내",
+      "category": "연구/대학생활",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-11-03",
+      "event_rules": 3
+    },
+    "gsai-18575": {
+      "board": "gsai",
+      "title": "[학부대학/BK21 워크숍] Nature Masterclasses Expert trainer-led(NMT) 프로그램 홍보",
+      "category": "채용/행사/세미나",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-11-03",
+      "event_rules": 3
+    },
+    "gsai-18573": {
+      "board": "gsai",
+      "title": "[해외 박사후연구원 모집: ~ 11/20] 캐나다 Mila AI 연구소 박사후연구원 채용 안내 (3개 분야)",
+      "category": "채용/행사/세미나",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-11-03",
+      "event_rules": 3
+    },
+    "gsai-18571": {
+      "board": "gsai",
+      "title": "2026-2학기 박사학위논문심사 공개발표 일정 안내(26.12.03업데이트)",
+      "category": "입학/졸업",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-10-29",
+      "event_rules": 3
+    },
+    "gsai-18568": {
+      "board": "gsai",
+      "title": "2026학년도 2학기「강의 중간 수강소감 조사」실시 안내",
+      "category": "수학/성적",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-10-29",
+      "event_rules": 3
+    },
+    "gsai-18565": {
+      "board": "gsai",
+      "title": "세아해암학술장학재단에서 「제1회 차세대 공학연구자 Alumni 심포지엄 2026」",
+      "category": "채용/행사/세미나",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-10-28",
+      "event_rules": 3
+    },
+    "gsai-18563": {
+      "board": "gsai",
+      "title": "2027학년도 2학기 해외파견 교환학생 모집 설명회 안내 (10.30(금) 10시, 14시)",
+      "category": "장학/국제",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-10-28",
+      "event_rules": 3
+    },
+    "gsai-18560": {
+      "board": "gsai",
+      "title": "[2026년 제2차 기업가정신 교육] 기업가 정신의 핵심 요소",
+      "category": "세미나 게시판",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-10-22",
+      "event_rules": 3
+    },
+    "gsai-18553": {
+      "board": "gsai",
+      "title": "[IPAI Seminar] When AI Meets the Brain",
+      "category": "세미나 게시판",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-10-15",
+      "event_rules": 3
+    },
+    "gsai-18544": {
+      "board": "gsai",
+      "title": "아시아대학연합(AUA)-중국 칭화대(THU) SDG Scholaras 프로그램 연구활동지원금 신청 안내(~10/31)",
+      "category": "연구/대학생활",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-09-24",
+      "event_rules": 3
+    },
+    "gsai-18539": {
+      "board": "gsai",
+      "title": "2026학년도 첨단 의약학 분야(면허소지자) 연구자 양성 지원 사업 안내(~10/07)",
+      "category": "연구/대학생활",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-09-24",
+      "event_rules": 3
+    },
+    "gsai-18535": {
+      "board": "gsai",
+      "title": "2026년 하반기 BK21 4단계 대학원혁신사업 대학원생 국제공동연구 지원사업 공고(~10/5)",
+      "category": "연구/대학생활",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-09-24",
+      "event_rules": 3
+    },
+    "gsai-18530": {
+      "board": "gsai",
+      "title": "2026학년도 2학기 학위 논문 제출 및 심사 계획 안내",
+      "category": "입학/졸업",
+      "first_seen": "2026-12-10T11:16:34+09:00",
+      "posted": "2026-09-23",
+      "event_rules": 3
     }
   },
   "health": {
@@ -1666,5 +2044,5 @@
     "last_sent_at": "2026-12-07T09:06:03+09:00"
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-10T03:49:58+09:00"
+  "updated_at": "2026-12-10T11:16:34+09:00"
 }

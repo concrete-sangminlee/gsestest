@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="ko">
-  <title>서울대학교 환경대학원 게시판</title>
+  <title>서울대학교 환경대학원·AI협동과정·AI대학원 게시판</title>
   <subtitle>GSES Notice Bot 이 모은 새 글</subtitle>
   <link rel="alternate" href="https://gses.snu.ac.kr/news/notice/notice"/>
   <link rel="self" href="https://raw.githubusercontent.com/concrete-sangminlee/gsestest/bot-state/feed.xml"/>
@@ -15,6 +15,15 @@
     <published>2026-12-09T00:00:00+09:00</published>
     <category term="대학원 콜로키엄"/>
     <summary>세미나 및 강연 · 대학원 콜로키엄</summary>
+  </entry>
+  <entry>
+    <title>[AI협동과정 공지] 2026학년도 2학기 강의 평가 실시 안내(~12/28)</title>
+    <link href="https://gsai.snu.ac.kr/18656/"/>
+    <id>tag:gses-notice-bot,2026:post-gsai-18656</id>
+    <updated>2026-12-08T00:00:00+09:00</updated>
+    <published>2026-12-08T00:00:00+09:00</published>
+    <category term="수학/성적"/>
+    <summary>AI협동과정 공지 · 수학/성적</summary>
   </entry>
   <entry>
     <title>[공지사항] 2027학년도 1학기 한국장학재단 학자금 지원구간 산정 신청 안내</title>
@@ -42,6 +51,50 @@
     <published>2026-12-07T00:00:00+09:00</published>
     <category term="대학원 알림"/>
     <summary>공지사항 · 대학원 알림</summary>
+  </entry>
+  <entry>
+    <title>[AI대학원 공지사항] 2027학년도 1학기 한국장학재단 학자금지원구간 산정 신청 안내</title>
+    <link href="https://snuai.snu.ac.kr/%ea%b3%b5%ec%a7%80%ec%82%ac%ed%95%ad/?mod=document&amp;uid=76"/>
+    <id>tag:gses-notice-bot,2026:post-snuai-76</id>
+    <updated>2026-12-07T00:00:00+09:00</updated>
+    <published>2026-12-07T00:00:00+09:00</published>
+    <category term="학사"/>
+    <summary>AI대학원 공지사항 · 학사</summary>
+  </entry>
+  <entry>
+    <title>[AI대학원 공지사항] 2027학년도 1학기 신입생 교내장학금 신청 안내</title>
+    <link href="https://snuai.snu.ac.kr/%ea%b3%b5%ec%a7%80%ec%82%ac%ed%95%ad/?mod=document&amp;uid=75"/>
+    <id>tag:gses-notice-bot,2026:post-snuai-75</id>
+    <updated>2026-12-07T00:00:00+09:00</updated>
+    <published>2026-12-07T00:00:00+09:00</published>
+    <category term="학사"/>
+    <summary>AI대학원 공지사항 · 학사</summary>
+  </entry>
+  <entry>
+    <title>[AI협동과정 공지] 전기정보공학부 연구팀, Qualcomm Innovation Fellowship 2026 Winner 3팀 선정</title>
+    <link href="https://gsai.snu.ac.kr/18653/"/>
+    <id>tag:gses-notice-bot,2026:post-gsai-18653</id>
+    <updated>2026-12-04T00:00:00+09:00</updated>
+    <published>2026-12-04T00:00:00+09:00</published>
+    <category term="대학원 소식"/>
+    <summary>AI협동과정 공지 · 대학원 소식</summary>
+  </entry>
+  <entry>
+    <title>[AI대학원 계약학과] [중요] 2027학년도 AI대학원 수리정보과학과(계약학과) 신입생 입학지원서 접수 일정 연기 등 안내</title>
+    <link href="https://snuai.snu.ac.kr/%ec%88%98%eb%a6%ac%ec%a0%95%eb%b3%b4%ea%b3%bc%ed%95%99%ea%b3%bc%ea%b3%84%ec%95%bd%ed%95%99%ea%b3%bc/?mod=document&amp;uid=74"/>
+    <id>tag:gses-notice-bot,2026:post-snuai-74</id>
+    <updated>2026-12-04T00:00:00+09:00</updated>
+    <published>2026-12-04T00:00:00+09:00</published>
+    <summary>AI대학원 계약학과</summary>
+  </entry>
+  <entry>
+    <title>[AI협동과정 공지] 2027학년도 1학기 한국 장학재단 학자금 지원구간 산정 신청 안내</title>
+    <link href="https://gsai.snu.ac.kr/18642/"/>
+    <id>tag:gses-notice-bot,2026:post-gsai-18642</id>
+    <updated>2026-12-03T00:00:00+09:00</updated>
+    <published>2026-12-03T00:00:00+09:00</published>
+    <category term="장학/국제"/>
+    <summary>AI협동과정 공지 · 장학/국제</summary>
   </entry>
   <entry>
     <title>[새소식] 서울대학교 환경대학원 4단계 BK21 대전환기 지속가능도시 혁신인재 양성단 박사후연구원 채용 공고</title>
@@ -89,6 +142,15 @@
     <summary>공지사항 · 대학원 알림</summary>
   </entry>
   <entry>
+    <title>[AI협동과정 공지] [IPAI Seminar] Human-Centered Edge AI: From Robotics to AR Glasses</title>
+    <link href="https://gsai.snu.ac.kr/18635/"/>
+    <id>tag:gses-notice-bot,2026:post-gsai-18635</id>
+    <updated>2026-12-01T00:00:00+09:00</updated>
+    <published>2026-12-01T00:00:00+09:00</published>
+    <category term="세미나 게시판"/>
+    <summary>AI협동과정 공지 · 세미나 게시판</summary>
+  </entry>
+  <entry>
     <title>[공지사항] 2026년 12월 환경대학원 자료실 운영 시간표</title>
     <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6335"/>
     <id>tag:gses-notice-bot,2026:post-6335</id>
@@ -123,6 +185,33 @@
     <published>2026-11-26T00:00:00+09:00</published>
     <category term="학사 기타"/>
     <summary>공지사항 · 학사 기타</summary>
+  </entry>
+  <entry>
+    <title>[AI협동과정 공지] 2027 우수 대학원생 융복합 자율연구 지원 신청(~11/30)</title>
+    <link href="https://gsai.snu.ac.kr/18627/"/>
+    <id>tag:gses-notice-bot,2026:post-gsai-18627</id>
+    <updated>2026-11-25T00:00:00+09:00</updated>
+    <published>2026-11-25T00:00:00+09:00</published>
+    <category term="연구/대학생활"/>
+    <summary>AI협동과정 공지 · 연구/대학생활</summary>
+  </entry>
+  <entry>
+    <title>[AI협동과정 공지] [채용] 2026 신입 전 직군 공개채용(~11/29)</title>
+    <link href="https://gsai.snu.ac.kr/18625/"/>
+    <id>tag:gses-notice-bot,2026:post-gsai-18625</id>
+    <updated>2026-11-25T00:00:00+09:00</updated>
+    <published>2026-11-25T00:00:00+09:00</published>
+    <category term="채용/행사/세미나"/>
+    <summary>AI협동과정 공지 · 채용/행사/세미나</summary>
+  </entry>
+  <entry>
+    <title>[AI협동과정 공지] [인턴십] 2027 안랩 체험형 인턴십 (~11/30)</title>
+    <link href="https://gsai.snu.ac.kr/18623/"/>
+    <id>tag:gses-notice-bot,2026:post-gsai-18623</id>
+    <updated>2026-11-25T00:00:00+09:00</updated>
+    <published>2026-11-25T00:00:00+09:00</published>
+    <category term="채용/행사/세미나"/>
+    <summary>AI협동과정 공지 · 채용/행사/세미나</summary>
   </entry>
   <entry>
     <title>[세미나 및 강연] [환경대학원 제269차 콜로키움] Urban cooling research and policy development in Sydney, Australia</title>
@@ -170,6 +259,15 @@
     <summary>공지사항 · 대학원 알림</summary>
   </entry>
   <entry>
+    <title>[AI협동과정 공지] 2026학년도 2학기 ANCHOR사업단 이공계 외국인 우수 대학원생 학업보조금, 연구장학금 안내</title>
+    <link href="https://gsai.snu.ac.kr/18619/"/>
+    <id>tag:gses-notice-bot,2026:post-gsai-18619</id>
+    <updated>2026-11-23T00:00:00+09:00</updated>
+    <published>2026-11-23T00:00:00+09:00</published>
+    <category term="장학/국제"/>
+    <summary>AI협동과정 공지 · 장학/국제</summary>
+  </entry>
+  <entry>
     <title>[공지사항] 2027학년도 학자금 지원구간 산정체계 개편 안내</title>
     <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6326"/>
     <id>tag:gses-notice-bot,2026:post-6326</id>
@@ -197,6 +295,24 @@
     <summary>세미나 및 강연 · 대학원 콜로키엄</summary>
   </entry>
   <entry>
+    <title>[AI협동과정 공지] 2027학년도 1학기 대학원생 교내장학금 신청 안내(12.11/18시까지)</title>
+    <link href="https://gsai.snu.ac.kr/18615/"/>
+    <id>tag:gses-notice-bot,2026:post-gsai-18615</id>
+    <updated>2026-11-21T00:00:00+09:00</updated>
+    <published>2026-11-21T00:00:00+09:00</published>
+    <category term="장학/국제"/>
+    <summary>AI협동과정 공지 · 장학/국제</summary>
+  </entry>
+  <entry>
+    <title>[AI협동과정 공지] 2026-2학기 수료예정자 명단 및 서류 제출 안내(2027년 2월 수료예정자)</title>
+    <link href="https://gsai.snu.ac.kr/18611/"/>
+    <id>tag:gses-notice-bot,2026:post-gsai-18611</id>
+    <updated>2026-11-20T00:00:00+09:00</updated>
+    <published>2026-11-20T00:00:00+09:00</published>
+    <category term="입학/졸업"/>
+    <summary>AI협동과정 공지 · 입학/졸업</summary>
+  </entry>
+  <entry>
     <title>[공지사항] 2027학년도 대학원 전기모집 합격자 안내사항</title>
     <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6323"/>
     <id>tag:gses-notice-bot,2026:post-6323</id>
@@ -213,6 +329,15 @@
     <published>2026-11-20T00:00:00+09:00</published>
     <category term="대학원 취업"/>
     <summary>공지사항 · 대학원 취업</summary>
+  </entry>
+  <entry>
+    <title>[AI협동과정 공지] 2026학년도 동계 계절수업 수강료 납부 및 환불 계획 안내</title>
+    <link href="https://gsai.snu.ac.kr/18607/"/>
+    <id>tag:gses-notice-bot,2026:post-gsai-18607</id>
+    <updated>2026-11-19T00:00:00+09:00</updated>
+    <published>2026-11-19T00:00:00+09:00</published>
+    <category term="수학/성적"/>
+    <summary>AI협동과정 공지 · 수학/성적</summary>
   </entry>
   <entry>
     <title>[공지사항] 「2026년 경기도 농촌재생 콘퍼런스」 안내</title>
@@ -240,6 +365,15 @@
     <published>2026-11-19T00:00:00+09:00</published>
     <category term="대학원 세미나"/>
     <summary>세미나 및 강연 · 대학원 세미나</summary>
+  </entry>
+  <entry>
+    <title>[AI협동과정 공지] 한국공학한림원 ‘공학의 가치 숏폼 콘테스트’ 개최(~11.20(금))</title>
+    <link href="https://gsai.snu.ac.kr/18604/"/>
+    <id>tag:gses-notice-bot,2026:post-gsai-18604</id>
+    <updated>2026-11-17T00:00:00+09:00</updated>
+    <published>2026-11-17T00:00:00+09:00</published>
+    <category term="채용/행사/세미나"/>
+    <summary>AI협동과정 공지 · 채용/행사/세미나</summary>
   </entry>
   <entry>
     <title>[세미나 및 강연] [환경대학원 제265차 콜로키움] 정주지 흡수원 탄소공간지도 구축-다시기 항공영상·딥러닝 기반 탄소흡수량 산정</title>
@@ -278,6 +412,15 @@
     <summary>공지사항 · 대학원 알림</summary>
   </entry>
   <entry>
+    <title>[AI협동과정 공지] [IPAI Seminar] 추천 파운데이션 모델의 최신 동향</title>
+    <link href="https://gsai.snu.ac.kr/18601/"/>
+    <id>tag:gses-notice-bot,2026:post-gsai-18601</id>
+    <updated>2026-11-16T00:00:00+09:00</updated>
+    <published>2026-11-16T00:00:00+09:00</published>
+    <category term="세미나 게시판"/>
+    <summary>AI협동과정 공지 · 세미나 게시판</summary>
+  </entry>
+  <entry>
     <title>[세미나 및 강연] [환경대학원 제263차 콜로키움] LLMs as Urban Simulators: A Preliminary Exploration</title>
     <link href="https://gses.snu.ac.kr/news/notice/seminars?md=v&amp;bbsidx=6314"/>
     <id>tag:gses-notice-bot,2026:post-6314</id>
@@ -312,149 +455,5 @@
     <published>2026-11-12T00:00:00+09:00</published>
     <category term="학사 학사"/>
     <summary>공지사항 · 학사 학사</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 2026학년도 2학기 환경계획학과 도시및지역계획학전공 박사논문지도위원회 공개 심사 공지</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6310"/>
-    <id>tag:gses-notice-bot,2026:post-6310</id>
-    <updated>2026-11-12T00:00:00+09:00</updated>
-    <published>2026-11-12T00:00:00+09:00</published>
-    <category term="학사 논문"/>
-    <summary>공지사항 · 학사 논문</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] (재)의정부문화관광재단_2026 문화도시 R&amp;D 지원사업 [경기북부 작은연구]</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6309"/>
-    <id>tag:gses-notice-bot,2026:post-6309</id>
-    <updated>2026-11-11T00:00:00+09:00</updated>
-    <published>2026-11-11T00:00:00+09:00</published>
-    <category term="대학원 알림"/>
-    <summary>공지사항 · 대학원 알림</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 학내 무선랜(eduroam) 서비스 안정화 작업에 따른 이용 안내</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6308"/>
-    <id>tag:gses-notice-bot,2026:post-6308</id>
-    <updated>2026-11-10T00:00:00+09:00</updated>
-    <published>2026-11-10T00:00:00+09:00</published>
-    <category term="대학원 알림"/>
-    <summary>공지사항 · 대학원 알림</summary>
-  </entry>
-  <entry>
-    <title>[세미나 및 강연] [환경대학원 제260차 콜로키움] 사라지는 마을, 어떻게 도시를 지킬까?</title>
-    <link href="https://gses.snu.ac.kr/news/notice/seminars?md=v&amp;bbsidx=6307"/>
-    <id>tag:gses-notice-bot,2026:post-6307</id>
-    <updated>2026-11-10T00:00:00+09:00</updated>
-    <published>2026-11-10T00:00:00+09:00</published>
-    <category term="대학원 콜로키엄"/>
-    <summary>세미나 및 강연 · 대학원 콜로키엄</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 「SNU Commons (특임)석좌교수 강연 시리즈」 안내</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6306"/>
-    <id>tag:gses-notice-bot,2026:post-6306</id>
-    <updated>2026-11-09T00:00:00+09:00</updated>
-    <published>2026-11-09T00:00:00+09:00</published>
-    <category term="대학원 알림"/>
-    <summary>공지사항 · 대학원 알림</summary>
-  </entry>
-  <entry>
-    <title>[세미나 및 강연] [GSES 제259차 콜로키움] From prediction to possibility: rethinking the future of urban planning under disruptive technological change</title>
-    <link href="https://gses.snu.ac.kr/news/notice/seminars?md=v&amp;bbsidx=6305"/>
-    <id>tag:gses-notice-bot,2026:post-6305</id>
-    <updated>2026-11-05T00:00:00+09:00</updated>
-    <published>2026-11-05T00:00:00+09:00</published>
-    <category term="대학원 콜로키엄"/>
-    <summary>세미나 및 강연 · 대학원 콜로키엄</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 2026학년도 동계 계절수업 수강료 납부 및 환불 계획 안내</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6304"/>
-    <id>tag:gses-notice-bot,2026:post-6304</id>
-    <updated>2026-11-05T00:00:00+09:00</updated>
-    <published>2026-11-05T00:00:00+09:00</published>
-    <category term="학사 학사"/>
-    <summary>공지사항 · 학사 학사</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 「SNU Commons 중앙도서관 융합 미디어 작품 공모전(제2회)」개최 안내</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6303"/>
-    <id>tag:gses-notice-bot,2026:post-6303</id>
-    <updated>2026-11-04T00:00:00+09:00</updated>
-    <published>2026-11-04T00:00:00+09:00</published>
-    <category term="대학원 알림"/>
-    <summary>공지사항 · 대학원 알림</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 2026년도 장애인식개선주간 운영 안내</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6302"/>
-    <id>tag:gses-notice-bot,2026:post-6302</id>
-    <updated>2026-11-03T00:00:00+09:00</updated>
-    <published>2026-11-03T00:00:00+09:00</published>
-    <category term="대학원 알림"/>
-    <summary>공지사항 · 대학원 알림</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 2026년 11월 환경대학원 자료실 운영 시간표</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6301"/>
-    <id>tag:gses-notice-bot,2026:post-6301</id>
-    <updated>2026-11-02T00:00:00+09:00</updated>
-    <published>2026-11-02T00:00:00+09:00</published>
-    <category term="대학원 알림"/>
-    <summary>공지사항 · 대학원 알림</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 차세대 네트워크 구축 사업 안내</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6300"/>
-    <id>tag:gses-notice-bot,2026:post-6300</id>
-    <updated>2026-11-02T00:00:00+09:00</updated>
-    <published>2026-11-02T00:00:00+09:00</published>
-    <category term="대학원 알림"/>
-    <summary>공지사항 · 대학원 알림</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 2026학년도 2학기 셔틀버스 추가 증차 운행 안내</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6299"/>
-    <id>tag:gses-notice-bot,2026:post-6299</id>
-    <updated>2026-11-02T00:00:00+09:00</updated>
-    <published>2026-11-02T00:00:00+09:00</published>
-    <category term="대학원 알림"/>
-    <summary>공지사항 · 대학원 알림</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] [환경관리학과] 2026-2 환경관리학과 석사논문 프로포절 공고 / Thesis Proposal (Master/Dept. of Environmental Management)</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6298"/>
-    <id>tag:gses-notice-bot,2026:post-6298</id>
-    <updated>2026-11-02T00:00:00+09:00</updated>
-    <published>2026-11-02T00:00:00+09:00</published>
-    <category term="학사 논문"/>
-    <summary>공지사항 · 학사 논문</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] [환경관리학과] 2026-2 환경관리학과 석사논문 최종심사 공고 / Final Thesis Defense (Master/Dept. of Environmental Management)</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6297"/>
-    <id>tag:gses-notice-bot,2026:post-6297</id>
-    <updated>2026-11-02T00:00:00+09:00</updated>
-    <published>2026-11-02T00:00:00+09:00</published>
-    <category term="학사 논문"/>
-    <summary>공지사항 · 학사 논문</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 2026년도 동절기 난방·환기시설 운영계획 알림</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6296"/>
-    <id>tag:gses-notice-bot,2026:post-6296</id>
-    <updated>2026-10-29T00:00:00+09:00</updated>
-    <published>2026-10-29T00:00:00+09:00</published>
-    <category term="대학원 알림"/>
-    <summary>공지사항 · 대학원 알림</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 2026년 서울대학교 건강주간 행사 알림</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6295"/>
-    <id>tag:gses-notice-bot,2026:post-6295</id>
-    <updated>2026-10-29T00:00:00+09:00</updated>
-    <published>2026-10-29T00:00:00+09:00</published>
-    <category term="대학원 알림"/>
-    <summary>공지사항 · 대학원 알림</summary>
   </entry>
 </feed>

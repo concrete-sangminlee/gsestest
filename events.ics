@@ -3,7 +3,8 @@ VERSION:2.0
 PRODID:-//GSES Notice Bot//gses.snu.ac.kr//KO
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
-X-WR-CALNAME:서울대 환경대학원 세미나·행사
+X-WR-CALNAME:서울대학교 환경대학원·AI협동과정·AI대학원 
+ 세미나·행사
 X-WR-TIMEZONE:Asia/Seoul
 X-WR-CALDESC:게시판 공지에서 자동 추출한 세미나·행사 일
  정 · https://gses.snu.ac.kr/news/notice/notice
