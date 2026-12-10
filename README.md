@@ -3,7 +3,13 @@
 [![CI](https://github.com/concrete-sangminlee/gsestest/actions/workflows/ci.yml/badge.svg)](https://github.com/concrete-sangminlee/gsestest/actions/workflows/ci.yml)
 [![Notice Bot](https://github.com/concrete-sangminlee/gsestest/actions/workflows/check_announcements.yml/badge.svg)](https://github.com/concrete-sangminlee/gsestest/actions/workflows/check_announcements.yml)
 
-**서울대학교 환경대학원**([gses.snu.ac.kr](https://gses.snu.ac.kr)) 게시판 4곳을 지켜보다가 새 글·마감·세미나 일정을 Slack 으로 알려 주는 봇입니다.
+서울대학교 대학원 세 곳의 게시판 7개를 지켜보다가 새 글·마감·세미나 일정을 Slack 으로 알려 주는 봇입니다.
+
+| 사이트 | 게시판 (`GSES_BOARDS` 키) | 읽는 방법 |
+|---|---|---|
+| **환경대학원** [gses.snu.ac.kr](https://gses.snu.ac.kr) | 📢 공지사항 `notice` · 🎤 세미나 및 강연 `seminars` · 🎓 입학안내 `admissions` · 📰 새소식 `news` | 게시판 HTML |
+| **협동과정 인공지능전공** [gsai.snu.ac.kr](https://gsai.snu.ac.kr) | 🤖 AI협동과정 공지 `gsai` (사이트 전체 글, 분류 표시) | WordPress RSS (본문 포함) |
+| **AI대학원** [snuai.snu.ac.kr](https://snuai.snu.ac.kr) | 🧠 AI대학원 공지사항 `snuai` · 📐 AI대학원 계약학과 `snuai_contract` | KBoard 게시판 HTML |
 GitHub Actions 위에서 서버 없이 무료로 돌아갑니다.
 
 | 문서 | 내용 |
@@ -18,7 +24,7 @@ GitHub Actions 위에서 서버 없이 무료로 돌아갑니다.
 
 | | |
 |---|---|
-| 📋 **4개 게시판 감시** | 공지사항 · 세미나 및 강연 · 입학안내 · 새소식 (선택 가능) |
+| 📋 **3개 사이트 · 7개 게시판 감시** | 환경대학원 4곳 + AI협동과정 + AI대학원 2곳 (선택 가능). 카드마다 사이트 이름 표시 |
 | 🔎 **놓치지 않는 감지** | 상단 고정글 포함, 새 글이 많으면 다음 페이지까지 스캔. ID 순서가 아닌 '본 적 있는 글' 집합으로 판정 |
 | 🧾 **풍부한 카드** | 잘리지 않은 전체 제목, 분류, 등록일, 조회수, 본문 미리보기, 첨부파일 목록, 이미지 공지 썸네일 |
 | ✏️ **제목 변경 알림** | `…안내` → `…안내(연장)` 처럼 마감 연장·일정 변경을 따로 알림 |
@@ -29,7 +35,7 @@ GitHub Actions 위에서 서버 없이 무료로 돌아갑니다.
 | 🗓 **주간 브리핑** | 매주 월요일 아침: 이번 주 행사 + 마감 일정 + 지난 7일 새 글 |
 | 🤖 **AI 2줄 요약** (선택) | `ANTHROPIC_API_KEY` 가 있으면 Claude 가 요약·대상·할 일을 뽑아 카드에 표시 |
 | 🔥 **키워드 강조/필터** | 장학·등록금 등은 강조 + `@here` 멘션, 셔틀버스 등은 제외 |
-| 🔀 **게시판별 채널** | 세미나는 #seminars 로 처럼 게시판마다 다른 채널로 보내기 |
+| 🔀 **게시판·사이트별 채널** | 세미나는 #seminars 로, AI대학원 글은 #snuai 로 처럼 게시판·사이트마다 다른 채널로 보내기 |
 | 🛡️ **알림 폭탄 방지** | 최초 실행·state 유실·게시판 추가 시 알림 없이 기준점만 기록, 1회 상한 초과분은 '외 N건' 요약 |
 | ♻️ **정확히 한 번** | 메시지 단위로 전송 성공 직후 기록 → 중간 실패 시에도 중복 없이 다음 실행에서 이어서 전송 |
 | 🚨 **장애 감시** | 연속 수집 실패 시 Slack 장애 알림 1회, 복구되면 복구 알림 |
@@ -117,7 +123,7 @@ Secrets 는 **Secrets** 탭, 나머지는 **Variables** 탭에 등록합니다. 
 | `SLACK_BOT_TOKEN` | Secret | — | Webhook 대신 `chat.postMessage` 사용 (`chat:write`, 봇을 채널에 초대) |
 | `SLACK_CHANNEL` | Variable | — | Bot Token 사용 시 채널 ID (예: `C0123456789`) |
 | `SLACK_ALERT_WEBHOOK_URL` | Secret | 위와 동일 | 장애/복구 알림을 받을 별도 채널 |
-| `GSES_BOARDS` | Variable | 전체 | `notice,seminars,admissions,news` 중 선택 |
+| `GSES_BOARDS` | Variable | 전체 | `notice,seminars,admissions,news,gsai,snuai,snuai_contract` 중 선택 (`all` = 전체). 새로 추가한 게시판은 첫 실행에 알림 없이 기준점만 기록 |
 | `GSES_HIGHLIGHT_KEYWORDS` | Variable | — | 쉼표 구분. 포함되면 🔥 강조 + 멘션 (예: `장학,등록금,마감`) |
 | `GSES_MENTION` | Variable | — | 강조 글에 붙일 멘션: `here`, `channel`, `U…`(사용자), `S…`(사용자 그룹) |
 | `GSES_INCLUDE_KEYWORDS` | Variable | — | 지정 시 이 키워드가 들어간 글만 알림 |
@@ -133,7 +139,8 @@ Secrets 는 **Secrets** 탭, 나머지는 **Variables** 탭에 등록합니다. 
 | `GSES_EVENTS` | Variable | `true` | 세미나·행사 일시·장소 추출 (카드 줄, 행사 리마인더, 브리핑, `events.ics`) |
 | `GSES_EVENT_REMINDER_DAYS` | Variable | `1` | 행사 며칠 전 아침에 알릴지 (`1,0` = 전날+당일, `off` = 끄기) |
 | `GSES_EXPORTS` | Variable | `true` | 마감 캘린더(.ics)·새 글 피드(.xml) 공개 |
-| `SLACK_WEBHOOK_URL_<게시판>` | Secret | — | 게시판별 채널: `…_NOTICE`, `…_SEMINARS`, `…_ADMISSIONS`, `…_NEWS` |
+| `SLACK_WEBHOOK_URL_<게시판>` | Secret | — | 게시판별 채널: `…_NOTICE`, `…_SEMINARS`, `…_ADMISSIONS`, `…_NEWS`, `…_GSAI`, `…_SNUAI`, `…_SNUAI_CONTRACT` |
+| `SLACK_WEBHOOK_URL_<사이트>` | Secret | — | 사이트 전체를 한 채널로: `…_GSES`, `…_GSAI`, `…_SNUAI` (게시판별 설정이 우선) |
 | `ANTHROPIC_API_KEY` | Secret | — | 설정하면 AI 2줄 요약 사용 ([아래](docs/HOW_IT_WORKS.md#ai-요약-선택) 참고) |
 | `GSES_AI_MODEL` | Variable | `claude-opus-5-5` | 요약에 쓸 Claude 모델 |
 | `GSES_AI_SUMMARY` | Variable | `true` | 키가 있어도 요약을 끄려면 `false` |

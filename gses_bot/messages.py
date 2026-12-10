@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from gses_bot import __version__
-from gses_bot.boards import BOARDS, Board
+from gses_bot.boards import BOARDS, Board, brand
 from gses_bot.config import Settings
 from gses_bot.deadlines import Deadline, fmt_dday, fmt_deadline, gcal_url, upcoming
 from gses_bot.events import Event, days_until, fmt_event_time, gcal_event_url, upcoming_events
@@ -25,8 +25,10 @@ from gses_bot.utils import KST, fmt_date, fmt_datetime, fmt_duration, slack_esca
 Block = dict[str, Any]
 Message = dict[str, Any]
 
-BRAND = "서울대학교 환경대학원"
+BRAND = "서울대학교 환경대학원"  # 기본 사이트 이름 (사이트별 이름은 boards.brand)
 BOT_NAME = "GSES Notice Bot"
+# 주간 브리핑의 게시판 바로가기 버튼 수 (Slack actions 블록은 최대 25개)
+MAX_DIGEST_BOARD_BUTTONS = 10
 MAX_BLOCKS = 50
 MAX_POSTS_PER_MESSAGE = 8
 MAX_ATTACHMENTS_LISTED = 4
@@ -79,7 +81,7 @@ def link(url: str, text: str) -> str:
 
 
 def _footer() -> Block:
-    return context(f"🤖 {BOT_NAME} v{__version__}  ·  {BRAND} 게시판 자동 알림")
+    return context(f"🤖 {BOT_NAME} v{__version__}  ·  서울대학교 게시판 자동 알림")
 
 
 _MENTION_TOKEN = re.compile(r"(<!(?:here|channel|everyone)>|<@[A-Z0-9]+>|<!subteam\^[A-Z0-9]+>)")
@@ -280,7 +282,7 @@ def build_post_messages(
         page = f"  ({index}/{len(chunks)})" if len(chunks) > 1 else ""
         blocks = [
             header(f"{board.emoji}  {board.name} · {label} {len(posts)}건{page}"),
-            context(f"🏫 {BRAND}  ·  🕐 {fmt_datetime(now)} KST"),
+            context(f"🏫 {board.site_info.name}  ·  🕐 {fmt_datetime(now)} KST"),
         ]
         highlighted = [post for post in chunk if post.highlight]
         if highlighted:
@@ -310,7 +312,7 @@ def build_post_messages(
                 "elements": [
                     button(
                         f"📋 {board.name} 전체 보기",
-                        board.list_url(base_url),
+                        board.home_url(base_url),
                         f"board-{board.key}-{index}",
                     )
                 ],
@@ -339,7 +341,10 @@ def build_title_change_message(changes: Sequence[TitleChange], now: datetime) ->
     changes = list(changes)[:MAX_TITLE_CHANGES]
     blocks = [
         header(f"✏️  제목이 바뀐 글 {total}건"),
-        context(f"🏫 {BRAND}  ·  🕐 {fmt_datetime(now)} KST  ·  마감 연장·일정 변경일 수 있어요"),
+        context(
+            f"🏫 {brand(c.post.board for c in changes)}  ·  🕐 {fmt_datetime(now)} KST"
+            "  ·  마감 연장·일정 변경일 수 있어요"
+        ),
     ]
     card: list[Block] = []
     for position, change in enumerate(changes):
@@ -382,7 +387,7 @@ def build_ping_message(
         header("🧪  연결 테스트"),
         section(
             f"*{BOT_NAME}* 이(가) 이 채널에 정상적으로 연결되어 있습니다.\n"
-            f"{BRAND} 게시판에 새 글이 올라오면 이곳으로 알려드릴게요."
+            f"{brand(settings.boards)} 게시판에 새 글이 올라오면 이곳으로 알려드릴게요."
         ),
     ]
     filters = []
@@ -476,7 +481,7 @@ def build_reminder_message(
         title = "마감 임박"
     blocks = [
         header(f"⏰  {title} · {len(items)}건"),
-        context(f"🏫 {BRAND}  ·  🕐 {fmt_datetime(now)} KST"),
+        context(f"🏫 {brand(ref.board for ref, _ in items)}  ·  🕐 {fmt_datetime(now)} KST"),
     ]
     highlighted = [ref for ref, _ in items if ref.highlight]
     if highlighted and mention:
@@ -550,7 +555,7 @@ def build_digest_message(
     end = start + timedelta(days=days - 1)
     blocks = [
         header(f"🗓  주간 브리핑 · {fmt_date(start)} ~ {fmt_date(end)}"),
-        context(f"🏫 {BRAND}  ·  다가오는 마감·행사와 지난 {days}일 새 글을 모았어요"),
+        context(f"🏫 {brand(boards)}  ·  다가오는 마감·행사와 지난 {days}일 새 글을 모았어요"),
     ]
     card: list[Block] = []
     if events:
@@ -607,10 +612,10 @@ def build_digest_message(
             "elements": [
                 button(
                     f"{BOARDS[key].emoji} {BOARDS[key].name}",
-                    BOARDS[key].list_url(base_url),
+                    BOARDS[key].home_url(base_url),
                     f"digest-{key}",
                 )
-                for key in boards[: 5 - bool(calendar_url) - bool(events_calendar_url)]
+                for key in boards[:MAX_DIGEST_BOARD_BUTTONS]
             ]
             + (
                 [button("📅 마감 캘린더 구독", calendar_url, "digest-calendar")]
@@ -642,7 +647,10 @@ def build_deadline_change_message(
     changes = list(changes)[:MAX_DEADLINE_CHANGES]
     blocks = [
         header(f"📅  마감 일정 변경 · {len(changes)}건"),
-        context(f"🏫 {BRAND}  ·  🕐 {fmt_datetime(now)} KST  ·  공지 본문이 수정되었어요"),
+        context(
+            f"🏫 {brand(ref.board for ref, _, _ in changes)}  ·  🕐 {fmt_datetime(now)} KST"
+            "  ·  공지 본문이 수정되었어요"
+        ),
     ]
     card: list[Block] = []
     for position, (ref, old, new) in enumerate(changes):
@@ -682,7 +690,7 @@ def build_event_reminder_message(
     title = "오늘 행사" if soonest <= 0 else "내일 행사" if soonest == 1 else "다가오는 행사"
     blocks = [
         header(f"🕒  {title} · {len(items)}건"),
-        context(f"🏫 {BRAND}  ·  🕐 {fmt_datetime(now)} KST"),
+        context(f"🏫 {brand(ref.board for ref, _ in items)}  ·  🕐 {fmt_datetime(now)} KST"),
     ]
     highlighted = [ref for ref, _ in items if ref.highlight]
     if highlighted and mention:
@@ -721,7 +729,10 @@ def build_event_change_message(
     changes = list(changes)[:MAX_EVENT_ITEMS]
     blocks = [
         header(f"🕒  행사 일정 변경 · {len(changes)}건"),
-        context(f"🏫 {BRAND}  ·  🕐 {fmt_datetime(now)} KST  ·  공지 본문이 수정되었어요"),
+        context(
+            f"🏫 {brand(ref.board for ref, _, _ in changes)}  ·  🕐 {fmt_datetime(now)} KST"
+            "  ·  공지 본문이 수정되었어요"
+        ),
     ]
     card: list[Block] = []
     for position, (ref, old, new) in enumerate(changes):

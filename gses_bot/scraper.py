@@ -1,4 +1,6 @@
-"""gses.snu.ac.kr 게시판 스크래퍼.
+"""게시판 스크래퍼 (gses 자체 CMS · gsai WordPress 피드 · snuai KBoard).
+
+사이트별 구조는 boards.py 의 설명을 보세요. 아래는 gses.snu.ac.kr 구조입니다.
 
 목록 페이지 구조 (2026-11 기준):
 
@@ -11,16 +13,26 @@
         div "2026.11.02."
 
 상세 페이지: div.boardview > h2.bbs-title, ul.bbs-info, div.bbs-cont, div.bbs-file
+
+gsai (WordPress RSS 2.0): channel > item > title, link(/<id>/), pubDate(GMT), category*,
+    content:encoded(본문 HTML). 피드 하나에 본문까지 있어 목록 단계에서 상세가 채워집니다.
+snuai (KBoard): ul.board_body > li(.kboard-list-notice = 상단 고정)
+    span.uid / div.subject > a[href*=uid=] > .cut-strings / span.attach / span.date
+    상세: div.kboard-document-wrap > .detail-attr .detail-name(분류), h1.tit,
+    .kboard-info(.date/.view .value), .kboard-content .content-view, .kboard-attach a
 """
 
 from __future__ import annotations
 
+import html as html_lib
 import logging
 import re
 import time
+import xml.etree.ElementTree as ET
 from collections.abc import Callable
 from datetime import date
-from urllib.parse import urljoin
+from email.utils import parsedate_to_datetime
+from urllib.parse import parse_qs, urljoin, urlparse
 
 import requests
 from bs4 import BeautifulSoup, FeatureNotFound, NavigableString, Tag
@@ -30,7 +42,7 @@ from gses_bot.boards import BOARDS, Board
 from gses_bot.config import Settings
 from gses_bot.http import build_session
 from gses_bot.models import Attachment, Post
-from gses_bot.utils import normalize_ws, truncate
+from gses_bot.utils import KST, normalize_ws, truncate
 
 log = logging.getLogger(__name__)
 
@@ -46,6 +58,10 @@ PREVIEW_LINES = 4
 
 class ScrapeError(RuntimeError):
     """게시판을 가져오거나 해석하지 못함."""
+
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
 
 
 class ParseError(ScrapeError):
@@ -83,7 +99,15 @@ def _text_without(anchor: Tag, skip: Tag | None) -> str:
 
 
 def parse_list(html: str, board: Board, base_url: str) -> list[Post]:
-    """목록 페이지 HTML → Post 리스트 (페이지에 나온 순서 그대로)."""
+    """목록 페이지 → Post 리스트 (페이지에 나온 순서 그대로). 게시판 종류별로 나눠 해석합니다."""
+    if board.kind == "wp_feed":
+        return parse_wp_feed(html, board, base_url)
+    if board.kind == "kboard":
+        return parse_kboard_list(html, board, base_url)
+    return _parse_gses_list(html, board, base_url)
+
+
+def _parse_gses_list(html: str, board: Board, base_url: str) -> list[Post]:
     soup = make_soup(html)
     body = soup.select_one("div.boardlist ul.tbl_tbody")
     if body is None:
@@ -181,7 +205,16 @@ def make_preview(text: str, title: str = "") -> str | None:
 
 
 def parse_detail(html: str, post: Post, base_url: str) -> Post:
-    """상세 페이지 정보를 post 에 채워 넣고 반환합니다."""
+    """상세 페이지 정보를 post 에 채워 넣고 반환합니다 (게시판 종류별)."""
+    board = BOARDS.get(post.board)
+    if board is not None and board.kind == "wp_feed":
+        return _parse_wp_detail(html, post, board, base_url)
+    if board is not None and board.kind == "kboard":
+        return _parse_kboard_detail(html, post, board, base_url)
+    return _parse_gses_detail(html, post, base_url)
+
+
+def _parse_gses_detail(html: str, post: Post, base_url: str) -> Post:
     soup = make_soup(html)
     view = soup.select_one("div.boardview")
     if view is None:
@@ -238,6 +271,230 @@ def parse_detail(html: str, post: Post, base_url: str) -> Post:
     return post
 
 
+# ---------------------------------------------------------------------- 공통 (본문 HTML)
+_FILE_EXT = re.compile(r"\.(?:pdf|hwpx?|docx?|xlsx?|pptx?|zip|txt|csv)(?:$|\?)", re.I)
+_UNCATEGORIZED = {"분류되지 않음", "미분류", "uncategorized"}
+
+
+def _fill_body(post: Post, content: Tag, root: str) -> None:
+    """본문 요소 → 대표 이미지·본문·미리보기."""
+    image = content.select_one("img[src]")
+    if image is not None:
+        src = image["src"].strip()
+        if src and not src.startswith("data:"):
+            post.image_url = urljoin(root + "/", src)
+    post.body_text = html_to_text(content)
+    post.preview = make_preview(post.body_text, post.full_title or post.title)
+
+
+# ---------------------------------------------------------------------- gsai (WordPress RSS)
+_CONTENT = "{http://purl.org/rss/1.0/modules/content/}encoded"
+
+
+def _feed_items(xml: str, board: Board) -> list[ET.Element]:
+    try:
+        root = ET.fromstring(xml.lstrip("\ufeff \r\n\t").encode("utf-8"))
+    except ET.ParseError as exc:
+        raise ParseError(f"[{board.key}] RSS 피드를 해석하지 못했습니다 ({exc})") from exc
+    channel = root.find("channel")
+    if root.tag != "rss" or channel is None:
+        raise ParseError(f"[{board.key}] RSS 피드 형식(rss > channel)이 아닙니다")
+    return channel.findall("item")
+
+
+def _wp_post_id(item: ET.Element) -> str | None:
+    """글 ID: guid(?p=123) 우선, 없으면 퍼머링크 /123/."""
+    guid = item.findtext("guid") or ""
+    ids = parse_qs(urlparse(guid).query).get("p")
+    if ids and ids[0].isdigit():
+        return ids[0]
+    match = re.search(r"/(\d+)/?$", urlparse(item.findtext("link") or "").path)
+    return match.group(1) if match else None
+
+
+def _feed_date(raw: str | None) -> date | None:
+    if not raw:
+        return None
+    try:
+        moment = parsedate_to_datetime(raw)
+    except (TypeError, ValueError):
+        return None
+    if moment.tzinfo is None:
+        return moment.date()
+    return moment.astimezone(KST).date()
+
+
+def _fill_wp_item(post: Post, item: ET.Element, root: str) -> None:
+    """피드 item 의 본문 HTML → 상세 정보."""
+    content_html = item.findtext(_CONTENT) or item.findtext("description") or ""
+    soup = make_soup(f"<div id='wp-body'>{content_html}</div>")
+    content = soup.select_one("#wp-body")
+    if content is None:  # pragma: no cover - make_soup 가 항상 감싸 줍니다
+        return
+    # WordPress 가 피드 끝에 붙이는 "The post … appeared first on …" 문단은 본문이 아닙니다.
+    for para in content.find_all("p"):
+        if normalize_ws(para.get_text()).startswith("The post ") and "appeared first on" in (
+            para.get_text()
+        ):
+            para.decompose()
+    attachments: list[Attachment] = []
+    seen_urls: set[str] = set()
+    for link in content.select("a[href]"):
+        href = urljoin(root + "/", link["href"].strip())
+        if not _FILE_EXT.search(urlparse(href).path) or href in seen_urls:
+            continue
+        seen_urls.add(href)
+        name = normalize_ws(link.get_text()) or urlparse(href).path.rsplit("/", 1)[-1]
+        attachments.append(Attachment(name=name, url=href))
+    post.attachments = attachments
+    if attachments:
+        post.has_attachment = True
+    _fill_body(post, content, root)
+    post.detail_loaded = True
+
+
+def _wp_category(item: ET.Element) -> str | None:
+    for element in item.findall("category"):
+        name = normalize_ws(html_lib.unescape(element.text or ""))
+        if name and name.lower() not in _UNCATEGORIZED:
+            return name
+    return None
+
+
+def parse_wp_feed(xml: str, board: Board, base_url: str) -> list[Post]:
+    """WordPress RSS → Post 리스트. 피드에 본문이 있어 상세 정보까지 채웁니다."""
+    root = board.root(base_url)
+    posts: list[Post] = []
+    skipped = 0
+    items = _feed_items(xml, board)
+    for item in items:
+        raw_id = _wp_post_id(item)
+        title = normalize_ws(html_lib.unescape(item.findtext("title") or ""))
+        if raw_id is None or not title:
+            skipped += 1
+            continue
+        key = board.post_key(raw_id)
+        post = Post(
+            board=board.key,
+            bbsidx=key,
+            title=title,
+            url=board.view_url(base_url, key),
+            category=_wp_category(item),
+            posted=_feed_date(item.findtext("pubDate")),
+        )
+        post.full_title = title
+        _fill_wp_item(post, item, root)
+        posts.append(post)
+    if skipped and not posts:
+        raise ParseError(f"[{board.key}] 피드 항목 {skipped}개를 해석하지 못했습니다")
+    if skipped:
+        log.warning("[%s] 해석하지 못한 피드 항목 %d개를 건너뜁니다", board.key, skipped)
+    return posts
+
+
+def _parse_wp_detail(xml: str, post: Post, board: Board, base_url: str) -> Post:
+    """글 1건짜리 피드(/<id>/feed/?withoutcomments=1) → 상세 정보."""
+    want = board.raw_id(post.bbsidx)
+    items = _feed_items(xml, board)
+    item = next((it for it in items if _wp_post_id(it) == want), None)
+    if item is None:
+        raise ParseError(f"[{post.board}#{post.bbsidx}] 피드에서 글을 찾지 못했습니다")
+    title = normalize_ws(html_lib.unescape(item.findtext("title") or ""))
+    post.full_title = title or None
+    post.category = _wp_category(item) or post.category
+    post.posted = post.posted or _feed_date(item.findtext("pubDate"))
+    _fill_wp_item(post, item, board.root(base_url))
+    return post
+
+
+# ---------------------------------------------------------------------- snuai (KBoard)
+def parse_kboard_list(html: str, board: Board, base_url: str) -> list[Post]:
+    soup = make_soup(html)
+    body = soup.select_one("ul.board_body")
+    if body is None:
+        raise ParseError(f"[{board.key}] 게시판 목록(ul.board_body)을 찾을 수 없습니다")
+    posts: list[Post] = []
+    unparsed = 0
+    for row in body.find_all("li", recursive=False):
+        anchor = row.select_one(".subject a[href*='uid=']") or row.select_one("a[href*='uid=']")
+        uid = None
+        if anchor is not None:
+            uid = (parse_qs(urlparse(anchor.get("href", "")).query).get("uid") or [None])[0]
+        title_el = anchor.select_one(".cut-strings") if anchor is not None else None
+        title = normalize_ws((title_el or anchor).get_text()) if anchor is not None else ""
+        if not uid or not uid.isdigit() or not title:
+            if row.get_text(strip=True):
+                unparsed += 1
+            continue
+        classes = row.get("class") or []
+        pinned = "kboard-list-notice" in classes or "notice" in classes
+        number_el = row.select_one(".uid")
+        number = None
+        if number_el is not None and not pinned:
+            number = number_el.get_text(strip=True) or None
+        date_el = row.select_one(".date")
+        key = board.post_key(uid)
+        posts.append(
+            Post(
+                board=board.key,
+                bbsidx=key,
+                title=title,
+                url=board.view_url(base_url, key),
+                posted=parse_date(date_el.get_text(" ", strip=True)) if date_el else None,
+                pinned=pinned,
+                number=number,
+                has_attachment=row.select_one(".attach") is not None,
+            )
+        )
+    if unparsed and not posts:
+        raise ParseError(f"[{board.key}] 목록 행 {unparsed}개를 해석하지 못했습니다")
+    if unparsed:
+        log.warning("[%s] 해석하지 못한 목록 행 %d개를 건너뜁니다", board.key, unparsed)
+    return posts
+
+
+def _parse_kboard_detail(html: str, post: Post, board: Board, base_url: str) -> Post:
+    soup = make_soup(html)
+    view = soup.select_one("div.kboard-document-wrap")
+    if view is None:
+        raise ParseError(
+            f"[{post.board}#{post.bbsidx}] 상세 페이지(div.kboard-document-wrap)를 찾을 수 없습니다"
+        )
+    title_el = view.select_one("h1.tit") or view.select_one(".kboard-title")
+    if title_el is not None:
+        post.full_title = normalize_ws(title_el.get_text()) or None
+    category_el = view.select_one(".detail-attr .detail-name")
+    if category_el is not None and not post.category:
+        post.category = normalize_ws(category_el.get_text()) or None
+    for item in view.select(".kboard-info > div"):
+        value_el = item.select_one(".value")
+        value = normalize_ws(value_el.get_text()) if value_el else ""
+        classes = item.get("class") or []
+        if "view" in classes:
+            digits = re.sub(r"\D", "", value)
+            post.views = int(digits) if digits else None
+        elif "date" in classes and post.posted is None:
+            post.posted = parse_date(value)
+
+    attachments: list[Attachment] = []
+    for attach in view.select(".kboard-attach"):
+        for link in attach.select("a, button"):
+            name = normalize_ws(link.get_text())
+            if name:
+                # 내려받기 링크는 일회용 nonce 가 붙어 곧 만료되므로 글 주소로 안내합니다.
+                attachments.append(Attachment(name=name, url=post.url))
+        attach.decompose()
+    post.attachments = attachments
+    if attachments:
+        post.has_attachment = True
+
+    content = view.select_one(".kboard-content .content-view") or view.select_one(".kboard-content")
+    if content is not None:
+        _fill_body(post, content, board.root(base_url))
+    post.detail_loaded = True
+    return post
+
+
 class Scraper:
     def __init__(
         self,
@@ -260,7 +517,7 @@ class Scraper:
         except requests.RequestException as exc:
             raise ScrapeError(f"요청 실패: {url} ({exc.__class__.__name__}: {exc})") from exc
         if response.status_code != 200:
-            raise ScrapeError(f"HTTP {response.status_code}: {url}")
+            raise ScrapeError(f"HTTP {response.status_code}: {url}", status=response.status_code)
         response.encoding = (
             response.encoding if response.encoding not in (None, "ISO-8859-1") else "utf-8"
         )
@@ -282,7 +539,13 @@ class Scraper:
         limit = max_pages or self.settings.max_pages
         collected: dict[str, Post] = {}
         for page in range(1, limit + 1):
-            posts = self.list_page(board, page)
+            try:
+                posts = self.list_page(board, page)
+            except ScrapeError as exc:
+                # WordPress 피드는 마지막 쪽을 넘기면 404 를 돌려줍니다 → 목록의 끝.
+                if page > 1 and exc.status == 404:
+                    break
+                raise
             if page == 1 and not posts:
                 # 실제 게시판은 몇 년치 글이 있으므로 1쪽이 비면 점검 페이지·구조 변경입니다.
                 # '새 글 없음'으로 넘기지 않고 수집 실패로 세어 장애 알림까지 이어지게 합니다.
@@ -302,7 +565,10 @@ class Scraper:
             return post
         board = BOARDS[post.board]
         try:
-            html = self._get(post.url, referer=board.list_url(self.settings.base_url))
+            html = self._get(
+                board.detail_url(self.settings.base_url, post.bbsidx),
+                referer=board.home_url(self.settings.base_url),
+            )
             parse_detail(html, post, self.settings.base_url)
         except ScrapeError as exc:
             log.warning("상세 페이지를 가져오지 못해 목록 정보만 사용합니다: %s", exc)
@@ -311,10 +577,14 @@ class Scraper:
     def fetch_post(self, board_key: str, bbsidx: str) -> Post:
         """ID 로 게시글 1건을 직접 가져옵니다 (테스트 전송용)."""
         board = BOARDS[board_key]
-        url = board.view_url(self.settings.base_url, bbsidx)
-        post = Post(board=board_key, bbsidx=bbsidx, title=f"#{bbsidx}", url=url)
+        key = bbsidx if bbsidx.startswith(board.site_info.id_prefix) else board.post_key(bbsidx)
+        url = board.view_url(self.settings.base_url, key)
+        post = Post(board=board_key, bbsidx=key, title=f"#{board.raw_id(key)}", url=url)
         parse_detail(
-            self._get(url, referer=board.list_url(self.settings.base_url)),
+            self._get(
+                board.detail_url(self.settings.base_url, key),
+                referer=board.home_url(self.settings.base_url),
+            ),
             post,
             self.settings.base_url,
         )

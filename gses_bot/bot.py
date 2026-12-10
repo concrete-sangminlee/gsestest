@@ -13,7 +13,7 @@ from urllib.parse import quote
 
 from gses_bot import __version__
 from gses_bot.ai import Summarizer
-from gses_bot.boards import BOARDS
+from gses_bot.boards import BOARDS, key_number
 from gses_bot.config import Settings
 from gses_bot.deadlines import RULES_VERSION, Deadline, diff_deadlines, extract_deadlines
 from gses_bot.events import EVENT_RULES_VERSION, Event, days_until, diff_events, extract_events
@@ -26,6 +26,7 @@ from gses_bot.exports import (
     build_atom,
     build_events_ics,
     build_ics,
+    export_titles,
     write_if_changed,
 )
 from gses_bot.messages import (
@@ -546,12 +547,15 @@ class Bot:
             ref = self._ref(bbsidx, entry)
             if ref is not None and ref.posted and self._ref_matches_filters(ref):
                 recent.append((ref, _parse_time(entry.get("first_seen")) or _EPOCH))
-        recent.sort(key=lambda item: (item[0].posted, int(item[0].bbsidx)), reverse=True)
-        home = BOARDS[settings.boards[0]].list_url(settings.base_url)
+        recent.sort(key=lambda item: (item[0].posted, key_number(item[0].bbsidx)), reverse=True)
+        home = BOARDS[settings.boards[0]].home_url(settings.base_url)
+        calendar_title, events_title, feed_title = export_titles(settings.boards)
         feed_url = f"{settings.export_base_url}/{FEED_NAME}" if settings.export_base_url else None
         outputs = {
-            ICS_NAME: build_ics(items, url=home),
-            FEED_NAME: build_atom(recent[: settings.feed_size], home=home, self_url=feed_url),
+            ICS_NAME: build_ics(items, url=home, title=calendar_title),
+            FEED_NAME: build_atom(
+                recent[: settings.feed_size], home=home, self_url=feed_url, title=feed_title
+            ),
         }
         if settings.events:
             event_items = []
@@ -561,7 +565,7 @@ class Bot:
                     continue
                 stamp = _parse_time(entry.get("first_seen")) or event.start
                 event_items.append(EventItem(ref, event, stamp))
-            outputs[EVENTS_ICS_NAME] = build_events_ics(event_items, url=home)
+            outputs[EVENTS_ICS_NAME] = build_events_ics(event_items, url=home, title=events_title)
         for name, content in outputs.items():
             try:
                 if write_if_changed(directory / name, content):
@@ -929,7 +933,7 @@ class Bot:
                 for r in refs
                 if r and r.posted and r.posted >= since and self._ref_matches_filters(r)
             ),
-            key=lambda r: (r.posted, int(r.bbsidx)),
+            key=lambda r: (r.posted, key_number(r.bbsidx)),
             reverse=True,
         )
         events = []

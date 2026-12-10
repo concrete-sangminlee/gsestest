@@ -23,8 +23,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from gses_bot.boards import key_number, key_order
 from gses_bot.deadlines import RULES_VERSION, Deadline
-from gses_bot.events import EVENT_RULES_VERSION, EVENT_TITLE, Event
+from gses_bot.events import EVENT_RULES_VERSION, EVENT_TITLE, Event, is_seminar_board
 from gses_bot.models import Post
 
 STATE_VERSION = 2
@@ -138,7 +139,7 @@ class State:
         )
 
     def to_dict(self) -> dict[str, Any]:
-        ordered = dict(sorted(self.seen.items(), key=lambda item: int(item[0]), reverse=True))
+        ordered = dict(sorted(self.seen.items(), key=lambda item: key_order(item[0]), reverse=True))
         return {
             "version": STATE_VERSION,
             "boards": dict(sorted(self.boards.items())),
@@ -261,7 +262,7 @@ class State:
                     "event_rules" not in entry
                     and (entry.get("posted") or "") >= recent
                     and (
-                        entry.get("board") == "seminars"
+                        is_seminar_board(entry.get("board"))
                         or EVENT_TITLE.search(entry.get("full_title") or entry.get("title") or "")
                     )
                 ):
@@ -362,11 +363,15 @@ class State:
             self.seen[bbsidx]["title"] = title
 
     def prune(self, max_entries: int, protect: set[str]) -> int:
-        """오래된(작은 bbsidx) 항목부터 지웁니다. 현재 목록에 보이는 글은 지우지 않습니다."""
+        """처음 본 시각이 오래된 항목부터(같으면 작은 번호부터) 지웁니다. 현재 목록에 보이는 글은
+        지우지 않습니다. 사이트마다 번호 체계가 달라 번호만으로는 오래된 순을 알 수 없습니다."""
         excess = len(self.seen) - max_entries
         if excess <= 0:
             return 0
-        removable = sorted((key for key in self.seen if key not in protect), key=int)
+        removable = sorted(
+            (key for key in self.seen if key not in protect),
+            key=lambda key: (self.seen[key].get("first_seen") or "", key_number(key)),
+        )
         for key in removable[:excess]:
             del self.seen[key]
         return min(excess, len(removable))

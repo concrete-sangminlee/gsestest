@@ -28,6 +28,7 @@ import re
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 
+from gses_bot.boards import BOARDS
 from gses_bot.deadlines import GCAL_TEXT_MAX, find_dates, resolve_year, weekday_index
 from gses_bot.utils import KST, normalize_ws
 
@@ -334,8 +335,14 @@ def normalize_line(raw: str) -> str:
     return normalize_ws(raw.replace("～", "~").replace("〜", "~").replace("∼", "~"))
 
 
+def is_seminar_board(board: str | None) -> bool:
+    """글 전체가 세미나·행사 글인 게시판 (환경대학원 '세미나 및 강연')."""
+    info = BOARDS.get(board or "")
+    return bool(info and info.seminar)
+
+
 def is_event_post(title: str, board: str) -> bool:
-    return board == "seminars" or (
+    return is_seminar_board(board) or (
         bool(EVENT_TITLE.search(title)) and not CONTROL_TITLE.search(title)
     )
 

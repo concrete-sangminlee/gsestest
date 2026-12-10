@@ -17,7 +17,7 @@ from datetime import date, datetime, time, timezone
 from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
 
-from gses_bot.boards import BOARDS
+from gses_bot.boards import BOARDS, brand, key_number, key_order
 from gses_bot.deadlines import Deadline, calendar_window
 from gses_bot.events import Event, fmt_event_time
 from gses_bot.models import NoticeRef
@@ -33,6 +33,15 @@ EVENTS_CALENDAR_TITLE = "서울대 환경대학원 세미나·행사"
 FEED_NAME = "feed.xml"
 CALENDAR_TITLE = "서울대 환경대학원 공지 마감"
 FEED_TITLE = "서울대학교 환경대학원 게시판"
+
+
+def export_titles(board_keys: Sequence[str]) -> tuple[str, str, str]:
+    """(마감 캘린더, 행사 캘린더, 피드) 제목. 환경대학원만 볼 때는 기존 제목을 그대로 씁니다
+    (이미 구독 중인 캘린더 이름이 바뀌지 않도록)."""
+    if all(BOARDS[key].site == "gses" for key in board_keys if key in BOARDS):
+        return CALENDAR_TITLE, EVENTS_CALENDAR_TITLE, FEED_TITLE
+    name = brand(board_keys)
+    return f"{name} 공지 마감", f"{name} 세미나·행사", f"{name} 게시판"
 
 
 @dataclass(frozen=True)
@@ -70,20 +79,20 @@ def _utc(value: datetime) -> str:
     return value.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
 
 
-def build_ics(items: Sequence[CalendarItem], *, url: str) -> str:
+def build_ics(items: Sequence[CalendarItem], *, url: str, title: str = CALENDAR_TITLE) -> str:
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
         "PRODID:-//GSES Notice Bot//gses.snu.ac.kr//KO",
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
-        f"X-WR-CALNAME:{_ics_text(CALENDAR_TITLE)}",
+        f"X-WR-CALNAME:{_ics_text(title)}",
         "X-WR-TIMEZONE:Asia/Seoul",
         f"X-WR-CALDESC:{_ics_text('게시판 공지에서 자동 추출한 마감 일정 · ' + url)}",
         "REFRESH-INTERVAL;VALUE=DURATION:PT6H",
         "X-PUBLISHED-TTL:PT6H",
     ]
-    for item in sorted(items, key=lambda i: (i.deadline.at, int(i.ref.bbsidx))):
+    for item in sorted(items, key=lambda i: (i.deadline.at, key_order(i.ref.bbsidx))):
         ref, deadline = item.ref, item.deadline
         board = BOARDS[ref.board]
         start, end = calendar_window(deadline)
@@ -121,7 +130,9 @@ class EventItem:
     stamp: datetime
 
 
-def build_events_ics(items: Sequence[EventItem], *, url: str) -> str:
+def build_events_ics(
+    items: Sequence[EventItem], *, url: str, title: str = EVENTS_CALENDAR_TITLE
+) -> str:
     """세미나·설명회 일정 캘린더. 마감 캘린더와 따로 두어 원하는 것만 구독할 수 있게 합니다."""
     lines = [
         "BEGIN:VCALENDAR",
@@ -129,13 +140,13 @@ def build_events_ics(items: Sequence[EventItem], *, url: str) -> str:
         "PRODID:-//GSES Notice Bot//gses.snu.ac.kr//KO",
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
-        f"X-WR-CALNAME:{_ics_text(EVENTS_CALENDAR_TITLE)}",
+        f"X-WR-CALNAME:{_ics_text(title)}",
         "X-WR-TIMEZONE:Asia/Seoul",
         f"X-WR-CALDESC:{_ics_text('게시판 공지에서 자동 추출한 세미나·행사 일정 · ' + url)}",
         "REFRESH-INTERVAL;VALUE=DURATION:PT6H",
         "X-PUBLISHED-TTL:PT6H",
     ]
-    for item in sorted(items, key=lambda i: (i.event.start, int(i.ref.bbsidx))):
+    for item in sorted(items, key=lambda i: (i.event.start, key_order(i.ref.bbsidx))):
         ref, event = item.ref, item.event
         board = BOARDS[ref.board]
         prefix = "[취소] " if event.cancelled else ""
@@ -181,17 +192,23 @@ def _entry_time(ref: NoticeRef, fallback: datetime) -> str:
 
 
 def build_atom(
-    refs: Sequence[tuple[NoticeRef, datetime]], *, home: str, self_url: str | None = None
+    refs: Sequence[tuple[NoticeRef, datetime]],
+    *,
+    home: str,
+    self_url: str | None = None,
+    title: str = FEED_TITLE,
 ) -> str:
     """refs: (글, 최초 발견 시각). 최신순으로 정렬해 넣습니다."""
     ordered = sorted(
-        refs, key=lambda item: (item[0].posted or date.min, int(item[0].bbsidx)), reverse=True
+        refs,
+        key=lambda item: (item[0].posted or date.min, key_number(item[0].bbsidx)),
+        reverse=True,
     )
     updated = _entry_time(*ordered[0]) if ordered else "2026-01-01T00:00:00+09:00"
     parts = [
         '<?xml version="1.0" encoding="utf-8"?>',
         '<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="ko">',
-        f"  <title>{escape(FEED_TITLE)}</title>",
+        f"  <title>{escape(title)}</title>",
         "  <subtitle>GSES Notice Bot 이 모은 새 글</subtitle>",
         f'  <link rel="alternate" href={quoteattr(home)}/>',
     ]
