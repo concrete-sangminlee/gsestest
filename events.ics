@@ -127,4 +127,21 @@ CATEGORIES:공지사항
 STATUS:CONFIRMED
 TRANSP:TRANSPARENT
 END:VEVENT
+BEGIN:VEVENT
+UID:gses-ev-6348-20261217T0100@gses-notice-bot
+DTSTAMP:20261215T125116Z
+DTSTART:20261217T010000Z
+DTEND:20261217T023000Z
+SUMMARY:[환경대학원 제274차 콜로키움] When Research Becomes Chan
+ ge: Building an Entrepreneurship Research Centre
+DESCRIPTION:세미나 및 강연 · [환경대학원 제274차 콜로키움
+ ] When Research Becomes Change: Building an Entrepreneurship Research Cent
+ re\n12.17 (목) 10:00~11:30\nhttps://gses.snu.ac.kr/news/notice/seminars?m
+ d=v&bbsidx=6348
+LOCATION:환경대학원(82동) 103호
+URL:https://gses.snu.ac.kr/news/notice/seminars?md=v&bbsidx=6348
+CATEGORIES:세미나 및 강연
+STATUS:CONFIRMED
+TRANSP:TRANSPARENT
+END:VEVENT
 END:VCALENDAR

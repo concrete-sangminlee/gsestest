@@ -5,8 +5,17 @@
   <link rel="alternate" href="https://gses.snu.ac.kr/news/notice/notice"/>
   <link rel="self" href="https://raw.githubusercontent.com/concrete-sangminlee/gsestest/bot-state/feed.xml"/>
   <id>tag:gses-notice-bot,2026:feed</id>
-  <updated>2026-12-14T00:00:00+09:00</updated>
+  <updated>2026-12-15T00:00:00+09:00</updated>
   <author><name>GSES Notice Bot</name></author>
+  <entry>
+    <title>[세미나 및 강연] [환경대학원 제274차 콜로키움] When Research Becomes Change: Building an Entrepreneurship Research Centre</title>
+    <link href="https://gses.snu.ac.kr/news/notice/seminars?md=v&amp;bbsidx=6348"/>
+    <id>tag:gses-notice-bot,2026:post-6348</id>
+    <updated>2026-12-15T00:00:00+09:00</updated>
+    <published>2026-12-15T00:00:00+09:00</published>
+    <category term="대학원 콜로키엄"/>
+    <summary>세미나 및 강연 · 대학원 콜로키엄</summary>
+  </entry>
   <entry>
     <title>[공지사항] 2027학년도 1학기 S-CARD(학생증 및 학내 신분증) 발급 안내</title>
     <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6347"/>
@@ -445,14 +454,5 @@
     <published>2026-11-16T00:00:00+09:00</published>
     <category term="세미나 게시판"/>
     <summary>AI협동과정 공지 · 세미나 게시판</summary>
-  </entry>
-  <entry>
-    <title>[세미나 및 강연] [환경대학원 제263차 콜로키움] LLMs as Urban Simulators: A Preliminary Exploration</title>
-    <link href="https://gses.snu.ac.kr/news/notice/seminars?md=v&amp;bbsidx=6314"/>
-    <id>tag:gses-notice-bot,2026:post-6314</id>
-    <updated>2026-11-16T00:00:00+09:00</updated>
-    <published>2026-11-16T00:00:00+09:00</published>
-    <category term="대학원 콜로키엄"/>
-    <summary>세미나 및 강연 · 대학원 콜로키엄</summary>
   </entry>
 </feed>
