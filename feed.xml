@@ -5,8 +5,26 @@
   <link rel="alternate" href="https://gses.snu.ac.kr/news/notice/notice"/>
   <link rel="self" href="https://raw.githubusercontent.com/concrete-sangminlee/gsestest/bot-state/feed.xml"/>
   <id>tag:gses-notice-bot,2026:feed</id>
-  <updated>2026-12-15T00:00:00+09:00</updated>
+  <updated>2026-12-16T00:00:00+09:00</updated>
   <author><name>GSES Notice Bot</name></author>
+  <entry>
+    <title>[공지사항] 공사 시행에 따른 협조 요청(220동 317호 세미나실 환경개선공사)</title>
+    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6352"/>
+    <id>tag:gses-notice-bot,2026:post-6352</id>
+    <updated>2026-12-16T00:00:00+09:00</updated>
+    <published>2026-12-16T00:00:00+09:00</published>
+    <category term="대학원 알림"/>
+    <summary>공지사항 · 대학원 알림</summary>
+  </entry>
+  <entry>
+    <title>[공지사항] 2027학년도 1학기 복적·재입학 업무처리 안내</title>
+    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6350"/>
+    <id>tag:gses-notice-bot,2026:post-6350</id>
+    <updated>2026-12-16T00:00:00+09:00</updated>
+    <published>2026-12-16T00:00:00+09:00</published>
+    <category term="학사 학사"/>
+    <summary>공지사항 · 학사 학사</summary>
+  </entry>
   <entry>
     <title>[세미나 및 강연] [환경대학원 제274차 콜로키움] When Research Becomes Change: Building an Entrepreneurship Research Centre</title>
     <link href="https://gses.snu.ac.kr/news/notice/seminars?md=v&amp;bbsidx=6348"/>
@@ -436,23 +454,5 @@
     <published>2026-11-17T00:00:00+09:00</published>
     <category term="대학원 기타"/>
     <summary>새소식 · 대학원 기타</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 「2026 SNU 그랜드퀘스트 챌린지 콜로퀴엄」 안내</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6315"/>
-    <id>tag:gses-notice-bot,2026:post-6315</id>
-    <updated>2026-11-17T00:00:00+09:00</updated>
-    <published>2026-11-17T00:00:00+09:00</published>
-    <category term="대학원 알림"/>
-    <summary>공지사항 · 대학원 알림</summary>
-  </entry>
-  <entry>
-    <title>[AI협동과정 공지] [IPAI Seminar] 추천 파운데이션 모델의 최신 동향</title>
-    <link href="https://gsai.snu.ac.kr/18601/"/>
-    <id>tag:gses-notice-bot,2026:post-gsai-18601</id>
-    <updated>2026-11-16T00:00:00+09:00</updated>
-    <published>2026-11-16T00:00:00+09:00</published>
-    <category term="세미나 게시판"/>
-    <summary>AI협동과정 공지 · 세미나 게시판</summary>
   </entry>
 </feed>
