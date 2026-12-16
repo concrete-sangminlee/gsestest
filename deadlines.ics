@@ -396,6 +396,45 @@ TRIGGER:-P1D
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:gses-6349-20261221T0800@gses-notice-bot
+DTSTAMP:20261216T180855Z
+DTSTART:20261221T073000Z
+DTEND:20261221T080000Z
+SUMMARY:⏰ 대학(원) 제출 기한 마감 — 2026학년도 2학기 포
+ 스코유학장학사업 신규 선발 안내
+DESCRIPTION:공지사항 · 2026학년도 2학기 포스코유학장학사
+ 업 신규 선발 안내\nhttps://gses.snu.ac.kr/news/notice/notice?md=v&b
+ bsidx=6349
+URL:https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6349
+CATEGORIES:공지사항
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:⏰ 대학(원) 제출 기한 마감
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gses-6351-20261221T0800@gses-notice-bot
+DTSTAMP:20261216T180855Z
+DTSTART:20261221T073000Z
+DTEND:20261221T080000Z
+SUMMARY:⏰ 대학(원) 제출 기한 마감 — 2027학년도 1학기 삼
+ 성꿈장학재단 글로벌 희망 장학생(Global Hope Scholarship) 선
+ 발 안내
+DESCRIPTION:공지사항 · 2027학년도 1학기 삼성꿈장학재단 글
+ 로벌 희망 장학생(Global Hope Scholarship) 선발 안내\nhttps://gs
+ es.snu.ac.kr/news/notice/notice?md=v&bbsidx=6351
+URL:https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6351
+CATEGORIES:공지사항
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:⏰ 대학(원) 제출 기한 마감
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:gses-6341-20261221T0900@gses-notice-bot
 DTSTAMP:20261203T184536Z
 DTSTART:20261221T083000Z

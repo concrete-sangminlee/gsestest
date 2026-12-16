@@ -5,8 +5,26 @@
   <link rel="alternate" href="https://gses.snu.ac.kr/news/notice/notice"/>
   <link rel="self" href="https://raw.githubusercontent.com/concrete-sangminlee/gsestest/bot-state/feed.xml"/>
   <id>tag:gses-notice-bot,2026:feed</id>
-  <updated>2026-12-16T00:00:00+09:00</updated>
+  <updated>2026-12-17T00:00:00+09:00</updated>
   <author><name>GSES Notice Bot</name></author>
+  <entry>
+    <title>[공지사항] 2027학년도 1학기 삼성꿈장학재단 글로벌 희망 장학생(Global Hope Scholarship) 선발 안내</title>
+    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6351"/>
+    <id>tag:gses-notice-bot,2026:post-6351</id>
+    <updated>2026-12-17T00:00:00+09:00</updated>
+    <published>2026-12-17T00:00:00+09:00</published>
+    <category term="학사 장학"/>
+    <summary>공지사항 · 학사 장학</summary>
+  </entry>
+  <entry>
+    <title>[공지사항] 2026학년도 2학기 포스코유학장학사업 신규 선발 안내</title>
+    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6349"/>
+    <id>tag:gses-notice-bot,2026:post-6349</id>
+    <updated>2026-12-17T00:00:00+09:00</updated>
+    <published>2026-12-17T00:00:00+09:00</published>
+    <category term="학사 장학"/>
+    <summary>공지사항 · 학사 장학</summary>
+  </entry>
   <entry>
     <title>[공지사항] 공사 시행에 따른 협조 요청(220동 317호 세미나실 환경개선공사)</title>
     <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6352"/>
@@ -436,23 +454,5 @@
     <published>2026-11-17T00:00:00+09:00</published>
     <category term="대학원 콜로키엄"/>
     <summary>세미나 및 강연 · 대학원 콜로키엄</summary>
-  </entry>
-  <entry>
-    <title>[세미나 및 강연] [학술] "2차 공공기관 지방이전의 성공적 추진 방향과 과제" 심포지엄 개최 안내 (11/20, 금)</title>
-    <link href="https://gses.snu.ac.kr/news/notice/seminars?md=v&amp;bbsidx=6317"/>
-    <id>tag:gses-notice-bot,2026:post-6317</id>
-    <updated>2026-11-17T00:00:00+09:00</updated>
-    <published>2026-11-17T00:00:00+09:00</published>
-    <category term="대학원 심포지엄"/>
-    <summary>세미나 및 강연 · 대학원 심포지엄</summary>
-  </entry>
-  <entry>
-    <title>[새소식] 사단법인 플랜 1.5 정책활동가 2026년도 하반기 채용공고</title>
-    <link href="https://gses.snu.ac.kr/news/notice/news?md=v&amp;bbsidx=6316"/>
-    <id>tag:gses-notice-bot,2026:post-6316</id>
-    <updated>2026-11-17T00:00:00+09:00</updated>
-    <published>2026-11-17T00:00:00+09:00</published>
-    <category term="대학원 기타"/>
-    <summary>새소식 · 대학원 기타</summary>
   </entry>
 </feed>
