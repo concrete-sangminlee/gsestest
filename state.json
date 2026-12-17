@@ -119,6 +119,31 @@
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-08-25"
     },
+    "6354": {
+      "board": "notice",
+      "title": "개인정보보호 국민대응 백서 배포 및 개인정보 보호관리 철저 안내",
+      "category": "대학원 알림",
+      "first_seen": "2026-12-17T15:18:41+09:00",
+      "posted": "2026-12-17",
+      "event_rules": 3
+    },
+    "6353": {
+      "board": "notice",
+      "title": "2026년 SNU 연구실 안전 동영상 공모전 안내",
+      "category": "대학원 알림",
+      "first_seen": "2026-12-17T15:18:41+09:00",
+      "posted": "2026-12-17",
+      "deadlines": [
+        {
+          "at": "2026-12-31T23:59+09:00",
+          "label": "공모기간",
+          "has_time": false
+        }
+      ],
+      "rules": 7,
+      "event_rules": 3,
+      "checked_at": "2026-12-17T15:18:41+09:00"
+    },
     "6352": {
       "board": "notice",
       "title": "공사 시행에 따른 협조 요청(220동 317호 세미나실 환경개선공사)",
@@ -1892,6 +1917,22 @@
       "first_seen": "2026-11-05T18:28:45+09:00",
       "posted": "2021-09-08"
     },
+    "gsai-18669": {
+      "board": "gsai",
+      "title": "[IPAI Seminar] EPTQ: Fast and Accurate 2-bit Post-Training Quantization via Factored E8 Lattice",
+      "category": "세미나 게시판",
+      "first_seen": "2026-12-17T15:18:41+09:00",
+      "posted": "2026-12-17",
+      "event_rules": 3
+    },
+    "gsai-18664": {
+      "board": "gsai",
+      "title": "[IPAI Seminar] Compact Collaborative Memory for Accurate Federated Recommendation",
+      "category": "세미나 게시판",
+      "first_seen": "2026-12-17T15:18:41+09:00",
+      "posted": "2026-12-17",
+      "event_rules": 3
+    },
     "gsai-18656": {
       "board": "gsai",
       "title": "2026학년도 2학기 강의 평가 실시 안내(~12/28)",
@@ -2144,5 +2185,5 @@
     "last_sent_at": "2026-12-14T10:08:46+09:00"
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-17T09:22:38+09:00"
+  "updated_at": "2026-12-17T15:18:41+09:00"
 }
