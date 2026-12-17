@@ -5,8 +5,26 @@
   <link rel="alternate" href="https://gses.snu.ac.kr/news/notice/notice"/>
   <link rel="self" href="https://raw.githubusercontent.com/concrete-sangminlee/gsestest/bot-state/feed.xml"/>
   <id>tag:gses-notice-bot,2026:feed</id>
-  <updated>2026-12-17T00:00:00+09:00</updated>
+  <updated>2026-12-18T00:00:00+09:00</updated>
   <author><name>GSES Notice Bot</name></author>
+  <entry>
+    <title>[공지사항] 2027학년도 1학기 창업학점제 신청 안내</title>
+    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6356"/>
+    <id>tag:gses-notice-bot,2026:post-6356</id>
+    <updated>2026-12-18T00:00:00+09:00</updated>
+    <published>2026-12-18T00:00:00+09:00</published>
+    <category term="학사 학사"/>
+    <summary>공지사항 · 학사 학사</summary>
+  </entry>
+  <entry>
+    <title>[공지사항] 2027학년도 제1학기 특별수강생 선발계획 알림</title>
+    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6355"/>
+    <id>tag:gses-notice-bot,2026:post-6355</id>
+    <updated>2026-12-18T00:00:00+09:00</updated>
+    <published>2026-12-18T00:00:00+09:00</published>
+    <category term="학사 학사"/>
+    <summary>공지사항 · 학사 학사</summary>
+  </entry>
   <entry>
     <title>[AI협동과정 공지] [IPAI Seminar] EPTQ: Fast and Accurate 2-bit Post-Training Quantization via Factored E8 Lattice</title>
     <link href="https://gsai.snu.ac.kr/18669/"/>
@@ -436,23 +454,5 @@
     <published>2026-11-20T00:00:00+09:00</published>
     <category term="대학원 취업"/>
     <summary>공지사항 · 대학원 취업</summary>
-  </entry>
-  <entry>
-    <title>[AI협동과정 공지] 2026학년도 동계 계절수업 수강료 납부 및 환불 계획 안내</title>
-    <link href="https://gsai.snu.ac.kr/18607/"/>
-    <id>tag:gses-notice-bot,2026:post-gsai-18607</id>
-    <updated>2026-11-19T00:00:00+09:00</updated>
-    <published>2026-11-19T00:00:00+09:00</published>
-    <category term="수학/성적"/>
-    <summary>AI협동과정 공지 · 수학/성적</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 「2026년 경기도 농촌재생 콘퍼런스」 안내</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6321"/>
-    <id>tag:gses-notice-bot,2026:post-6321</id>
-    <updated>2026-11-19T00:00:00+09:00</updated>
-    <published>2026-11-19T00:00:00+09:00</published>
-    <category term="대학원 알림"/>
-    <summary>공지사항 · 대학원 알림</summary>
   </entry>
 </feed>
