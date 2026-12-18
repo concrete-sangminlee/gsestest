@@ -26,6 +26,15 @@
     <summary>공지사항 · 학사 학사</summary>
   </entry>
   <entry>
+    <title>[AI대학원 공지사항] 2027학년도 1학기 신입생 등 신규 구성원 S-CARD 배부 계획 및 발급 안내</title>
+    <link href="https://snuai.snu.ac.kr/%ea%b3%b5%ec%a7%80%ec%82%ac%ed%95%ad/?mod=document&amp;uid=78"/>
+    <id>tag:gses-notice-bot,2026:post-snuai-78</id>
+    <updated>2026-12-18T00:00:00+09:00</updated>
+    <published>2026-12-18T00:00:00+09:00</published>
+    <category term="학사"/>
+    <summary>AI대학원 공지사항 · 학사</summary>
+  </entry>
+  <entry>
     <title>[AI협동과정 공지] [IPAI Seminar] EPTQ: Fast and Accurate 2-bit Post-Training Quantization via Factored E8 Lattice</title>
     <link href="https://gsai.snu.ac.kr/18669/"/>
     <id>tag:gses-notice-bot,2026:post-gsai-18669</id>
@@ -445,14 +454,5 @@
     <published>2026-11-20T00:00:00+09:00</published>
     <category term="대학원 알림"/>
     <summary>공지사항 · 대학원 알림</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 2026년 동계 교통학전공 인턴연구원 모집 공고</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6322"/>
-    <id>tag:gses-notice-bot,2026:post-6322</id>
-    <updated>2026-11-20T00:00:00+09:00</updated>
-    <published>2026-11-20T00:00:00+09:00</published>
-    <category term="대학원 취업"/>
-    <summary>공지사항 · 대학원 취업</summary>
   </entry>
 </feed>

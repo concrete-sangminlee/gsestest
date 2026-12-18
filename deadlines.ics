@@ -11,27 +11,6 @@ X-WR-CALDESC:게시판 공지에서 자동 추출한 마감 일정 · https
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
-UID:gses-6294-20261118T0800@gses-notice-bot
-DTSTAMP:20261105T092845Z
-DTSTART:20261118T073000Z
-DTEND:20261118T080000Z
-SUMMARY:⏰ 논문 프로포절 신청서 제출 마감 — 2026-2 도시
- 계획학과 석사논문 프로포절 공고/Notice on Dissertation Propo
- sal Presentation and Manuscript Submission in Dept. of Urban Planning
-DESCRIPTION:공지사항 · 2026-2 도시계획학과 석사논문 프로
- 포절 공고/Notice on Dissertation Proposal Presentation and Manuscript 
- Submission in Dept. of Urban Planning\nhttps://gses.snu.ac.kr/news/notice/
- notice?md=v&bbsidx=6294
-URL:https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6294
-CATEGORIES:공지사항
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:⏰ 논문 프로포절 신청서 제출 마감
-TRIGGER:-P1D
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:gses-6298-20261127T0800@gses-notice-bot
 DTSTAMP:20261105T092845Z
 DTSTART:20261127T073000Z
@@ -612,6 +591,26 @@ DESCRIPTION:공지사항 · 2027학년도 1학기 S-CARD(학생증 및 학
  =v&bbsidx=6347
 URL:https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6347
 CATEGORIES:공지사항
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:⏰ 발급 신청 마감
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gses-snuai-78-20270212T1459@gses-notice-bot
+DTSTAMP:20261218T080635Z
+DTSTART;VALUE=DATE:20270212
+DTEND;VALUE=DATE:20270213
+SUMMARY:⏰ 발급 신청 마감 — 2027학년도 1학기 신입생 등 
+ 신규 구성원 S-CARD 배부 계획 및 발급 안내
+DESCRIPTION:AI대학원 공지사항 · 2027학년도 1학기 신입생 등
+  신규 구성원 S-CARD 배부 계획 및 발급 안내\nhttps://snuai.sn
+ u.ac.kr/%ea%b3%b5%ec%a7%80%ec%82%ac%ed%95%ad/?mod=document&uid=78
+URL:https://snuai.snu.ac.kr/%ea%b3%b5%ec%a7%80%ec%82%ac%ed%95%ad/?mod=docum
+ ent&uid=78
+CATEGORIES:AI대학원 공지사항
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
