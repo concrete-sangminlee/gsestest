@@ -5,8 +5,17 @@
   <link rel="alternate" href="https://gses.snu.ac.kr/news/notice/notice"/>
   <link rel="self" href="https://raw.githubusercontent.com/concrete-sangminlee/gsestest/bot-state/feed.xml"/>
   <id>tag:gses-notice-bot,2026:feed</id>
-  <updated>2026-12-18T00:00:00+09:00</updated>
+  <updated>2026-12-19T00:00:00+09:00</updated>
   <author><name>GSES Notice Bot</name></author>
+  <entry>
+    <title>[AI협동과정 공지] 2027-1 삼성꿈 장학재단 글로벌 장학생 선발 안내(~12/22)</title>
+    <link href="https://gsai.snu.ac.kr/18674/"/>
+    <id>tag:gses-notice-bot,2026:post-gsai-18674</id>
+    <updated>2026-12-19T00:00:00+09:00</updated>
+    <published>2026-12-19T00:00:00+09:00</published>
+    <category term="장학/국제"/>
+    <summary>AI협동과정 공지 · 장학/국제</summary>
+  </entry>
   <entry>
     <title>[공지사항] 2027학년도 1학기 창업학점제 신청 안내</title>
     <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6356"/>
@@ -445,14 +454,5 @@
     <published>2026-11-20T00:00:00+09:00</published>
     <category term="입학/졸업"/>
     <summary>AI협동과정 공지 · 입학/졸업</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 2027학년도 대학원 전기모집 합격자 안내사항</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6323"/>
-    <id>tag:gses-notice-bot,2026:post-6323</id>
-    <updated>2026-11-20T00:00:00+09:00</updated>
-    <published>2026-11-20T00:00:00+09:00</published>
-    <category term="대학원 알림"/>
-    <summary>공지사항 · 대학원 알림</summary>
   </entry>
 </feed>

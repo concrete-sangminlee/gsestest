@@ -1964,6 +1964,23 @@
       "first_seen": "2026-11-05T18:28:45+09:00",
       "posted": "2021-09-08"
     },
+    "gsai-18674": {
+      "board": "gsai",
+      "title": "2027-1 삼성꿈 장학재단 글로벌 장학생 선발 안내(~12/22)",
+      "category": "장학/국제",
+      "first_seen": "2026-12-19T15:30:58+09:00",
+      "posted": "2026-12-19",
+      "deadlines": [
+        {
+          "at": "2026-12-22T23:59+09:00",
+          "label": "2027-1 삼성꿈 장학재단 글로벌 장학생 선발 안내",
+          "has_time": false
+        }
+      ],
+      "rules": 7,
+      "event_rules": 3,
+      "checked_at": "2026-12-19T15:30:58+09:00"
+    },
     "gsai-18669": {
       "board": "gsai",
       "title": "[IPAI Seminar] EPTQ: Fast and Accurate 2-bit Post-Training Quantization via Factored E8 Lattice",
@@ -2232,5 +2249,5 @@
     "last_sent_at": "2026-12-14T10:08:46+09:00"
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-19T04:40:56+09:00"
+  "updated_at": "2026-12-19T15:30:58+09:00"
 }
