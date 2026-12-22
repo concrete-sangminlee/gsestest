@@ -6,7 +6,7 @@ import copy
 import json
 import logging
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, time, timedelta
 from typing import Any
 from urllib.parse import quote
@@ -16,6 +16,7 @@ from gses_bot.ai import Summarizer
 from gses_bot.boards import BOARDS, key_number
 from gses_bot.config import Settings
 from gses_bot.deadlines import RULES_VERSION, Deadline, diff_deadlines, extract_deadlines
+from gses_bot.duplicates import fold, same_notice
 from gses_bot.events import EVENT_RULES_VERSION, Event, days_until, diff_events, extract_events
 from gses_bot.exports import (
     EVENTS_ICS_NAME,
@@ -43,7 +44,7 @@ from gses_bot.messages import (
     build_reminder_message,
     build_title_change_message,
 )
-from gses_bot.models import NoticeRef, Post, TitleChange
+from gses_bot.models import NoticeRef, Post, TitleChange, Twin
 from gses_bot.scraper import ScrapeError, Scraper
 from gses_bot.slack import SlackClient, SlackError
 from gses_bot.state import State
@@ -272,6 +273,7 @@ class Bot:
             for change in changes:
                 self._prepare(change.post, now, use_ai=False)
 
+        self._link_twins(state, to_send, now)
         self._log_plan(report, to_send)
 
         # ---- 전송
@@ -654,19 +656,32 @@ class Bot:
             due.append((ref, deadline, keys))
         return due
 
+    @staticmethod
+    def _fold_reminders(
+        due: list[tuple[NoticeRef, Deadline, set[str]]],
+    ) -> list[tuple[NoticeRef, Deadline, set[str], list[tuple[str, set[str]]]]]:
+        """여러 사이트에 올라온 같은 공지의 같은 마감은 한 줄로 합칩니다."""
+        folded = []
+        for head, members in fold((ref, deadline.at) for ref, deadline, _ in due):
+            ref, deadline, keys = due[head]
+            others = [due[i] for i in members]
+            merged = replace(ref, also=[other for other, _, _ in others])
+            folded.append((merged, deadline, keys, [(o.bbsidx, k) for o, _, k in others]))
+        return folded
+
     def _send_reminders(
         self, state: State, report: RunReport, now: datetime, dry_run: bool
     ) -> None:
-        due = self._due_reminders(state, now)[:MAX_REMINDERS_PER_MESSAGE]
+        due = self._fold_reminders(self._due_reminders(state, now))[:MAX_REMINDERS_PER_MESSAGE]
         if not dry_run:
             for bbsidx, keys in self._covered:
                 state.mark_reminded(bbsidx, keys)
         if not due:
             return
-        report.reminders = [(ref, deadline) for ref, deadline, _ in due]
+        report.reminders = [(ref, deadline) for ref, deadline, _, _ in due]
         message = build_reminder_message(report.reminders, now, mention=self.settings.mention)
         log.info("⏰ 마감 리마인더 %d건", len(due))
-        for ref, deadline, _ in due:
+        for ref, deadline, _, _ in due:
             log.info(
                 "   - %s · %s (#%s)",
                 deadline.at.strftime("%m.%d %H:%M"),
@@ -683,8 +698,10 @@ class Bot:
             log.error("❌ 리마인더 전송 실패: %s", exc)
             return
         report.messages_sent += 1
-        for ref, _, keys in due:
+        for ref, _, keys, folded in due:
             state.mark_reminded(ref.bbsidx, keys)
+            for bbsidx, other_keys in folded:
+                state.mark_reminded(bbsidx, other_keys)
 
     def _due_event_reminders(
         self, state: State, now: datetime
@@ -781,6 +798,29 @@ class Bot:
             else:
                 report.filtered.append(post)
         return {key: posts for key, posts in selected.items() if posts}
+
+    def _link_twins(self, state: State, to_send: dict[str, list[Post]], now: datetime) -> None:
+        """새 글에 다른 사이트의 같은 제목 공지를 이어 줍니다 (그쪽에만 마감이 있기도 함)."""
+        posts = [post for chosen in to_send.values() for post in chosen]
+        if not posts:
+            return
+        known: list[tuple[NoticeRef, list[Deadline]]] = []
+        for bbsidx, entry in state.seen.items():
+            ref = self._ref(bbsidx, entry)
+            if ref is not None and self._ref_matches_filters(ref):
+                raw = entry.get("deadlines") or []
+                known.append((ref, [d for item in raw if (d := Deadline.from_dict(item))]))
+        fresh = [(self._post_ref(post), post.deadlines) for post in posts]
+        for post, (ref, _) in zip(posts, fresh, strict=True):
+            post.twins = [
+                Twin(other, next((d for d in sorted(ds, key=lambda d: d.at) if d.at >= now), None))
+                for other, ds in [*known, *fresh]
+                if other.bbsidx != ref.bbsidx and same_notice(ref, other)
+            ]
+
+    @staticmethod
+    def _post_ref(post: Post) -> NoticeRef:
+        return NoticeRef(post.board, post.bbsidx, post.display_title, post.url, posted=post.posted)
 
     def _post_messages(
         self, to_send: dict[str, list[Post]], report: RunReport, now: datetime
@@ -961,6 +1001,14 @@ class Bot:
             key=lambda r: (r.posted, key_number(r.bbsidx)),
             reverse=True,
         )
+        deadlines = [
+            (replace(deadlines[i][0], also=[deadlines[j][0] for j in others]), deadlines[i][1])
+            for i, others in fold((ref, deadline.at) for ref, deadline in deadlines)
+        ]
+        new_posts = [
+            replace(new_posts[i], also=[new_posts[j] for j in others])
+            for i, others in fold((ref, None) for ref in new_posts)
+        ]
         events = []
         if settings.events:
             for bbsidx, entry, event in state.events():

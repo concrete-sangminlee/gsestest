@@ -18,7 +18,7 @@ from gses_bot.boards import BOARDS, Board, brand
 from gses_bot.config import Settings
 from gses_bot.deadlines import Deadline, fmt_dday, fmt_deadline, gcal_url, upcoming
 from gses_bot.events import Event, days_until, fmt_event_time, gcal_event_url, upcoming_events
-from gses_bot.models import NoticeRef, Post, TitleChange
+from gses_bot.models import NoticeRef, Post, TitleChange, Twin
 from gses_bot.state import Health
 from gses_bot.utils import KST, fmt_date, fmt_datetime, fmt_duration, slack_escape, truncate
 
@@ -206,6 +206,33 @@ def event_line(
     return text
 
 
+MAX_TWINS = 3
+
+
+def _also(ref: NoticeRef) -> str:
+    """합쳐진 다른 사이트 글의 링크: '  ·  ＋ 🤖 AI협동과정 공지'"""
+    return "".join(
+        f"  ·  ＋ {BOARDS[other.board].emoji} {link(other.url, BOARDS[other.board].name)}"
+        for other in ref.also
+    )
+
+
+def twin_line(twins: Sequence[Twin]) -> str | None:
+    """'🔁 같은 제목의 공지: AI협동과정 공지 12.22 (마감 01.08 (금) 23:59)'"""
+    if not twins:
+        return None
+    parts = []
+    for twin in twins[:MAX_TWINS]:
+        board = BOARDS[twin.ref.board]
+        text = f"{board.emoji} {link(twin.ref.url, board.name)}"
+        if twin.ref.posted:
+            text += f" {twin.ref.posted:%m.%d}"
+        if twin.deadline:
+            text += f" (마감 {fmt_deadline(twin.deadline)})"
+        parts.append(text)
+    return "🔁 같은 제목의 공지: " + "  ·  ".join(parts)
+
+
 def post_blocks(
     post: Post, include_images: bool = True, now: datetime | None = None
 ) -> list[Block]:
@@ -230,6 +257,8 @@ def post_blocks(
     )
     if when:
         text += f"\n{when}"
+    if twins := twin_line(post.twins):
+        text += f"\n{twins}"
     blocks = [section(text, accessory=button("열기", post.url, f"open-{post.bbsidx}"))]
 
     if post.ai:
@@ -497,7 +526,7 @@ def build_reminder_message(
             section(
                 f"*{fmt_dday(deadline.days_left(now))}* · *{fmt_deadline(deadline)}*{label}"
                 f"  ·  {calendar_link(ref.title, deadline, ref.url)}\n"
-                f"{board.emoji} {fire}{link(ref.url, truncate(ref.title, 200))}",
+                f"{board.emoji} {fire}{link(ref.url, truncate(ref.title, 200))}{_also(ref)}",
                 accessory=button("열기", ref.url, f"remind-{ref.bbsidx}-{position}"),
             )
         )
@@ -533,7 +562,9 @@ def _list_sections(heading: str, lines: Sequence[str]) -> list[Block]:
 
 def _digest_post_line(ref: NoticeRef) -> str:
     when = f"`{ref.posted:%m.%d}` " if ref.posted else ""
-    return f"• {when}{BOARDS[ref.board].emoji} {link(ref.url, truncate(ref.title, 110))}"
+    return (
+        f"• {when}{BOARDS[ref.board].emoji} {link(ref.url, truncate(ref.title, 110))}{_also(ref)}"
+    )
 
 
 MAX_DIGEST_EVENTS = 10
@@ -579,7 +610,7 @@ def build_digest_message(
             label = f" {slack_escape(truncate(deadline.label, 30))}" if deadline.label else ""
             lines.append(
                 f"• *{fmt_deadline(deadline)}* `{fmt_dday(deadline.days_left(now))}`{label} — "
-                f"{BOARDS[ref.board].emoji} {link(ref.url, truncate(ref.title, 90))}"
+                f"{BOARDS[ref.board].emoji} {link(ref.url, truncate(ref.title, 90))}{_also(ref)}"
             )
         extra = len(deadlines) - MAX_DIGEST_DEADLINES
         if extra > 0:
@@ -590,7 +621,7 @@ def build_digest_message(
     card.append(divider())
 
     counts: dict[str, int] = {}
-    for ref in new_posts:
+    for ref in [r for head in new_posts for r in (head, *head.also)]:
         counts[ref.board] = counts.get(ref.board, 0) + 1
     if new_posts:
         tally = "  ·  ".join(
@@ -599,10 +630,11 @@ def build_digest_message(
             if key in counts
         )
         lines = [_digest_post_line(ref) for ref in list(new_posts)[:MAX_DIGEST_POSTS]]
-        extra = len(new_posts) - MAX_DIGEST_POSTS
+        total = sum(counts.values())
+        extra = total - sum(1 + len(ref.also) for ref in new_posts[:MAX_DIGEST_POSTS])
         if extra > 0:
             lines.append(f"_외 {extra}건_")
-        card.extend(_list_sections(f"*🆕 지난 {days}일 새 글 {len(new_posts)}건*\n{tally}", lines))
+        card.extend(_list_sections(f"*🆕 지난 {days}일 새 글 {total}건*\n{tally}", lines))
     else:
         card.append(section(f"*🆕 지난 {days}일 새 글*\n새 글이 없었어요."))
 
@@ -630,7 +662,7 @@ def build_digest_message(
         }
     )
     card.append(_footer())
-    text = f"🗓 주간 브리핑: 마감 {len(deadlines)}건 · 새 글 {len(new_posts)}건"
+    text = f"🗓 주간 브리핑: 마감 {len(deadlines)}건 · 새 글 {sum(counts.values())}건"
     if events:
         text += f" · 행사 {len(events)}건"
     return _message(text, blocks, BOARDS["notice"].color, card)
