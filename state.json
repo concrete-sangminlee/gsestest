@@ -37,9 +37,9 @@
           "has_time": false
         }
       ],
-      "rules": 7,
+      "rules": 8,
       "event_rules": 3,
-      "checked_at": "2026-12-22T02:08:44+09:00"
+      "checked_at": "2026-12-23T05:30:53+09:00"
     },
     "snuai-77": {
       "board": "snuai_contract",
@@ -203,9 +203,9 @@
           "has_time": false
         }
       ],
-      "rules": 7,
+      "rules": 8,
       "event_rules": 3,
-      "checked_at": "2026-12-22T02:08:44+09:00"
+      "checked_at": "2026-12-23T05:30:53+09:00"
     },
     "6352": {
       "board": "notice",
@@ -253,9 +253,9 @@
           "has_time": true
         }
       ],
-      "rules": 7,
+      "rules": 8,
       "event_rules": 3,
-      "checked_at": "2026-12-22T02:08:44+09:00"
+      "checked_at": "2026-12-23T05:30:53+09:00"
     },
     "6349": {
       "board": "notice",
@@ -2307,5 +2307,5 @@
     "last_sent_at": "2026-12-21T09:40:12+09:00"
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-22T15:33:15+09:00"
+  "updated_at": "2026-12-23T05:30:53+09:00"
 }
