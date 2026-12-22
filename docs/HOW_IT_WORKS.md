@@ -29,7 +29,7 @@
   | 사이트 | 목록 | 상세(본문) | 글 키 |
   |---|---|---|---|
   | 환경대학원 | 게시판 HTML `?page=N` | 글 HTML `?md=v&bbsidx=` | `6303` (그대로) |
-  | 협동과정 인공지능전공 | RSS `/feed/?paged=N` — 본문(`content:encoded`) 포함이라 상세 요청 없음 | 재확인 시 글 1건 피드 `/<id>/feed/?withoutcomments=1` (글 HTML 에는 본문이 없음) | `gsai-18656` |
+  | 협동과정 인공지능전공 | RSS `/feed/?paged=N` (본문 포함, 상세를 못 읽을 때 대신 사용) | 게시판 보기 화면 `?board_mode=VIEW&bid=` (고유 주소 `/<id>/` 는 본문이 없고 등록 직후 404) | `gsai-18656` |
   | AI대학원 | KBoard 목록 `?pageid=N` (`ul.board_body`) | `?mod=document&uid=` (`div.kboard-document-wrap`) | `snuai-76` (두 게시판이 uid 공유) |
 
   사이트마다 번호 체계가 따로라 다른 사이트 키에는 접두어를 붙입니다. KBoard 첨부파일 내려받기 링크는 일회용

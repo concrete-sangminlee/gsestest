@@ -3,23 +3,32 @@
 from __future__ import annotations
 
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import pytest
 
 from gses_bot.boards import BOARDS, DEFAULT_BOARDS, brand, key_number, key_order, key_site
 from gses_bot.bot import EXIT_OK, Bot
 from gses_bot.config import Settings
+from gses_bot.deadlines import extract_deadlines
 from gses_bot.events import is_event_post
 from gses_bot.exports import CALENDAR_TITLE, export_titles
 from gses_bot.models import Post
-from gses_bot.scraper import ParseError, Scraper, parse_detail, parse_list
+from gses_bot.scraper import (
+    ParseError,
+    Scraper,
+    html_to_text,
+    make_soup,
+    parse_detail,
+    parse_list,
+)
 from gses_bot.state import State
 from gses_bot.utils import KST
 
 from conftest import (
     BASE,
     GSAI,
+    GSAI_VIEW,
     SNUAI,
     SNUAI_CONTRACT,
     SNUAI_NOTICE,
@@ -61,21 +70,17 @@ class TestBoards:
     def test_urls(self):
         assert GSAI_BOARD.list_url(BASE) == f"{GSAI}/feed/"
         assert GSAI_BOARD.list_url(BASE, 2) == f"{GSAI}/feed/?paged=2"
-        assert GSAI_BOARD.home_url(BASE) == f"{GSAI}/"
-        assert GSAI_BOARD.view_url(BASE, "gsai-18656") == f"{GSAI}/18656/"
-        assert GSAI_BOARD.detail_url(BASE, "gsai-18656") == (
-            f"{GSAI}/18656/feed/?withoutcomments=1"
-        )
+        assert GSAI_BOARD.home_url(BASE) == f"{GSAI}{GSAI_VIEW.split('?')[0]}"
+        assert GSAI_BOARD.view_url(BASE, "gsai-18656") == f"{GSAI}{GSAI_VIEW}18656"
         assert SNUAI_BOARD.list_url(BASE, 3) == f"{SNUAI}{SNUAI_NOTICE}?pageid=3"
         assert SNUAI_BOARD.view_url(BASE, "snuai-76") == (
             f"{SNUAI}{SNUAI_NOTICE}?mod=document&uid=76"
         )
-        assert SNUAI_BOARD.detail_url(BASE, "snuai-76") == SNUAI_BOARD.view_url(BASE, "snuai-76")
         # GSES_BASE_URL 은 환경대학원에만 적용됩니다.
         assert BOARDS["notice"].view_url("http://mirror", "1") == (
             "http://mirror/news/notice/notice?md=v&bbsidx=1"
         )
-        assert GSAI_BOARD.view_url("http://mirror", "gsai-1") == f"{GSAI}/1/"
+        assert GSAI_BOARD.view_url("http://mirror", "gsai-1") == f"{GSAI}{GSAI_VIEW}1"
 
     def test_brand(self):
         assert brand(["notice", "seminars"]) == "서울대학교 환경대학원"
@@ -102,18 +107,18 @@ class TestWordPressFeed:
         assert [p.bbsidx for p in posts] == ["gsai-18656", "gsai-18635", "gsai-18625", "gsai-18619"]
         first = posts[0]
         assert first.board == "gsai"
-        assert first.url == f"{GSAI}/18656/"
-        assert first.title == first.full_title == "2026학년도 2학기 강의 평가 실시 안내(~12/28)"
+        assert first.url == f"{GSAI}{GSAI_VIEW}18656"
+        assert first.title == "2026학년도 2학기 강의 평가 실시 안내(~12/28)"
         assert first.category == "수학/성적"  # '분류되지 않음' 은 건너뜀
         assert first.posted == date(2026, 12, 8)
-        assert first.detail_loaded and first.body_text
+        assert first.body_text and not first.detail_loaded  # 본문은 있어도 상세는 아직
         assert "강의평가" in (first.preview or "")
         assert not first.pinned
 
-    def test_pubdate_is_converted_to_kst(self):
+    def test_pubdate_is_korean_time_despite_its_offset(self):
         posts = {p.bbsidx: p for p in parse_list(fixture("gsai_feed.xml"), GSAI_BOARD, BASE)}
-        # Tue, 24 Nov 2026 15:09:21 +0000 → 11.25 00:09 KST
-        assert posts["gsai-18625"].posted == date(2026, 11, 25)
+        # 'Tue, 24 Nov 2026 15:09:21 +0000' 은 사실 15:09 KST → 25일로 넘기지 않음
+        assert posts["gsai-18625"].posted == date(2026, 11, 24)
 
     def test_wordpress_footer_is_removed(self):
         for post in parse_list(fixture("gsai_feed.xml"), GSAI_BOARD, BASE):
@@ -124,18 +129,38 @@ class TestWordPressFeed:
         assert post.image_url and post.image_url.startswith(f"{GSAI}/")
         assert not post.preview
 
-    def test_detail_from_single_post_feed(self):
-        post = Post("gsai", "gsai-18635", "옛 제목", f"{GSAI}/18635/")
-        parse_detail(fixture("gsai_single.xml"), post, BASE)
-        assert post.full_title.startswith("[IPAI Seminar]")
-        assert post.category == "세미나 게시판"
-        assert post.posted == date(2026, 12, 1)
-        assert post.detail_loaded and "Edge AI" in (post.body_text or "")
+    def test_post_without_permalink_yet_is_not_lost(self):
+        post = parse_list(fixture("gsai_feed_pending.xml"), GSAI_BOARD, BASE)[0]
+        assert post.bbsidx == "gsai-18679"  # 링크가 ?p=18679
+        assert post.title == "2027학년도 1학기 창업학점제 신청 안"  # 피드에는 잘려 나옴
 
-    def test_detail_for_other_post_is_an_error(self):
-        post = Post("gsai", "gsai-1", "t", f"{GSAI}/1/")
-        with pytest.raises(ParseError, match="찾지 못했습니다"):
-            parse_detail(fixture("gsai_single.xml"), post, BASE)
+    def test_view_page(self):
+        post = Post("gsai", "gsai-18679", "잘린 제목", f"{GSAI}{GSAI_VIEW}18679")
+        parse_detail(fixture("gsai_view.html"), post, BASE)
+        assert post.full_title == "2027학년도 1학기 창업학점제 신청 안내(~1/8까지 신청가능)"
+        assert post.category == "성적" and post.posted == date(2026, 12, 22)
+        assert [a.name for a in post.attachments] == [
+            "붙임1 2027학년도 1학기 창업학점제 신청 안내문.hwp",
+            "붙임2 신청서 등 서식.hwp",
+        ]
+        assert post.image_url.endswith(".png") and post.detail_loaded
+
+    def test_pdf_in_img_tag_is_an_attachment_not_an_image(self):
+        post = Post("gsai", "gsai-18674", "t", f"{GSAI}{GSAI_VIEW}18674")
+        parse_detail(fixture("gsai_view_pdf.html"), post, BASE)
+        assert post.image_url is None
+        assert any(a.url.endswith(".pdf") for a in post.attachments)
+
+    def test_empty_view_page_is_an_error(self):
+        html = "<div class='board_type_view'><strong class='tit'></strong></div>"
+        with pytest.raises(ParseError, match="글이 없습니다"):
+            parse_detail(html, Post("gsai", "gsai-1", "t", "u"), BASE)
+
+    def test_escaped_quotes_in_attributes(self):
+        xml = fixture("gsai_feed.xml").replace("<p>", '<p><img src=\\"/up/a.png\\">', 1)
+        assert '\\"' in xml
+        for post in parse_list(xml, GSAI_BOARD, BASE):
+            assert '"' not in (post.image_url or "") and "\\" not in (post.image_url or "")
 
     def test_attachment_links_are_collected(self):
         xml = (
@@ -229,9 +254,10 @@ class TestScraper:
         scraper = Scraper(multi_settings, session=session, sleep=lambda _: None)
         posts = scraper.scan_board("gsai", lambda _key: True)
         assert len(posts) == 4 and session.calls[0][0] == f"{GSAI}/feed/"
-        # 피드에 본문이 있어 상세 요청을 하지 않습니다.
+        # 상세를 못 읽어도 피드 본문으로 마감을 기록할 수 있습니다.
         scraper.enrich(posts[0])
-        assert len(session.calls) == 1
+        assert len(session.calls) == 2
+        assert posts[0].detail_loaded and posts[0].body_text
 
     def test_scan_kboard_stops_when_only_pinned_left(self, multi_settings):
         session = FakeSession(
@@ -260,11 +286,11 @@ class TestScraper:
 
     def test_fetch_post_accepts_raw_or_namespaced_id(self, multi_settings):
         scraper = Scraper(multi_settings, session=FakeSession(site_pages()), sleep=lambda _: None)
-        for raw in ("18635", "gsai-18635"):
+        for raw in ("18679", "gsai-18679"):
             post = scraper.fetch_post("gsai", raw)
-            assert post.bbsidx == "gsai-18635"
-            assert post.url == f"{GSAI}/18635/"
-            assert post.title.startswith("[IPAI Seminar]")
+            assert post.bbsidx == "gsai-18679"
+            assert post.url == f"{GSAI}{GSAI_VIEW}18679"
+            assert post.title.endswith("(~1/8까지 신청가능)")
         assert scraper.fetch_post("snuai", "76").category == "학사"
 
 
@@ -335,5 +361,85 @@ def test_new_sites_baseline_silently_then_notify(multi_settings):
     texts = json.dumps(slack.messages, ensure_ascii=False)
     assert "🏫 서울대학교 협동과정 인공지능전공" in texts
     assert "🏫 서울대학교 AI대학원" in texts
-    assert f"{GSAI}/18656/" in texts
+    assert f"{GSAI}{GSAI_VIEW}18656" in texts
     assert f"{SNUAI}{SNUAI_NOTICE}?mod=document&uid=76" in texts
+
+
+def gsai_bot(settings, session, now, slack=None):
+    scraper = Scraper(settings, session=session, sleep=lambda _: None)
+    return Bot(settings, scraper=scraper, slack=slack or FakeSlack(), clock=lambda: now)
+
+
+def seen(settings, key):
+    return json.loads(settings.state_file.read_text(encoding="utf-8"))["seen"][key]
+
+
+def test_feed_board_deadlines_survive_later_runs(settings):
+    """v3.0.0 회귀: 다음 실행이 피드 본문만 보고 기록된 마감을 지워 리마인더가 가지 않았습니다."""
+    settings.boards = ("gsai",)
+    session = FakeSession(site_pages())
+    start = datetime(2026, 12, 9, 9, 0, tzinfo=KST)
+    for hours in (0, 1, 2, 30):
+        gsai_bot(settings, session, start + timedelta(hours=hours)).run()
+        assert seen(settings, "gsai-18656")["deadlines"][0]["at"].startswith("2026-12-28")
+    slack = FakeSlack()
+    gsai_bot(settings, session, datetime(2026, 12, 27, 9, 0, tzinfo=KST), slack).run()
+    assert [m for m in slack.messages if m["text"].startswith("⏰")]
+
+
+def test_wiped_deadlines_are_restored_silently(settings):
+    settings.boards = ("gsai",)
+    session = FakeSession(site_pages())
+    now = datetime(2026, 12, 9, 9, 0, tzinfo=KST)
+    gsai_bot(settings, session, now).run()
+    state = State.load(settings.state_file)
+    for key in ("deadlines", "rules", "checked_at"):
+        state.seen["gsai-18656"].pop(key)
+    state.save(settings.state_file, now)
+    slack = FakeSlack()
+    gsai_bot(settings, session, now + timedelta(hours=1), slack).run()
+    assert seen(settings, "gsai-18656")["deadlines"]
+    assert slack.messages == []
+
+
+def test_pending_post_is_sent_once_with_its_full_title(settings):
+    settings.boards = ("gsai",)
+    session = FakeSession(site_pages())
+    now = datetime(2026, 12, 22, 12, 0, tzinfo=KST)
+    gsai_bot(settings, session, now).run()
+    pending = fixture("gsai_feed_pending.xml")
+    session.pages[f"{GSAI}/feed/"] = pending
+    slack = FakeSlack()
+    report = gsai_bot(settings, session, now, slack).run()
+    assert [p.bbsidx for p in report.sent] == ["gsai-18679"]
+    assert "안내(~1/8까지 신청가능)" in json.dumps(slack.messages, ensure_ascii=False)
+    assert seen(settings, "gsai-18679")["deadlines"][0]["at"].startswith("2027-01-08")
+
+    # 고유 주소가 생기며 피드 제목도 온전해짐 → 새 글도 제목 변경도 아님
+    session.pages[f"{GSAI}/feed/"] = pending.replace(
+        "<title>2027학년도 1학기 창업학점제 신청 안</title>",
+        "<title>2027학년도 1학기 창업학점제 신청 안내(~1/8까지 신청가능)</title>",
+    ).replace(f"{GSAI}/?p=18679", f"{GSAI}/18679/")
+    slack = FakeSlack()
+    gsai_bot(settings, session, now + timedelta(hours=10), slack).run()
+    assert slack.messages == []
+    entry = seen(settings, "gsai-18679")
+    assert entry["title"].endswith("신청가능)") and "full_title" not in entry
+
+
+def test_before_after_table_keeps_only_the_new_schedule():
+    """snuai-77: '최초 공고' 열의 옛 접수 마감(12.11)으로 리마인더가 나갔습니다."""
+    html = """<div><table>
+      <tr><td>구 분</td><td>최초 공고</td><td>변경 공고</td><td>비 고</td></tr>
+      <tr><td>1. 입학지원서 접수</td><td>2026. 12. 7.(월) 10:00<br>~ 12. 11.(금) 17:00</td>
+          <td>2026. 12. 11.(금) 10:00<br>~ 12. 15.(화) 17:00</td><td>인터넷 접수</td></tr>
+    </table></div>"""
+    text = html_to_text(make_soup(html))
+    assert "12. 7." not in text and "구 분" in text
+    found = extract_deadlines(text, date(2026, 12, 10), "모집안내 변경 공지")
+    assert [f"{d.at:%m-%d %H:%M}" for d in found] == ["12-15 17:00"]
+    # 전후 비교 표가 아니면 그대로
+    plain = (
+        "<table><tr><td>최초 공고</td><td>비고</td></tr><tr><td>12. 1.</td><td>x</td></tr></table>"
+    )
+    assert "12. 1." in html_to_text(make_soup(plain))

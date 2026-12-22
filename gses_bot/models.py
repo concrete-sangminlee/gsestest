@@ -45,7 +45,7 @@ class Post:
     attachments: list[Attachment] = field(default_factory=list)
     image_url: str | None = None
     body_text: str | None = None
-    detail_loaded: bool = False
+    detail_loaded: bool = False  # 상세를 읽음 → 마감·행사가 비어 있어도 '없음'으로 기록
     # 실행 중 계산되는 값
     highlight: str | None = None
     deadlines: list[Deadline] = field(default_factory=list)

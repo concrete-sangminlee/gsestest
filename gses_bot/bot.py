@@ -229,6 +229,7 @@ class Bot:
         baseline_posts: list[Post] = []
         new_posts: dict[str, Post] = {}
         changes: list[TitleChange] = []
+        unrecorded: list[Post] = []  # 목록에 본문이 있는데 state 에는 마감이 없는 글
         for key, posts in scanned.items():
             if force_init or not state.board_initialized(key):
                 report.baseline[key] = len(posts)
@@ -240,7 +241,13 @@ class Bot:
                     continue
                 old_title = state.stored_title(post.bbsidx)
                 if old_title and old_title != post.title:
-                    changes.append(TitleChange(post, old_title))
+                    if state.seen[post.bbsidx].get("full_title") == post.title:
+                        # 목록에 잘려 있던 제목이 온전해졌을 뿐, 바뀐 것이 아닙니다 (gsai 새 글).
+                        state.complete_title(post.bbsidx)
+                    else:
+                        changes.append(TitleChange(post, old_title))
+                elif post.body_text and state.needs_dates(post.bbsidx):
+                    unrecorded.append(post)
 
         self._enrich_baseline(baseline_posts, report, now)
         for post in baseline_posts:
@@ -286,6 +293,7 @@ class Bot:
             # 제목이 바뀐 글은 이미 상세를 다시 읽었으므로 같은 비교에 넣어
             # 바뀐 마감·행사도 알립니다.
             prepared = [c.post for c in changes if state.is_seen(c.post.bbsidx)]
+            prepared += self._find_unrecorded(unrecorded, now)
             self._recheck_deadlines(state, report, now, dry_run, prepared)
         if report.slack_error is None and not force_init:
             self._send_reminders(state, report, now, dry_run)
@@ -338,6 +346,23 @@ class Bot:
             report.scanned[key] = len(posts)
             log.info("📋 [%s] %d건 확인", BOARDS[key].name, len(posts))
         return scanned
+
+    def _find_unrecorded(self, posts: Iterable[Post], now: datetime) -> list[Post]:
+        """목록(피드)의 본문만으로 마감·행사를 찾아, 다가오는 것이 있는 글만 돌려줍니다.
+
+        추가 요청 없이 '나중에 마감이 추가된 글'과 v3.0.0 이 지운 기록을 되살립니다.
+        """
+        found = []
+        for post in posts:
+            self._extract_deadlines(post, now)
+            if any(d.at >= now for d in post.deadlines) or any(
+                e.finish >= now for e in post.events
+            ):
+                post.detail_loaded = True
+                found.append(post)
+        if found:
+            log.info("🩹 기록에 없던 마감·행사 보충 %d건", len(found))
+        return found
 
     def _enrich_baseline(self, posts: list[Post], report: RunReport, now: datetime) -> None:
         """기준점 글 중 최근·고정 글은 상세를 읽어 마감을 기록 → 재가동 직후에도 리마인더가 동작."""
