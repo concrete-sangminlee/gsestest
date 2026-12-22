@@ -6,13 +6,10 @@
 ## 실행 간격
 
 GitHub 예약 실행(cron)은 부하가 높으면 버려집니다. 이 저장소 실측: 하루 4~6회, 공백 최대 26시간 (2026-11~12).
+이 상태면 새 글 알림과 전날 아침 리마인더가 반나절씩 늦을 수 있습니다.
 다음 둘 중 하나로 약 30분 간격을 만들 수 있습니다. 예약 실행과 Watchdog 은 그대로 두어 보조로 동작합니다.
 
 ## 대기 타이머 릴레이 (권장, 1분 설정)
-
-GitHub 예약 실행은 부하가 높으면 버려집니다. 이 저장소 실측: **11/26~12/02 하루 5.8회, 최대 17.8시간 공백**
-(12/01 12:04 ~ 12/02 05:57 KST 동안 봇도 Watchdog 도 한 번도 실행되지 않음). 이 상태면 전날 아침 리마인더와
-새 글 알림이 반나절씩 늦습니다.
 
 릴레이는 실행이 끝날 때 `bot-chain` 환경의 **대기 타이머**만큼 기다렸다가 다음 실행을 요청합니다.
 기다리는 동안은 러너를 쓰지 않고 과금 시간에도 들어가지 않습니다 (GitHub 문서: *Wait time will not count towards your
@@ -32,11 +29,11 @@ billable time*). 외부 서비스·토큰이 필요 없고, 저장소 관리자�
 
 ## 외부 cron 으로 실행 (대안)
 
-GitHub 예약 실행은 부하가 높으면 버려집니다(이 저장소 실측 약 10%만 실행). 무료 외부 cron 서비스가 30분마다
+무료 외부 cron 서비스가 30분마다
 GitHub API 로 봇을 실행하게 하면 정시에 돕니다. 한 번만 설정하면 되고 5분 정도 걸립니다.
 GitHub 예약 실행과 Watchdog 은 그대로 두어 외부 cron 이 멈춰도 보조로 동작합니다 (봇 작업은 한 번에 하나만 돌고, 기다리던 실행은 더 새로운 실행이 오면 취소됩니다).
 
-#### 1) GitHub 토큰 만들기 (2분)
+### 1) GitHub 토큰 만들기 (2분)
 
 1. <https://github.com/settings/personal-access-tokens/new> (Fine-grained token)
 2. **Token name**: `gses-notice-bot-cron` · **Expiration**: 1년 (만료 전에 같은 방법으로 새로 만들어 교체)
@@ -53,7 +50,7 @@ GSES_DISPATCH_TOKEN=github_pat_여기에_붙여넣기 scripts/trigger_bot.sh
 
 `✅ … 실행을 요청했습니다 (HTTP 204)` 가 나오고 Actions 탭에 `workflow_dispatch` 실행이 생기면 성공입니다.
 
-#### 2) cron-job.org 에 등록 (3분)
+### 2) cron-job.org 에 등록 (3분)
 
 <https://console.cron-job.org/signup> 에서 무료 가입 → **CREATE CRONJOB**
 
@@ -76,13 +73,13 @@ GSES_DISPATCH_TOKEN=github_pat_여기에_붙여넣기 scripts/trigger_bot.sh
 
 저장 후 **TEST RUN** → 응답 코드 **204** 면 끝입니다. (401 = 토큰 오류·만료, 403 = Actions 권한 없음, 404 = 저장소 선택 누락)
 
-#### 3) 동작 확인
+### 3) 동작 확인
 
 - Actions 탭: 30분마다 `workflow_dispatch` 실행이 생깁니다 (실행자 = 토큰 주인).
 - `Bot Watchdog` 실행의 Summary: `최근 24시간 봇 실행: 대기 타이머 릴레이 50 · GitHub 스케줄 5 · Watchdog 1 …` 처럼 트리거별 횟수가 나옵니다.
 - 직접 운영하는 서버가 있다면 cron-job.org 대신 crontab 에 `*/30 * * * * GSES_DISPATCH_TOKEN=… /path/to/scripts/trigger_bot.sh` 도 됩니다.
 
-> 공개 저장소의 GitHub Actions 실행 시간은 무료입니다. 30분마다 1분 이내로 끝나며, 학교 사이트에는 실행당 4번만 요청합니다.
+> 공개 저장소의 GitHub Actions 실행 시간은 무료입니다. 30분마다 1분 이내로 끝나며, 학교 사이트에는 평소 실행당 7번만 목록을 요청합니다.
 
 ## 생존 신호 (dead man's switch)
 
@@ -106,7 +103,7 @@ v1 처럼 GitHub 스케줄이 조용히 멈추면 봇 스스로는 알릴 방법
       "board": "notice", "title": "…(목록 제목)", "full_title": "…", "category": "학사 논문",
       "posted": "2026-11-02", "first_seen": "…",
       "deadlines": [{ "at": "2026-11-27T17:00+09:00", "label": "논문 프로포절 신청서 제출", "has_time": true }],
-      "rules": 6, "checked_at": "…",
+      "rules": 8, "checked_at": "…",
       "reminded": ["2026-11-27T17:00+09:00|1"],
       "event_rules": 3
     },

@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gses-notice-bot"
-description = "서울대학교 환경대학원(gses.snu.ac.kr) 게시판 새 글 Slack 알림 봇"
+description = "서울대학교 대학원 게시판(gses·gsai·snuai) 새 글·마감·세미나 Slack 알림 봇"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "concrete-sangminlee" }]
-keywords = ["slack", "notification", "snu", "gses", "github-actions"]
+keywords = ["slack", "notification", "snu", "gses", "gsai", "snuai", "github-actions"]
 requires-python = ">=3.10"
 dynamic = ["version"]
 # requirements.txt 와 같게 유지합니다 (다음 메이저 버전의 깨지는 변경이 운영을 멈추지 않도록 상한).

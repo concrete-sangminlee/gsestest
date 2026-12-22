@@ -1,6 +1,6 @@
 """명령행 인터페이스.
 
-    python -m gses_bot [run|init|ping|test-post|preview|status] [옵션]
+    python -m gses_bot [run|init|ping|test-post|preview|digest|status] [옵션]
 
 v1 의 `fetch_announcements.py --init/--dry-run/--ping/--send-on-first-run`,
 `TEST_MODE=true` 도 그대로 동작합니다.

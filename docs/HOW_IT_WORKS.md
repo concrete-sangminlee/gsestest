@@ -4,21 +4,18 @@
 
 ## 동작 방식
 
+```mermaid
+flowchart LR
+    T["예약 실행 · 릴레이 · Watchdog"] --> R["state.json 복원<br/>(bot-state 브랜치)"]
+    R --> S["게시판 7개 목록 스캔<br/>gses · gsai · snuai"]
+    S --> N["새 글 · 제목 변경 판정"]
+    N --> D["상세 읽기<br/>마감 · 행사 추출"]
+    D --> F["필터 · 강조"]
+    F --> K["Slack 전송"]
+    K --> V["state.json 저장<br/>(바뀐 경우만 커밋)"]
 ```
- ┌──────────── GitHub Actions (예약·릴레이·Watchdog)     ─────────────┐
- │                                                                   │
- │  bot-state 브랜치 ──restore──▶ state.json                          │
- │                                   │                               │
- │  gses.snu.ac.kr ──목록 스캔──▶ 새 글 / 제목 변경 판정 ──▶ 필터·강조  │
- │        ▲                          │                    │          │
- │        └─── 상세 페이지 ◀──────────┘                    ▼          │
- │                                              Slack (게시판별 카드)  │
- │                                                        │          │
- │  bot-state 브랜치 ◀──save (변경 시에만 커밋)── state.json ◀┘          │
- │                                                                   │
- │  keepalive: PUT /actions/workflows/…/enable (60일 타이머 초기화)     │
- └───────────────────────────────────────────────────────────────────┘
-```
+
+매 실행마다 워크플로 활성화 API 를 호출해 60일 비활성 자동 중지도 막습니다.
 
 - **판정 기준**: 게시글 ID(`bbsidx`)는 게시판 전체에서 공유되는 전역 번호지만 **등록 순서와 일치하지 않습니다**
   (예: 6220 이 6263 보다 늦게 게시). 그래서 '가장 큰 ID 이후'가 아니라 '본 적 없는 ID' 로 판정합니다.
@@ -99,6 +96,7 @@
 - 봇의 추출 규칙이 개선돼 결과가 달라진 경우는 알림 없이 조용히 갱신합니다 (state 의 `rules` 버전).
 
 ## 여러 사이트에 올라온 같은 공지
+
 - 사이트가 다르고, 30일 안에 올라왔고, 정리한 제목(띄어쓰기·끝의 `(~12/28)`·'안내/공고' 제외)이 **완전히 같을 때만** 같은 공지로 봅니다.
 - 나중에 올라온 글의 카드에 `🔁 같은 제목의 공지: …` 링크와 그 글의 마감을 표시합니다. 학과별로 내용이 다를 수 있어 새 글 알림은 숨기지 않습니다.
 - 리마인더·주간 브리핑에서는 **마감 시각까지 같으면** 한 줄로 합치고 `＋ 다른 게시판` 링크를 붙입니다.
@@ -111,20 +109,8 @@
 
 ## 캘린더 구독 · RSS
 
-매 실행 후 `bot-state` 브랜치에 두 파일이 함께 커밋됩니다 (내용이 바뀔 때만).
-
-| 파일 | 구독 주소 |
-|---|---|
-| 마감 캘린더 | `https://raw.githubusercontent.com/concrete-sangminlee/gsestest/bot-state/deadlines.ics` |
-| 세미나·행사 캘린더 | `https://raw.githubusercontent.com/concrete-sangminlee/gsestest/bot-state/events.ics` |
-| 새 글 피드 (Atom) | `https://raw.githubusercontent.com/concrete-sangminlee/gsestest/bot-state/feed.xml` |
-
-- **Google Calendar**: 왼쪽 *다른 캘린더 +* → *URL로 추가* → 위 `.ics` 주소. 또는 주간 브리핑의 **📅 마감 캘린더 구독** 버튼.
-- **Apple 캘린더**: *파일 → 새로운 캘린더 구독* → 같은 주소. 마감 하루 전 알림(VALARM)이 들어 있습니다.
-- 시각이 있는 마감은 30분 일정(마감 30분 전~마감), 날짜만 있는 마감은 종일 일정으로 들어갑니다.
-- 키워드 필터(`GSES_INCLUDE/EXCLUDE_KEYWORDS`)는 캘린더·피드에도 똑같이 적용됩니다.
-- 카드·리마인더의 `📅 캘린더` 링크는 그 마감 하나만 Google Calendar 에 바로 추가합니다.
-- 지난 마감·행사도 **30일 동안** 캘린더에 남습니다 (바로 사라지지 않음). 주간 브리핑과 `ping` 에 행사 캘린더 구독 버튼도 있습니다.
+구독 주소와 사용법은 [README](../README.md#캘린더-구독--rss) 에 있습니다. 파일은 `exports.py` 가 만들고,
+내용이 바뀐 실행에서만 `state.json` 과 함께 `bot-state` 브랜치에 커밋됩니다.
 
 ## AI 요약 (선택)
 
