@@ -51,6 +51,7 @@ class Post:
     deadlines: list[Deadline] = field(default_factory=list)
     events: list[Event] = field(default_factory=list)
     ai: AISummary | None = None
+    twins: list[Twin] = field(default_factory=list)  # 다른 사이트에 올라온 같은 제목의 공지
 
     @property
     def display_title(self) -> str:
@@ -81,3 +82,11 @@ class NoticeRef:
     category: str | None = None
     posted: date | None = None
     highlight: str | None = None
+    # 같은 공지라서 이 항목에 합친 다른 사이트의 글
+    also: list[NoticeRef] = field(default_factory=list)
+
+
+@dataclass
+class Twin:
+    ref: NoticeRef
+    deadline: Deadline | None = None  # 그 글에서 가장 가까운 남은 마감

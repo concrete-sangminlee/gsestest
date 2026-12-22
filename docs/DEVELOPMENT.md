@@ -68,6 +68,7 @@ CI 는 Python 3.10–3.13 에서 테스트, Ruff, ShellCheck, actionlint, 패키
 │   ├── bot.py          # 오케스트레이션: 스캔 → 판정 → 필터 → 전송 → 리마인더 → 저장 → 장애 감시
 │   ├── scraper.py      # 목록/상세 파서 (gses HTML · gsai WordPress RSS · snuai KBoard), 페이지 스캔
 │   ├── deadlines.py    # 본문 마감 추출 (한/영 날짜, 기간, 요일 검증, 표 형식)
+│   ├── duplicates.py   # 여러 사이트에 올라온 같은 공지 찾기 (제목이 완전히 같을 때만)
 │   ├── events.py       # 세미나·행사 일시·장소 추출 (회차, 취소, Zoom, 마감과 상호 배제)
 │   ├── ai.py           # Claude API 요약 (선택)
 │   ├── exports.py      # 마감 캘린더(.ics) · 새 글 피드(Atom)
