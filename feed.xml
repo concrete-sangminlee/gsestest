@@ -5,8 +5,17 @@
   <link rel="alternate" href="https://gses.snu.ac.kr/news/notice/notice"/>
   <link rel="self" href="https://raw.githubusercontent.com/concrete-sangminlee/gsestest/bot-state/feed.xml"/>
   <id>tag:gses-notice-bot,2026:feed</id>
-  <updated>2026-12-19T00:00:00+09:00</updated>
+  <updated>2026-12-22T00:00:00+09:00</updated>
   <author><name>GSES Notice Bot</name></author>
+  <entry>
+    <title>[공지사항] 2026학년도 동계 계절학기 및 방학 셔틀버스 운행 안내</title>
+    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6357"/>
+    <id>tag:gses-notice-bot,2026:post-6357</id>
+    <updated>2026-12-22T00:00:00+09:00</updated>
+    <published>2026-12-22T00:00:00+09:00</published>
+    <category term="대학원 알림"/>
+    <summary>공지사항 · 대학원 알림</summary>
+  </entry>
   <entry>
     <title>[AI협동과정 공지] 2027-1 삼성꿈 장학재단 글로벌 장학생 선발 안내(~12/22)</title>
     <link href="https://gsai.snu.ac.kr/18674/"/>
@@ -445,14 +454,5 @@
     <published>2026-11-21T00:00:00+09:00</published>
     <category term="장학/국제"/>
     <summary>AI협동과정 공지 · 장학/국제</summary>
-  </entry>
-  <entry>
-    <title>[AI협동과정 공지] 2026-2학기 수료예정자 명단 및 서류 제출 안내(2027년 2월 수료예정자)</title>
-    <link href="https://gsai.snu.ac.kr/18611/"/>
-    <id>tag:gses-notice-bot,2026:post-gsai-18611</id>
-    <updated>2026-11-20T00:00:00+09:00</updated>
-    <published>2026-11-20T00:00:00+09:00</published>
-    <category term="입학/졸업"/>
-    <summary>AI협동과정 공지 · 입학/졸업</summary>
   </entry>
 </feed>
