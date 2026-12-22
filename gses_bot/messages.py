@@ -25,7 +25,6 @@ from gses_bot.utils import KST, fmt_date, fmt_datetime, fmt_duration, slack_esca
 Block = dict[str, Any]
 Message = dict[str, Any]
 
-BRAND = "서울대학교 환경대학원"  # 기본 사이트 이름 (사이트별 이름은 boards.brand)
 BOT_NAME = "GSES Notice Bot"
 # 주간 브리핑의 게시판 바로가기 버튼 수 (Slack actions 블록은 최대 25개)
 MAX_DIGEST_BOARD_BUTTONS = 10
