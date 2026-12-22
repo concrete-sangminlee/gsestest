@@ -15,6 +15,7 @@ from gses_bot.utils import KST
 FIXTURES = Path(__file__).parent / "fixtures"
 BASE = "https://gses.snu.ac.kr"
 GSAI = "https://gsai.snu.ac.kr"
+GSAI_VIEW = "/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid="
 SNUAI = "https://snuai.snu.ac.kr"
 SNUAI_NOTICE = "/%ea%b3%b5%ec%a7%80%ec%82%ac%ed%95%ad/"
 SNUAI_CONTRACT = (
@@ -75,7 +76,8 @@ def site_pages() -> dict[str, str]:
         f"{BASE}/news/notice/seminars?md=v&bbsidx=6290": fixture("detail_seminar.html"),
         # 협동과정 인공지능전공 (WordPress 피드)
         f"{GSAI}/feed/": fixture("gsai_feed.xml"),
-        f"{GSAI}/18635/feed/?withoutcomments=1": fixture("gsai_single.xml"),
+        f"{GSAI}{GSAI_VIEW}18679": fixture("gsai_view.html"),
+        f"{GSAI}{GSAI_VIEW}18674": fixture("gsai_view_pdf.html"),
         # AI대학원 (KBoard)
         f"{SNUAI}{SNUAI_NOTICE}": fixture("snuai_list.html"),
         f"{SNUAI}{SNUAI_NOTICE}?pageid=2": fixture("snuai_list_p2.html"),  # 상단 고정글만

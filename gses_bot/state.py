@@ -358,6 +358,15 @@ class State:
         entry = self.seen.get(bbsidx)
         return entry.get("title") if entry else None
 
+    def needs_dates(self, bbsidx: str) -> bool:
+        entry = self.seen.get(bbsidx) or {}
+        return not entry.get("deadlines") and not entry.get("events")
+
+    def complete_title(self, bbsidx: str) -> None:
+        """잘린 목록 제목을 이미 알고 있던 전체 제목으로 바꿉니다."""
+        entry = self.seen[bbsidx]
+        entry["title"] = entry.pop("full_title")
+
     def update_title(self, bbsidx: str, title: str) -> None:
         if bbsidx in self.seen:
             self.seen[bbsidx]["title"] = title

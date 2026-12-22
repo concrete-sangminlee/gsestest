@@ -71,6 +71,9 @@ _TIME = re.compile(
 )
 _UNTIL = re.compile(r"^[\s,)\]]{0,3}(?:\([^)]{0,12}\))?\s{0,2}(까지|마감|until)", re.I)
 _RANGE_SEP = re.compile(r"^\s*[~～〜–-]\s*$")
+# 줄이 나뉜 기간: 날짜(와 시각)로 끝나는 줄 다음에 '~ 날짜' 로 시작하는 줄
+_DATE_TAIL = re.compile(r"\d{1,2}\s*[./일]\s*(?:\([^)]{1,4}\))?\s*(?:\d{1,2}:\d{2}|\d{1,2}시)?\s*$")
+_RANGE_REST = re.compile(r"^\s*[~～〜∼]\s*['’‘]?\d")
 # '12. 14.(월)부터 확인' — 시작일이지 마감이 아닙니다 (AI대학원 snuai-76).
 _FROM = re.compile(r"^[\s,)\]]{0,3}(?:\([^)]{0,12}\))?\s{0,2}(?:부터|이후|from\b)", re.I)
 # '기존에 안내된 … 일정(12.7 ~ 12.11 17:00)을 부득이하게 연기합니다' — 더는 유효하지 않은 일정
@@ -322,6 +325,26 @@ def _label(line: str, first: _Hit, last: _Hit, context: str) -> str:
     return (label or context)[:40]
 
 
+def _join_ranges(lines: list[str], skip_lines: set[str] | frozenset[str]) -> list[str]:
+    """표 칸 안에서 '12. 11.(금) 10:00' / '~ 12. 15.(화) 17:00' 로 줄이 나뉜 기간을 잇습니다.
+
+    따로 읽으면 시작일이 마감으로 잡힙니다 (snuai-77). 행사 일시로 쓴 줄은 그대로 둡니다.
+    """
+    joined: list[str] = []
+    for line in lines:
+        previous = joined[-1] if joined else ""
+        if (
+            _RANGE_REST.match(line)
+            and _DATE_TAIL.search(previous)
+            and normalize_ws(previous) not in skip_lines
+            and normalize_ws(line) not in skip_lines
+        ):
+            joined[-1] = f"{previous.rstrip()} {line.strip()}"
+        else:
+            joined.append(line)
+    return joined
+
+
 def extract_deadlines(
     text: str, reference: date, title: str = "", skip_lines: set[str] | frozenset[str] = frozenset()
 ) -> list[Deadline]:
@@ -333,7 +356,7 @@ def extract_deadlines(
     # 제목은 본문 다음에 봅니다: 같은 날짜가 본문에도 있으면
     # 본문 줄('나. 신청기간: …')이 라벨이 됩니다
     # (#5401·#5047 처럼 제목 전체가 라벨이 되던 문제).
-    lines = [*text.splitlines(), title] if title else text.splitlines()
+    lines = [*_join_ranges(text.splitlines(), skip_lines), title]
     restricted = bool(_NON_DEADLINE_TITLE.search(title))
     event_post = bool(_EVENT_TITLE.search(title))
     heading = ""  # 가장 가까운 소제목 ('가. 수강료 및 납부기간')
@@ -482,7 +505,7 @@ def fmt_dday(days: int) -> str:
 
 
 # 추출 규칙이 바뀌면 올립니다. 규칙 변경으로 달라진 마감은 '마감 변경' 알림 없이 조용히 갱신됩니다.
-RULES_VERSION = 7
+RULES_VERSION = 8
 # 캘린더 링크의 제목 길이: 한글은 URL 인코딩으로 약 9배 길어지므로 짧게
 # (Slack section 3000자 안에 링크가 온전히 들어가게)
 GCAL_TEXT_MAX = 80

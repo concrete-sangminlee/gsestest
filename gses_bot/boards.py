@@ -5,8 +5,8 @@
 * ``gses``  — 서울대학교 환경대학원 (gses.snu.ac.kr). 자체 CMS, '뉴스 > 공지' 하위 게시판들이
   같은 템플릿을 쓰며 게시글 ID(bbsidx)는 게시판 전체에서 공유되는 전역 번호입니다.
 * ``gsai``  — 협동과정 인공지능 전공 (gsai.snu.ac.kr). WordPress. 목록은 전체 RSS 피드
-  (``/feed/``, 본문 포함)로 받고, 상세는 글 1건짜리 피드(``/<id>/feed/?withoutcomments=1``)로
-  다시 읽습니다 (글 HTML 페이지에는 본문이 없습니다).
+  (``/feed/``, 본문 포함)로 받고, 상세는 게시판 보기 화면(``?board_mode=VIEW&bid=<id>``)에서
+  읽습니다. 고유 주소(``/<id>/``)는 본문이 비어 있고, 등록 후 하루쯤 404 이기도 해서 쓰지 않습니다.
 * ``snuai`` — AI대학원 (snuai.snu.ac.kr). WordPress + KBoard. 게시판 목록 HTML 을 읽습니다.
   KBoard 의 uid 는 사이트 안의 모든 게시판이 공유하는 전역 번호입니다.
 
@@ -88,16 +88,10 @@ class Board:
         raw = self.raw_id(key)
         root = self.root(base_url)
         if self.kind == "wp_feed":
-            return f"{root}/{raw}/"
+            return f"{root}{self.page or self.path}?board_mode=VIEW&bid={raw}"
         if self.kind == "kboard":
             return f"{root}{self.path}?mod=document&uid={raw}"
         return f"{root}{self.path}?md=v&bbsidx={raw}"
-
-    def detail_url(self, base_url: str, key: str) -> str:
-        """상세 정보를 읽을 URL. gsai 는 글 HTML 에 본문이 없어 글 1건짜리 피드를 씁니다."""
-        if self.kind == "wp_feed":
-            return f"{self.root(base_url)}/{self.raw_id(key)}/feed/?withoutcomments=1"
-        return self.view_url(base_url, key)
 
 
 BOARDS: dict[str, Board] = {
@@ -115,7 +109,8 @@ BOARDS: dict[str, Board] = {
             "#2563eb",
             site="gsai",
             kind="wp_feed",
-            page="/",
+            # 보기 화면은 어느 게시판 주소로 열어도 같은 글이 나옵니다 (여기서는 '전공소식').
+            page="/category/board-89-GN-XLpzHDEo-20220216190236/",
         ),
         Board(
             "snuai",
