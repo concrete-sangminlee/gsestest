@@ -180,4 +180,19 @@ CATEGORIES:AI협동과정 공지
 STATUS:CONFIRMED
 TRANSP:TRANSPARENT
 END:VEVENT
+BEGIN:VEVENT
+UID:gses-ev-6359-20270108T0030@gses-notice-bot
+DTSTAMP:20261223T103012Z
+DTSTART:20270108T003000Z
+DTEND:20270108T072000Z
+SUMMARY:2027년 중앙도서관 「연구데이터 워크숍」 개최 안
+ 내
+DESCRIPTION:공지사항 · 2027년 중앙도서관 「연구데이터 워
+ 크숍」 개최 안내\n01.08 (금) 09:30~16:20\nhttps://gses.snu.ac.kr/n
+ ews/notice/notice?md=v&bbsidx=6359
+URL:https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6359
+CATEGORIES:공지사항
+STATUS:CONFIRMED
+TRANSP:TRANSPARENT
+END:VEVENT
 END:VCALENDAR
