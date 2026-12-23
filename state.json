@@ -88,9 +88,9 @@
           "has_time": false
         }
       ],
-      "rules": 7,
+      "rules": 8,
       "event_rules": 3,
-      "checked_at": "2026-12-22T08:47:20+09:00",
+      "checked_at": "2026-12-23T09:41:57+09:00",
       "reminded": [
         "2026-12-23T23:59+09:00|1"
       ]
@@ -178,9 +178,9 @@
           "has_time": false
         }
       ],
-      "rules": 7,
+      "rules": 8,
       "event_rules": 3,
-      "checked_at": "2026-12-22T08:47:20+09:00"
+      "checked_at": "2026-12-23T09:41:57+09:00"
     },
     "6354": {
       "board": "notice",
@@ -310,9 +310,9 @@
           "has_time": false
         }
       ],
-      "rules": 7,
+      "rules": 8,
       "event_rules": 3,
-      "checked_at": "2026-12-22T08:47:20+09:00"
+      "checked_at": "2026-12-23T09:41:57+09:00"
     },
     "6346": {
       "board": "notice",
@@ -327,9 +327,9 @@
           "has_time": false
         }
       ],
-      "rules": 7,
+      "rules": 8,
       "event_rules": 3,
-      "checked_at": "2026-12-22T08:47:20+09:00"
+      "checked_at": "2026-12-23T09:41:57+09:00"
     },
     "6345": {
       "board": "seminars",
@@ -582,8 +582,8 @@
           "has_time": false
         }
       ],
-      "rules": 7,
-      "checked_at": "2026-12-22T08:47:20+09:00",
+      "rules": 8,
+      "checked_at": "2026-12-23T09:41:57+09:00",
       "event_rules": 3
     },
     "6322": {
@@ -2307,5 +2307,5 @@
     "last_sent_at": "2026-12-21T09:40:12+09:00"
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-23T05:30:53+09:00"
+  "updated_at": "2026-12-23T09:41:57+09:00"
 }
