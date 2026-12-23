@@ -144,4 +144,40 @@ CATEGORIES:세미나 및 강연
 STATUS:CONFIRMED
 TRANSP:TRANSPARENT
 END:VEVENT
+BEGIN:VEVENT
+UID:gses-ev-gsai-18669-20261229T0100@gses-notice-bot
+DTSTAMP:20261217T061841Z
+DTSTART:20261229T010000Z
+DTEND:20261229T015000Z
+SUMMARY:[IPAI Seminar] EPTQ: Fast and Accurate 2-bit Post-Training Quantiza
+ tion via Factored E8 Lattice
+DESCRIPTION:AI협동과정 공지 · [IPAI Seminar] EPTQ: Fast and Accurate
+  2-bit Post-Training Quantization via Factored E8 Lattice\n12.29 (화) 10:
+ 00~10:50\nhttps://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190
+ 236/?board_mode=VIEW&bid=18669
+LOCATION:303동 661-6호
+URL:https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?bo
+ ard_mode=VIEW&bid=18669
+CATEGORIES:AI협동과정 공지
+STATUS:CONFIRMED
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:gses-ev-gsai-18664-20261229T0200@gses-notice-bot
+DTSTAMP:20261217T061841Z
+DTSTART:20261229T020000Z
+DTEND:20261229T025000Z
+SUMMARY:[IPAI Seminar] Compact Collaborative Memory for Accurate Federated 
+ Recommendation
+DESCRIPTION:AI협동과정 공지 · [IPAI Seminar] Compact Collaborative M
+ emory for Accurate Federated Recommendation\n12.29 (화) 11:00~11:50\nhttp
+ s://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mod
+ e=VIEW&bid=18664
+LOCATION:303동 661-6호
+URL:https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?bo
+ ard_mode=VIEW&bid=18664
+CATEGORIES:AI협동과정 공지
+STATUS:CONFIRMED
+TRANSP:TRANSPARENT
+END:VEVENT
 END:VCALENDAR
