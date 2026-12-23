@@ -76,6 +76,7 @@ def site_pages() -> dict[str, str]:
         f"{BASE}/news/notice/seminars?md=v&bbsidx=6290": fixture("detail_seminar.html"),
         # 협동과정 인공지능전공 (WordPress 피드)
         f"{GSAI}/feed/": fixture("gsai_feed.xml"),
+        f"{GSAI}/category/board-3-SM-C3hoa745-20210308115330/": fixture("gsai_seminars.html"),
         f"{GSAI}{GSAI_VIEW}18679": fixture("gsai_view.html"),
         f"{GSAI}{GSAI_VIEW}18674": fixture("gsai_view_pdf.html"),
         # AI대학원 (KBoard)

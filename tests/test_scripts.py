@@ -425,3 +425,11 @@ def test_run_name_contract():
         ("GSES 봇 · status · x · run · y", False),
     ]:
         assert bool(re.fullmatch(pattern, title)) is relays, title
+
+
+def test_manual_test_post_offers_every_board():
+    from gses_bot.boards import BOARDS
+
+    workflow = (ROOT / ".github/workflows/check_announcements.yml").read_text(encoding="utf-8")
+    block = workflow.split("      board:\n", 1)[1].split("options: [", 1)[1].split("]", 1)[0]
+    assert block.split(", ") == list(BOARDS)

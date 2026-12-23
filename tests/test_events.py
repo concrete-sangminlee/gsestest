@@ -243,3 +243,44 @@ def test_thesis_presentation_heading_then_date():
         "notice",
     )
     assert [fmt_event_time(e) for e in events] == ["12.16 (수)"]
+
+
+@pytest.mark.parametrize(
+    ("line", "title", "expected"),
+    [
+        ("다. 개최일시: 2026. 12. 21.(월) 15:00 ~ 17:00", "심포지엄", ["12.21 (월) 15:00~17:00"]),
+        (
+            "- 모집 설명회: (일시)2026. 11. 17.(화) 오후 4시 / (장소)301동 101호",
+            "산학장학생 모집 및 설명회 안내",
+            ["11.17 (화) 16:00"],
+        ),
+        (
+            "일시: 2026. 10. 30.(금) 10:00 - 11:30 / 14:00 - 15:30",
+            "모집 설명회",
+            ["10.30 (금) 10:00~11:30", "10.30 (금) 14:00~15:30"],
+        ),
+        ("일시: 2026. 10. 30.(금) 10:00 - 11:30 / 152동 1층", "설명회", ["10.30 (금) 10:00~11:30"]),
+        ("통제 일시: 2026. 10. 30.(금) 10:00 - 11:30", "설명회", []),
+    ],
+)
+def test_labelled_event_times(line, title, expected):
+    events, _ = extract_events(line, date(2026, 10, 27), title, "gsai")
+    assert [fmt_event_time(event) for event in events] == expected
+
+
+def test_noise_cancellation_is_not_a_cancelled_event():
+    line = "일시: 2026. 12. 8.(화) 10:00 ~ 11:00"
+    for title, cancelled in (
+        ("Deep Learning for Active Noise Cancellation Seminar", False),
+        ("[CANCELED] Robotics Seminar", True),
+        ("[취소] 로봇 세미나", True),
+    ):
+        assert first(line, date(2026, 12, 1), title).cancelled is cancelled
+
+
+def test_retried_change_survives_the_old_time():
+    old = Event(kst(2026, 12, 3, 14), kst(2026, 12, 3, 15), False)
+    new = Event(kst(2026, 12, 10, 14), kst(2026, 12, 10, 15), False)
+    now = kst(2026, 12, 3, 16)
+    assert diff_events([old], [new], now) == []
+    assert diff_events([old], [new], now, retry=True) == [(old, new)]

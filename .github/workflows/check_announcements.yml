@@ -39,7 +39,7 @@ on:
         description: 'test-post 대상 게시판'
         type: choice
         default: notice
-        options: [notice, seminars, admissions, news]
+        options: [notice, seminars, admissions, news, gsai, snuai, snuai_contract]
       bbsidx:
         description: 'test-post 대상 글 번호 (비우면 최신 글)'
         type: string

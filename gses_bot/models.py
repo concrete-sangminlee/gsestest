@@ -50,6 +50,7 @@ class Post:
     highlight: str | None = None
     deadlines: list[Deadline] = field(default_factory=list)
     events: list[Event] = field(default_factory=list)
+    events_unknown: bool = False  # 세미나 목록에 없거나 못 읽음 → 기록된 행사를 지우지 않음
     ai: AISummary | None = None
     twins: list[Twin] = field(default_factory=list)  # 다른 사이트에 올라온 같은 제목의 공지
 

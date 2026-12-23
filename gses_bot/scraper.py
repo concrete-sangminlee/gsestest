@@ -31,7 +31,7 @@ import re
 import time
 import xml.etree.ElementTree as ET
 from collections.abc import Callable
-from datetime import date
+from datetime import date, datetime
 from email.utils import parsedate_to_datetime
 from urllib.parse import parse_qs, unquote, urljoin, urlparse
 
@@ -41,9 +41,10 @@ from bs4.element import Comment
 
 from gses_bot.boards import BOARDS, Board
 from gses_bot.config import Settings
+from gses_bot.events import Event, clean_place, parse_time_span
 from gses_bot.http import build_session
 from gses_bot.models import Attachment, Post
-from gses_bot.utils import normalize_ws, truncate
+from gses_bot.utils import KST, normalize_ws, truncate
 
 log = logging.getLogger(__name__)
 
@@ -452,6 +453,37 @@ def _parse_wp_detail(html: str, post: Post, board: Board, base_url: str) -> Post
     return post
 
 
+def parse_seminar_list(html: str, board: Board) -> dict[str, Event]:
+    """세미나 게시판 목록 → {글 키: 행사}. 일시·장소가 본문·피드에는 없고 이 목록에만 있습니다."""
+    body = make_soup(html).select_one("div.type_seminar ul.body")
+    if body is None:
+        raise ParseError(f"[{board.key}] 세미나 목록(div.type_seminar)을 찾을 수 없습니다")
+    events: dict[str, Event] = {}
+    for row in body.find_all("li", recursive=False):
+        link = row.select_one("a.subject")
+        number = (
+            re.search(r"go_board_view\('(\d+)'", str(link.get("onclick") or "")) if link else None
+        )
+        month_el, day_el = row.select_one(".thumb_date em"), row.select_one(".thumb_date strong")
+        if number is None or month_el is None or day_el is None:
+            continue
+        day = parse_date(f"{normalize_ws(month_el.get_text())}.{normalize_ws(day_el.get_text())}")
+        if day is None:
+            continue
+        time_el, spot_el = row.select_one(".seminar_time"), row.select_one(".seminar_spot")
+        start, end, _ = parse_time_span(normalize_ws(time_el.get_text()) if time_el else "")
+        if start is not None and end is not None and end <= start:
+            end = None
+        midnight = datetime(day.year, day.month, day.day, tzinfo=KST)
+        events[board.post_key(number.group(1))] = Event(
+            start=midnight.replace(hour=start.hour, minute=start.minute) if start else midnight,
+            end=midnight.replace(hour=end.hour, minute=end.minute) if start and end else None,
+            all_day=start is None,
+            place=clean_place(spot_el.get_text()) if spot_el else "",
+        )
+    return events
+
+
 # ---------------------------------------------------------------------- snuai (KBoard)
 def parse_kboard_list(html: str, board: Board, base_url: str) -> list[Post]:
     soup = make_soup(html)
@@ -551,6 +583,7 @@ class Scraper:
         self.session = session or build_session(settings.user_agent)
         self._sleep = sleep
         self.request_count = 0
+        self._seminars: dict[str, dict[str, Event]] = {}
 
     def _get(self, url: str, referer: str | None = None) -> str:
         if self.request_count and self.settings.request_delay:
@@ -603,6 +636,20 @@ class Scraper:
             if all(is_known(post.bbsidx) for post in regular):
                 break
         return list(collected.values())
+
+    def seminar_event(self, post: Post) -> Event | None:
+        """세미나 목록에서 이 글의 일시·장소를 찾습니다. 목록은 실행당 한 번만 읽습니다."""
+        board = BOARDS[post.board]
+        if board.seminar_list is None:
+            return None
+        if board.key not in self._seminars:
+            self._seminars[board.key] = {}  # 실패해도 이번 실행에서는 다시 요청하지 않음
+            try:
+                html = self._get(f"{board.root(self.settings.base_url)}{board.seminar_list}")
+                self._seminars[board.key] = parse_seminar_list(html, board)
+            except ScrapeError as exc:
+                log.warning("세미나 일정 목록을 읽지 못했습니다: %s", exc)
+        return self._seminars[board.key].get(post.bbsidx)
 
     def enrich(self, post: Post) -> Post:
         """상세 페이지 정보 추가. 실패해도 목록 정보만으로 알림이 가도록 예외를 삼킵니다."""

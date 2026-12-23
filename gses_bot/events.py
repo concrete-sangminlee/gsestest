@@ -34,7 +34,7 @@ from gses_bot.utils import KST, normalize_ws
 
 MAX_EVENTS = 8
 # 추출 규칙이 바뀌면 올립니다. 규칙 변경으로 달라진 행사는 '일정 변경' 알림 없이 조용히 갱신됩니다.
-EVENT_RULES_VERSION = 3
+EVENT_RULES_VERSION = 4
 _KO_WEEKDAYS = "월화수목금토일"
 
 
@@ -119,7 +119,7 @@ _PLACE = re.compile(r"^(?P<k>장\s*소|venue|location|place)$", re.I)
 _TABLE_ROW = re.compile(_BULLET + r"(?P<label>일\s*시)\s+(?P<value>(?:20)?\d{1,4}\s*[.년월/].*)$")
 _WHEN_HEADING = re.compile(_BULLET + r"(?:일\s*시|일\s*정|일시\s*(?:및|·|ㆍ|/)\s*장소)\s*$")
 _QUAL_EVENT = re.compile(
-    r"설명회|특강|세미나|강연|워크숍|포럼|콜로키|심포지|개관식|행사|공연|교육|발표|심사"
+    r"설명회|특강|세미나|강연|워크숍|포럼|콜로키|심포지|개관식|행사|공연|교육|발표|심사|개최"
 )
 _INLINE_NOUN = re.compile(
     r"설명회|특강|세미나|강연회?|워크숍|워크샵|포럼|콜로키움|심포지엄|개관식|개막식|시상식|"
@@ -284,6 +284,23 @@ def parse_when(value: str, reference: date) -> _When | None:
     return _When(start_date, start_time, end_date, end_time, value[position:])
 
 
+_NEXT_SESSION = re.compile(r"^\s*[/,]\s*(?=(?:오전|오후)?\s*\d{1,2}\s*(?::|시))")
+
+
+def _second_session(when: _When) -> _When | None:
+    """'10:00 - 11:30 / 14:00 - 15:30' 의 두 번째 시간 (gsai-18563).
+
+    시작과 끝이 모두 있어야 합니다 ('/ 14시 등록', '/ 152동' 은 회차가 아님).
+    """
+    match = _NEXT_SESSION.match(when.rest)
+    if match is None or when.start_time is None or when.end_date is not None:
+        return None
+    start, end, _ = parse_time_span(when.rest[match.end() :])
+    if start is None or end is None or start <= when.start_time:
+        return None
+    return _When(when.start_date, start, None, end, "")
+
+
 # ---------------------------------------------------------------------- 장소·링크
 _URL = re.compile(r"https?://[^\s)\]>]+")
 _ONLINE = re.compile(
@@ -339,6 +356,10 @@ def is_seminar_board(board: str | None) -> bool:
     """글 전체가 세미나·행사 글인 게시판 (환경대학원 '세미나 및 강연')."""
     info = BOARDS.get(board or "")
     return bool(info and info.seminar)
+
+
+# '[취소]', 'Cancelled:' — 'Noise Cancellation' 같은 발표 주제는 취소가 아님
+CANCELLED_TITLE = re.compile(r"취\s*소|\bcancell?ed\b", re.I)
 
 
 def is_event_post(title: str, board: str) -> bool:
@@ -417,7 +438,10 @@ def extract_events(
             place = ""
             if "장" in when_label.group("k") and when.rest.strip(" ,/"):
                 place = clean_place(re.sub(r"^[\s,/~\-]*(?:오전|오후)?[\s,/~\-]*", "", when.rest))
-            found.append(_event(when, place=place, label=qualifier[:30]))
+            label = "" if qualifier == "개최" else qualifier[:30]
+            found.append(_event(when, place=place, label=label))
+            if second := _second_session(when):
+                found.append(_event(second, label=label))
             consumed.add(line)
             continue
         if gated and _PERIOD.match(label):
@@ -439,6 +463,7 @@ def extract_events(
                 consumed.add(line)
             continue
         if not control and _INLINE_NOUN.search(label):
+            value = re.sub(r"^\(\s*일\s*시\s*\)\s*", "", value)  # '설명회: (일시)2026. 11. 17.…'
             hits = find_dates(value)
             if hits and hits[0].start <= 2:
                 when = parse_when(value, reference)
@@ -465,7 +490,7 @@ def extract_events(
     )[:MAX_EVENTS]
     link = find_link(lines)
     place = next((p for p in places if p), "")
-    cancelled = bool(re.search(r"취\s*소|cancel", title, re.I)) or any(
+    cancelled = bool(CANCELLED_TITLE.search(title)) or any(
         re.fullmatch(r"[\W_]*취\s*소[\W_]*", line) for line in lines[:3]
     )
     result = [
@@ -500,12 +525,15 @@ def days_until(event: Event, now: datetime) -> int:
     return (event.start.astimezone(KST).date() - now.astimezone(KST).date()).days
 
 
-def diff_events(old: list[Event], new: list[Event], now: datetime) -> list[tuple[Event, Event]]:
+def diff_events(
+    old: list[Event], new: list[Event], now: datetime, *, retry: bool = False
+) -> list[tuple[Event, Event]]:
     """본문 수정으로 바뀐 '다가오는' 행사: (이전, 새). 취소와 시각·장소 변경만 알립니다.
 
     회차가 여러 개인 글은 짝을 확신할 수 없으므로 행사가 하나씩인 경우만 비교합니다.
+    retry: 전송에 실패한 변경을 다시 알리는 중이면 그 사이 옛 시각이 지났어도 비교합니다.
     """
-    old_up = [event for event in old if event.finish >= now]
+    old_up = [event for event in old if event.finish >= now] or (old if retry else [])
     new_up = [event for event in new if event.finish >= now]
     if len(old_up) != 1 or len(new_up) != 1:
         return []

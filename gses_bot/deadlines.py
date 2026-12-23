@@ -45,6 +45,13 @@ _PATTERNS = [
         r"(?<!\d)['’‘](?P<y>\d{2})\s*\.\s*(?P<m>\d{1,2})\s*\.\s*(?P<d>\d{1,2})(?!\d)\.?" + _WD,
         re.I,
     ),
+    # 26.12.19(토) / 27.1.4까지 — 작은따옴표 없는 두 자리 연도는 요일이나 '까지' 가 붙은 경우만.
+    # '21. 12. 28.(월)' 처럼 목록 번호가 앞에 온 날짜와 섞이지 않게 25~35 만 연도로 봅니다.
+    re.compile(
+        r"(?<![\w.'’‘])(?P<y>2[5-9]|3[0-5])\.\s?(?P<m>\d{1,2})\.\s?(?P<d>\d{1,2})(?!\d)\.?"
+        r"(?:" + _WD_REQ + r"|(?=\s*까지))",
+        re.I,
+    ),
     # 2026년 12월 3일(목) / 9월 28일(월)
     re.compile(
         r"(?:(?P<y>20\d{2})\s*년\s*)?(?<!\d)(?P<m>\d{1,2})\s*월\s*(?P<d>\d{1,2})\s*일" + _WD, re.I
@@ -75,7 +82,14 @@ _RANGE_SEP = re.compile(r"^\s*[~～〜–-]\s*$")
 _DATE_TAIL = re.compile(r"\d{1,2}\s*[./일]\s*(?:\([^)]{1,4}\))?\s*(?:\d{1,2}:\d{2}|\d{1,2}시)?\s*$")
 _RANGE_REST = re.compile(r"^\s*[~～〜∼]\s*['’‘]?\d")
 # '12. 14.(월)부터 확인' — 시작일이지 마감이 아닙니다 (AI대학원 snuai-76).
-_FROM = re.compile(r"^[\s,)\]]{0,3}(?:\([^)]{0,12}\))?\s{0,2}(?:부터|이후|from\b)", re.I)
+# '1. 26.(화) 9시~', '12. 28.(월) ~ 채용 시까지' 처럼 끝 날짜가 없거나 읽을 수 없는 기간도 같습니다.
+# 물결 뒤가 시각이면('12. 28.(월) ~17:00까지') 그날이 마감입니다.
+_FROM = re.compile(
+    r"^[\s,)\]]{0,3}(?:\([^)]{0,12}\))?\s{0,2}"
+    r"(?:부터|이후|from\b|~(?!\s*(?:(?:오전|오후|낮|밤|저녁|새벽|am|pm)?\s*\d{1,2}\s*"
+    r"(?::\s*\d{2}|시|[ap]\.?m\b)|자정|정오|midnight|noon)))",
+    re.I,
+)
 # '기존에 안내된 … 일정(12.7 ~ 12.11 17:00)을 부득이하게 연기합니다' — 더는 유효하지 않은 일정
 # (AI대학원 snuai-74). 새 일정이 같은 줄에 있으면('→', '변경 후', '…까지로') 그대로 읽습니다.
 _SUPERSEDED_OLD = re.compile(r"기존|당초|종전|변경\s*전")
@@ -108,7 +122,7 @@ _URL = re.compile(r"https?://\S+")
 # 휴일·제외일 안내 (#5401 '공휴일(10.9.(수))', #5047 '10.9.(월) (공휴일) 방문제출 불가')
 _EXCLUDED_DAY = re.compile(r"공휴일|휴무|개교기념일|미운영|불가|제외")
 # 계약·근무·수업 기간 등은 마감이 아님 (#6341 '3. 계약기간' 아래 '2027. 2. 1. ~ 2027. 8. 31.')
-_TERM_WORDS = re.compile(r"(?:계약|근무|활동|수업|연구|사업|임용|수혜)\s*기간")
+_TERM_WORDS = re.compile(r"(?:계약|근무|활동|수업|연구|사업|임용|수혜|연구\s*방문)\s*기간")
 _PERIOD_LABELS = {"기간", "일정", "일시", "행사기간", "운영기간", "개최기간"}
 # 소제목 표시 ('가.', '1.', '①', '■'). '○ ● ㅇ -' 는 목록 글머리라 소제목으로 보지 않습니다.
 _HEADING = re.compile(r"^\s*(?:[가나다라마바사아자차카타파하][.)]|\d{1,2}[.)]|[①-⑳]|[■□▶◆◇]\s)")
@@ -125,8 +139,11 @@ _GENERIC_CELLS = {
     "순서",
     "시간",
 }
+_ROUND = re.compile(r"제?\s*\d\s*차(?:\s*\([^)]*\))?")
+_SPACED_PERIOD = re.compile(r"(?<![가-힣])기\s+간(?![가-힣])")  # '기 간' (단, '학기 간' 은 제외)
+_SECTION = re.compile(r"^\s*[❍○●ㅇ]\s*\S")
 _LABEL_PREFIX = re.compile(
-    r"^[\s\-–‧·•*※★☆ㅇ○●◎■□▶►>]*(?:[(（]?\d{1,2}[).）]|[가나다라마바사아자차카타파하][.)]|[①-⑳])?\s*"
+    r"^[\s\-–‧·•*※★☆ㅇ○●◎■□▶►>❍|]*(?:[(（]?\d{1,2}[).）]|[가나다라마바사아자차카타파하][.)]|[①-⑳])?\s*"
 )
 
 
@@ -256,12 +273,23 @@ def _find_hits(line: str) -> list[_Hit]:
         if not (1 <= month <= 12 and 1 <= day <= 31):
             continue
         hour, minute, used = _parse_time(line[end:])
-        if hour is not None:
+        if hour is None and (sep := re.match(r"\s*~\s*", line[end:])):
+            # '12. 28.(월) ~17:00까지' — 시작 시각 없이 끝 시각만
+            hour, minute, used = _parse_time(line[end + sep.end() :])
+            used += sep.end() if hour is not None else 0
+        elif hour is not None:
             # '10:00 ~ 16:00' 처럼 시간대가 오면 끝 시각이 마감입니다.
             rest = line[end + used :]
             sep = re.match(r"\s*[~\-–]\s*", rest)
             if sep:
                 end_hour, end_minute, end_used = _parse_time(rest[sep.end() :])
+                if (
+                    end_hour is not None
+                    and end_hour < 12 <= hour
+                    and end_hour + 12 > hour
+                    and not re.match(r"오전|am|0\d", rest[sep.end() :], re.I)
+                ):
+                    end_hour += 12  # '오후 2시 ~ 5시'
                 if end_hour is not None and (end_hour, end_minute) > (hour, minute):
                     hour, minute = end_hour, end_minute
                     used += sep.end() + end_used
@@ -315,14 +343,32 @@ def _clean_label(text: str) -> str:
     return normalize_ws(_LABEL_PREFIX.sub("", text).strip(" :：-"))
 
 
-def _label(line: str, first: _Hit, last: _Hit, context: str) -> str:
+def _range_end(hit: _Hit, start: date) -> date | None:
+    """요일이 틀린 기간의 끝 날짜를 시작일로 정합니다: '2027. 1. 18.(월) ~ 1. 22.(수)' (#6347).
+
+    한 달을 넘으면 월 자체의 오타일 수 있어('October 7 ~ November 16 (Fri)') 쓰지 않습니다.
+    """
+    for year in (start.year, start.year + 1):
+        try:
+            end = date(year, hit.month, hit.day)
+        except ValueError:
+            continue
+        if start <= end <= start + timedelta(days=31):
+            return end
+    return None
+
+
+def _label(line: str, first: _Hit, last: _Hit, context: str, section: str = "") -> str:
     """날짜 앞 문구 → 날짜 뒤 문구 → (표 형식일 때) 소제목·앞 칸 순으로 라벨을 찾습니다."""
     label = _clean_label(line[: first.start])
     if not label:
-        after = re.sub(r"^[\s,)\]~]*", "", line[last.end :])
+        after = re.sub(r"^[\s,)\]~]*(?:까지\s*)?", "", line[last.end :])
         if after and not after[0].isdigit():
-            label = re.split(r"[.(\[<]", after, maxsplit=1)[0].strip()
-    return (label or context)[:40]
+            label = re.split(r"[.(\[<)]", after, maxsplit=1)[0].strip()
+    label = _SPACED_PERIOD.sub("기간", label or context)
+    if section and _ROUND.fullmatch(label):
+        label = f"{section} · {label}"  # '❍ 신청서 제출기간' 아래의 '- 1차 : …' (#6350)
+    return label[:40]
 
 
 def _join_ranges(lines: list[str], skip_lines: set[str] | frozenset[str]) -> list[str]:
@@ -365,11 +411,20 @@ def extract_deadlines(
     previous_cell = ""
     after_date_line = False
     row_cells: list[str] = []  # 이전 날짜 줄 이후의 짧은 칸들 (표의 행 이름) — 성격 판단용
-    for raw_line in lines:
+    section = ""  # '1차' 같은 라벨 앞에 붙일 가장 가까운 항목 이름 ('❍ 신청서 제출기간')
+    last_range: tuple[date | None, date, str] | None = None  # 바로 앞 기간 (시작, 끝, 라벨)
+    superseded: set[date] = set()  # '연장:' 줄로 밀려난 옛 마감
+    for position, raw_line in enumerate(lines):
+        is_title = position == len(lines) - 1
         line = normalize_ws(raw_line.replace("～", "~").replace("〜", "~").replace("∼", "~"))
         if not line:
             continue
         hits = _find_hits(line) if re.search(r"\d", line) and line not in skip_lines else []
+        if _HEADING.match(line) or _SECTION.match(line):
+            # '2. 접수기간 :' 처럼 콜론이나 날짜가 붙은 소제목도 이름만 씁니다.
+            name = _clean_label((line[: hits[0].start] if hits else line).split(":")[0])
+            if not _ROUND.fullmatch(name):
+                section = name if len(name) <= 30 else ""
         if not hits:
             if _HEADING.match(line) and len(line) <= 60:
                 heading = _clean_label(line)
@@ -427,6 +482,8 @@ def extract_deadlines(
             cell = last_cells[-1]  # 날짜 줄 바로 다음 칸이 행 이름인 표 (#6255)
         context = " · ".join(filter(None, (heading, cell))) if bare_row else ""
         year_hint: int | None = None
+        previous_date: date | None = None  # 같은 줄의 바로 앞 날짜
+        previous_explicit = False
         for index, hit in enumerate(hits):
             following = hits[index + 1] if index + 1 < len(hits) else None
             between = line[hit.end : following.start] if following else ""
@@ -435,6 +492,10 @@ def extract_deadlines(
             tilde_before = line[: hit.start].rstrip().endswith("~")
 
             resolved = _resolve_year(hit, reference, year_hint)
+            range_start = previous_date if ends_range else None
+            if resolved is None and range_start is not None and previous_explicit:
+                resolved = _range_end(hit, range_start)
+            previous_date, previous_explicit = resolved, hit.year is not None
             if resolved is None:
                 continue
             year_hint = resolved.year
@@ -460,10 +521,30 @@ def extract_deadlines(
                 resolved, time(hit.hour, hit.minute) if has_time else time(23, 59), tzinfo=KST
             )
             first_hit = hits[index - 1] if ends_range else hit
-            candidate = Deadline(
-                at=at, label=_label(line, first_hit, hit, context), has_time=has_time
-            )
+            label = _label(line, first_hit, hit, context, section)
+            if range_start is not None:
+                if (
+                    label == "연장"
+                    and last_range is not None
+                    and last_range[0] == range_start
+                    and resolved > last_range[1]
+                ):
+                    # '조사기간: 10.29 ~ 11.5' 다음 줄 '연장: 10.29 ~ 11.12' (gsai-18568)
+                    _, old_end, label = last_range
+                    old = found.get(old_end)
+                    if old is not None and old[1].label == label:
+                        del found[old_end]
+                        superseded.add(old_end)
+                last_range = (range_start, resolved, label)
+            if is_title and resolved in superseded:
+                continue
+            candidate = Deadline(at=at, label=label, has_time=has_time)
             previous = found.get(resolved)
+            if is_title and previous is not None and previous[1].label:
+                # 라벨은 본문 것을, 시각은 더 확실한 쪽 것을 씁니다.
+                if has_time and strength > previous[0]:
+                    previous = (previous[0], Deadline(at, previous[1].label, True))
+                strength = min(strength, previous[0])
             found[resolved] = _merge(previous, (strength, candidate))
     return sorted((item[1] for item in found.values()), key=lambda d: d.at)
 
@@ -505,7 +586,7 @@ def fmt_dday(days: int) -> str:
 
 
 # 추출 규칙이 바뀌면 올립니다. 규칙 변경으로 달라진 마감은 '마감 변경' 알림 없이 조용히 갱신됩니다.
-RULES_VERSION = 8
+RULES_VERSION = 9
 # 캘린더 링크의 제목 길이: 한글은 URL 인코딩으로 약 9배 길어지므로 짧게
 # (Slack section 3000자 안에 링크가 온전히 들어가게)
 GCAL_TEXT_MAX = 80

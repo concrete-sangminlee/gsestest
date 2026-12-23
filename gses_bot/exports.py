@@ -49,6 +49,8 @@ class CalendarItem:
     ref: NoticeRef
     deadline: Deadline
     stamp: datetime  # 변하지 않는 값(최초 발견 시각)이어야 파일이 매번 바뀌지 않습니다
+    # 다른 사이트에 올라온 같은 공지의 같은 마감 (한 일정으로 합침)
+    also: tuple[tuple[NoticeRef, Deadline], ...] = ()
 
 
 # ---------------------------------------------------------------------- iCalendar (RFC 5545)
@@ -97,6 +99,10 @@ def build_ics(items: Sequence[CalendarItem], *, url: str, title: str = CALENDAR_
         board = BOARDS[ref.board]
         start, end = calendar_window(deadline)
         summary = f"⏰ {deadline.label} 마감" if deadline.label else "⏰ 마감"
+        details = [f"{board.name} · {ref.title}", ref.url]
+        for other, twin in item.also:
+            label = f" ({twin.label})" if twin.label and twin.label != deadline.label else ""
+            details += [f"{BOARDS[other.board].name} · {other.title}{label}", other.url]
         lines += [
             "BEGIN:VEVENT",
             f"UID:gses-{ref.bbsidx}-{deadline.at.astimezone(UTC):%Y%m%dT%H%M}@gses-notice-bot",
@@ -108,7 +114,7 @@ def build_ics(items: Sequence[CalendarItem], *, url: str, title: str = CALENDAR_
             lines += [f"DTSTART;VALUE=DATE:{start:%Y%m%d}", f"DTEND;VALUE=DATE:{end:%Y%m%d}"]
         lines += [
             f"SUMMARY:{_ics_text(f'{summary} — {ref.title}')}",
-            f"DESCRIPTION:{_ics_text(f'{board.name} · {ref.title}' + chr(10) + ref.url)}",
+            f"DESCRIPTION:{_ics_text(chr(10).join(details))}",
             f"URL:{ref.url}",
             f"CATEGORIES:{_ics_text(board.name)}",
             "TRANSP:TRANSPARENT",
