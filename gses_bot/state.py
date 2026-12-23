@@ -223,7 +223,8 @@ class State:
         elif post.full_title:
             # 제목이 바뀌어 목록 제목과 같아졌으면 옛 전체 제목을 지움
             entry.pop("full_title", None)
-        entry.pop("detail_failures", None)
+        for key in ("detail_failures", "detail_pending", "change_pending"):
+            entry.pop(key, None)
         if post.deadlines:
             entry["deadlines"] = [deadline.to_dict() for deadline in post.deadlines]
             entry["rules"] = RULES_VERSION
@@ -232,18 +233,26 @@ class State:
                 entry.pop(key, None)
         if post.events:
             entry["events"] = [event.to_dict() for event in post.events]
-        else:
+        elif not post.events_unknown:
             entry.pop("events", None)
         # 행사 규칙 버전은 행사가 없어도 기록합니다 ('확인했고 없음' ↔ '아직 확인 전' 구분).
         entry["event_rules"] = EVENT_RULES_VERSION
-        if (post.deadlines or post.events) and now is not None:
+        dated = bool(entry.get("deadlines") or entry.get("events"))
+        if dated and now is not None:
             entry["checked_at"] = _iso(now)
-        elif not (post.deadlines or post.events):
+        elif not dated:
             entry.pop("checked_at", None)
 
     def recheck_candidates(self, now: datetime, interval: timedelta) -> list[tuple[str, dict]]:
-        """다시 읽을 글: 다가오는 마감·행사가 있고 마지막 확인이 interval 보다 오래된 글(임박 순),
-        그 다음 행사 정보를 아직 읽지 않은 최근 행사 글(v2.4 이전에 기록된 글 보충)."""
+        """다시 읽을 글, 순서대로:
+
+        1. change_pending: 바뀐 일정을 알리려다 Slack 전송에 실패한 글
+        2. 다가오는 마감·행사가 있고 마지막 확인이 interval 보다 오래된 글 (임박 순)
+        3. detail_pending: 카드를 보낼 때 상세를 읽지 못해 마감·행사를 모르는 글
+        4. 행사 정보를 아직 읽지 않은 최근 행사 글 (v2.4 이전에 기록된 글 보충)
+        """
+        unsent: list[tuple[str, dict]] = []
+        unread: list[tuple[str, dict]] = []
         due: list[tuple[datetime, str, dict]] = []
         backfill: list[tuple[str, str, dict]] = []
         recent = (now - timedelta(days=30)).date().isoformat()
@@ -257,6 +266,18 @@ class State:
                 for raw in entry.get("events") or []
                 if (e := Event.from_dict(raw)) and e.finish >= now
             ]
+            checked = entry.get("checked_at")
+            try:
+                fresh = bool(checked) and now - datetime.fromisoformat(checked) < interval
+            except ValueError:
+                fresh = False
+            if entry.get("change_pending"):
+                if not fresh:
+                    unsent.append((bbsidx, entry))
+                continue
+            if "detail_pending" in entry:
+                unread.append((bbsidx, entry))
+                continue
             if not upcoming:
                 if (
                     "event_rules" not in entry
@@ -268,16 +289,11 @@ class State:
                 ):
                     backfill.append((entry.get("posted") or "", bbsidx, entry))
                 continue
-            checked = entry.get("checked_at")
-            try:
-                fresh = checked and now - datetime.fromisoformat(checked) < interval
-            except ValueError:
-                fresh = False
             if not fresh:
                 due.append((min(upcoming), bbsidx, entry))
         ordered = [(bbsidx, entry) for _, bbsidx, entry in sorted(due, key=lambda item: item[0])]
         backfill.sort(key=lambda item: item[0], reverse=True)
-        return ordered + [(bbsidx, entry) for _, bbsidx, entry in backfill]
+        return unsent + ordered + unread + [(bbsidx, entry) for _, bbsidx, entry in backfill]
 
     # ------------------------------------------------------------------ 마감 리마인더
     def deadlines(self) -> list[tuple[str, dict[str, Any], Deadline]]:
@@ -347,6 +363,8 @@ class State:
                 entry["events"] = events
             else:
                 entry.pop("events", None)
+            if not keep and not events:
+                entry.pop("dates_added_at", None)
             starts = {raw["start"] for raw in events}
             sent = [key for key in entry.get("event_reminded") or [] if key.split("|")[0] in starts]
             if sent:

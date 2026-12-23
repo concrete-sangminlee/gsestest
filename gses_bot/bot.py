@@ -13,11 +13,19 @@ from urllib.parse import quote
 
 from gses_bot import __version__
 from gses_bot.ai import Summarizer
-from gses_bot.boards import BOARDS, key_number
+from gses_bot.boards import BOARDS, key_number, key_order
 from gses_bot.config import Settings
 from gses_bot.deadlines import RULES_VERSION, Deadline, diff_deadlines, extract_deadlines
 from gses_bot.duplicates import fold, same_notice
-from gses_bot.events import EVENT_RULES_VERSION, Event, days_until, diff_events, extract_events
+from gses_bot.events import (
+    CANCELLED_TITLE,
+    EVENT_RULES_VERSION,
+    Event,
+    days_until,
+    diff_events,
+    extract_events,
+    find_link,
+)
 from gses_bot.exports import (
     EVENTS_ICS_NAME,
     FEED_NAME,
@@ -71,7 +79,8 @@ class RunReport:
     overflow: list[Post] = field(default_factory=list)
     title_changes: list[TitleChange] = field(default_factory=list)
     messages_sent: int = 0
-    slack_error: str | None = None
+    slack_error: str | None = None  # 어느 채널이든 전송에 실패함 → 종료 코드 1
+    slack_down: bool = False  # 기본 채널이 실패함 → 이번 실행에서는 더 보내지 않음
     alert: str | None = None
     state_saved: bool = False
     requests: int = 0
@@ -143,6 +152,12 @@ class Bot:
             log.warning("이미지 블록 오류(%s) → 이미지 없이 다시 보냅니다", exc)
             client.post(strip_images(message))
 
+    @staticmethod
+    def _slack_failed(report: RunReport, exc: SlackError) -> None:
+        """기본 채널 전송 실패: 같은 채널로 가는 나머지 알림은 다음 실행으로 미룹니다."""
+        report.slack_error = report.slack_error or str(exc)
+        report.slack_down = True
+
     def _matches_filters(self, post: Post) -> bool:
         text = post.search_text()
         if self.settings.include_keywords and not find_keyword(
@@ -161,7 +176,26 @@ class Bot:
         post.events = []
         if self.settings.events and body:
             post.events, consumed = extract_events(body, reference, title, post.board)
+        if self._listed_seminar(post) and not post.events:
+            age = (now.astimezone(KST).date() - reference).days
+            event = self.scraper.seminar_event(post) if age <= SEMINAR_LOOKUP_DAYS else None
+            if event is None:
+                post.events_unknown = True
+            else:
+                cancelled = bool(CANCELLED_TITLE.search(title))
+                post.events = [
+                    replace(event, link=find_link(body.splitlines()), cancelled=cancelled)
+                ]
         post.deadlines = extract_deadlines(body, reference, title, skip_lines=consumed)
+
+    def _listed_seminar(self, post: Post) -> bool:
+        """일시·장소가 세미나 목록에만 있는 글인가 (gsai '세미나 게시판')."""
+        return (
+            self.settings.events
+            and self.settings.fetch_details
+            and BOARDS[post.board].seminar_list is not None
+            and (post.category or "").startswith("세미나")  # '채용/행사/세미나' 는 다른 게시판
+        )
 
     def _prepare(self, post: Post, now: datetime, *, use_ai: bool = True) -> Post:
         """상세 정보 → 마감 추출 → (선택) AI 요약 → 강조 키워드."""
@@ -285,29 +319,36 @@ class Bot:
             for post in [p for ps in to_send.values() for p in ps]:
                 state.remember(post, now)  # 리마인더 미리보기용 (저장하지 않음)
         else:
-            self._send_posts(state, to_send, report, now)
-            if report.slack_error is None:
-                for post in report.filtered + report.overflow:
+            unsent_boards = self._send_posts(state, to_send, report, now)
+            if not report.slack_down:
+                for post in report.filtered:
                     state.remember(post, now)
+            for post in report.overflow:  # '외 N건' 은 그 게시판 카드와 함께 알려졌을 때만
+                if post.board not in unsent_boards:
+                    self._remember_sent(state, post, now)
+            if not report.slack_down:
                 self._send_title_changes(state, report, changes, now)
-        if report.slack_error is None and not force_init:  # init 은 어떤 알림도 보내지 않음
+        if not report.slack_down and not force_init:  # init 은 어떤 알림도 보내지 않음
             # 본문 수정으로 바뀐 마감을 먼저 반영해야 리마인더가 새 날짜로 갑니다.
             # 제목이 바뀐 글은 이미 상세를 다시 읽었으므로 같은 비교에 넣어
             # 바뀐 마감·행사도 알립니다.
             prepared = [c.post for c in changes if state.is_seen(c.post.bbsidx)]
             prepared += self._find_unrecorded(unrecorded, now)
             self._recheck_deadlines(state, report, now, dry_run, prepared)
-        if report.slack_error is None and not force_init:
+        if not report.slack_down and not force_init:
             self._send_reminders(state, report, now, dry_run)
-        if report.slack_error is None and not force_init:
+        if not report.slack_down and not force_init:
             self._send_event_reminders(state, report, now, dry_run)
-        if report.slack_error is None and not force_init:
+        if not report.slack_down and not force_init:
             self._auto_digest(state, report, now, dry_run, force=force_digest)
 
         # v1 에서 넘어온 항목처럼 메타데이터가 빈 기존 글을 보충합니다 (기존 제목은 덮어쓰지 않음).
+        # 제목이 바뀐 글은 위에서 처리했습니다. 여기서 다시 기록하면 알리지 못한 변경까지
+        # 반영돼 다음 실행이 알아채지 못합니다.
+        changed = {change.post.bbsidx for change in changes}
         for posts in scanned.values():
             for post in posts:
-                if state.is_seen(post.bbsidx):
+                if state.is_seen(post.bbsidx) and post.bbsidx not in changed:
                     state.remember(post, now)
 
         self._update_health(state, report, now, dry_run)
@@ -442,6 +483,10 @@ class Bot:
         deadline_diffs: dict[str, list[tuple[Deadline | None, Deadline]]] = {}
         event_diffs: dict[str, list[tuple[Event, Event]]] = {}
         for post, entry, ref in items:
+            if post.events_unknown and CANCELLED_TITLE.search(post.display_title):
+                # 목록에서 일정이 빠졌어도 제목이 '[취소]' 면 기록된 행사를 취소로 바꿉니다.
+                stored = [e for raw in entry.get("events") or [] if (e := Event.from_dict(raw))]
+                post.events = [replace(event, cancelled=True) for event in stored]
             if not self._ref_matches_filters(ref):
                 continue
             if entry.get("rules") == RULES_VERSION:
@@ -449,8 +494,9 @@ class Bot:
                 if diff := diff_deadlines(old, post.deadlines, now):
                     deadline_diffs[post.bbsidx] = diff
             if entry.get("event_rules") == EVENT_RULES_VERSION:
+                retry = bool(entry.get("change_pending"))
                 old_events = [e for raw in entry.get("events") or [] if (e := Event.from_dict(raw))]
-                if diff := diff_events(old_events, post.events, now):
+                if diff := diff_events(old_events, post.events, now, retry=retry):
                     event_diffs[post.bbsidx] = diff
         refs = {post.bbsidx: ref for post, _, ref in items}
         report.deadline_changes = [
@@ -497,7 +543,13 @@ class Bot:
                 )
                 if key in entry
             }
+            gained = (post.deadlines and not entry.get("deadlines")) or (
+                post.events and not entry.get("events")
+            )
             state.update_details(post, now)
+            if gained:
+                # 카드를 보낸 뒤에 알게 된 날짜 → '카드로 이미 알렸음'으로 치지 않고 리마인더를 보냄
+                entry["dates_added_at"] = now.isoformat(timespec="seconds")
             if unsent_deadlines:
                 for key in ("deadlines", "rules"):
                     entry.pop(key, None)
@@ -507,6 +559,7 @@ class Bot:
             entry.update(kept)
             if unsent_deadlines or unsent_events:
                 entry.pop("checked_at", None)  # 다음 실행에서 바로 다시 읽어 알림을 재시도
+                entry["change_pending"] = True  # 옛 마감이 이미 지났어도 다시 읽도록
 
     def _send_change(
         self, report: RunReport, message: Message | None, what: str, dry_run: bool
@@ -517,12 +570,12 @@ class Bot:
         if dry_run:
             report.payloads.append(message)
             return True
-        if report.slack_error is not None:
+        if report.slack_down:
             return False  # 앞선 전송이 실패한 실행에서는 더 보내지 않음
         try:
             self._deliver(message)
         except SlackError as exc:
-            report.slack_error = str(exc)
+            self._slack_failed(report, exc)
             log.error("❌ %s 알림 전송 실패: %s", what, exc)
             return False
         report.messages_sent += 1
@@ -540,7 +593,17 @@ class Bot:
         삭제된 글로 보고 마감·행사를 지웁니다 (삭제된 글의 리마인더 방지).
         사이트 전체 장애 중에는 세지 않습니다.
         """
+        if "detail_pending" in entry:
+            # 카드를 보낼 때부터 상세를 못 읽은 글: 실행마다 다시 시도하되 끝없이 하지는 않음
+            if report.failed or dry_run:
+                return
+            attempts = int(entry["detail_pending"] or 0) + 1
+            if attempts < DETAIL_PENDING_LIMIT:
+                entry["detail_pending"] = attempts
+                return
+            entry.pop("detail_pending")
         if not entry.get("deadlines") and not entry.get("events"):
+            entry.pop("change_pending", None)
             # 행사 정보 보충 대상(삭제된 글 등)은 매 실행 다시 시도하지 않도록 확인 표시만
             entry["event_rules"] = EVENT_RULES_VERSION
             return
@@ -550,7 +613,14 @@ class Bot:
         failures = int(entry.get("detail_failures") or 0) + 1
         if failures >= DETAIL_FAILURE_LIMIT:
             log.warning("🗑  #%s 상세를 %d번 연속 읽지 못해 마감·행사를 지웁니다", bbsidx, failures)
-            for key in ("deadlines", "rules", "events", "detail_failures", "checked_at"):
+            for key in (
+                "deadlines",
+                "rules",
+                "events",
+                "detail_failures",
+                "checked_at",
+                "change_pending",
+            ):
                 entry.pop(key, None)
         else:
             entry["detail_failures"] = failures
@@ -569,6 +639,12 @@ class Bot:
             items.append(
                 CalendarItem(ref, deadline, _parse_time(entry.get("first_seen")) or deadline.at)
             )
+        # 같은 공지의 같은 마감은 먼저 발견한 글로 합칩니다 (UID 가 실행마다 바뀌지 않도록).
+        items.sort(key=lambda item: (item.stamp, key_order(item.ref.bbsidx)))
+        items = [
+            replace(items[head], also=tuple((items[i].ref, items[i].deadline) for i in members))
+            for head, members in fold((item.ref, item.deadline.at) for item in items)
+        ]
         recent = []
         for bbsidx, entry in state.seen.items():
             ref = self._ref(bbsidx, entry)
@@ -606,7 +682,7 @@ class Bot:
         기준점으로 조용히 기록된 글은 게시판 기준점 시각과 first_seen 이 같으므로 제외됩니다.
         """
         first_seen = _parse_time(entry.get("first_seen"))
-        if first_seen is None or first_seen < moment:
+        if first_seen is None or first_seen < moment or entry.get("dates_added_at"):
             return False
         board = self._state_boards.get(entry.get("board") or "", {})
         initialized = _parse_time(board.get("initialized_at"))
@@ -694,7 +770,7 @@ class Bot:
         try:
             self._deliver(message)
         except SlackError as exc:
-            report.slack_error = str(exc)
+            self._slack_failed(report, exc)
             log.error("❌ 리마인더 전송 실패: %s", exc)
             return
         report.messages_sent += 1
@@ -770,7 +846,7 @@ class Bot:
         try:
             self._deliver(message)
         except SlackError as exc:
-            report.slack_error = str(exc)
+            self._slack_failed(report, exc)
             log.error("❌ 행사 리마인더 전송 실패: %s", exc)
             return
         report.messages_sent += 1
@@ -847,26 +923,43 @@ class Bot:
 
     def _send_posts(
         self, state: State, to_send: dict[str, list[Post]], report: RunReport, now: datetime
-    ) -> None:
+    ) -> set[str]:
+        """새 글 카드 전송. 보내지 못한 글이 있는 게시판들을 돌려줍니다.
+
+        실패한 채널로 가는 나머지만 미루고, 다른 채널로 가는 게시판은 계속 보냅니다.
+        """
+        dead: list[SlackClient | None] = []
         for message, posts in self._post_messages(to_send, report, now):
+            client = self._client_for(posts[0].board)
+            if any(client is other for other in dead):
+                continue
             try:
-                self._deliver(message, self._client_for(posts[0].board))
+                self._deliver(message, client)
             except SlackError as exc:
-                report.slack_error = str(exc)
-                report.pending = [p for ps in to_send.values() for p in ps if p not in report.sent]
-                log.error(
-                    "❌ Slack 전송 실패: %s (보내지 못한 %d건은 다음 실행에서 재시도)",
-                    exc,
-                    len(report.pending),
-                )
-                return
+                dead.append(client)
+                report.slack_error = report.slack_error or str(exc)
+                if client is self.slack:
+                    report.slack_down = True
+                log.error("❌ [%s] Slack 전송 실패: %s", BOARDS[posts[0].board].name, exc)
+                continue
             report.messages_sent += 1
             report.sent.extend(posts)
             for post in posts:
-                state.remember(post, now)
+                self._remember_sent(state, post, now)
             # 메시지마다 즉시 저장: 중간에 실패해도 이미 보낸 글이 중복 전송되지 않습니다.
             state.save(self.settings.state_file, now)
             log.info("✅ Slack 전송: [%s] %d건", BOARDS[posts[0].board].name, len(posts))
+        sent = {post.bbsidx for post in report.sent}
+        report.pending = [p for ps in to_send.values() for p in ps if p.bbsidx not in sent]
+        if report.pending:
+            log.error("   보내지 못한 %d건은 다음 실행에서 재시도합니다", len(report.pending))
+        return {post.board for post in report.pending}
+
+    def _remember_sent(self, state: State, post: Post, now: datetime) -> None:
+        """알린 글을 기록. 상세를 읽지 못했으면 마감·행사를 나중에라도 읽도록 표시합니다."""
+        state.remember(post, now)
+        if self.settings.fetch_details and not post.detail_loaded:
+            state.seen[post.bbsidx]["detail_pending"] = 0
 
     def _send_title_changes(
         self, state: State, report: RunReport, changes: list[TitleChange], now: datetime
@@ -877,7 +970,7 @@ class Bot:
             try:
                 self._deliver(build_title_change_message(notify, now))
             except SlackError as exc:
-                report.slack_error = str(exc)
+                self._slack_failed(report, exc)
                 log.error("❌ 제목 변경 알림 전송 실패: %s", exc)
                 return
             report.messages_sent += 1
@@ -1062,7 +1155,7 @@ class Bot:
         try:
             self._deliver(message)
         except SlackError as exc:
-            report.slack_error = str(exc)
+            self._slack_failed(report, exc)
             log.error("❌ 주간 브리핑 전송 실패: %s", exc)
             return
         report.messages_sent += 1
@@ -1170,6 +1263,8 @@ class Bot:
         }
 
 
+DETAIL_PENDING_LIMIT = 8  # 상세를 한 번도 못 읽은 글을 다시 시도하는 횟수 (하루 5회 안팎 실행)
+SEMINAR_LOOKUP_DAYS = 60  # 이보다 오래된 세미나 글은 일정 목록을 찾지 않음
 DETAIL_FAILURE_LIMIT = 3
 _EPOCH = datetime(2026, 1, 1, tzinfo=KST)  # 결정적 출력을 위한 고정 기본값
 

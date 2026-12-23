@@ -146,7 +146,7 @@ Secrets 는 **Secrets** 탭, 나머지는 **Variables** 탭에 등록합니다. 
 | `GSES_EVENT_REMINDER_DAYS` | Variable | `1` | 행사 며칠 전 아침에 알릴지 (`1,0` = 전날+당일, `off` = 끄기) |
 | `GSES_EXPORTS` | Variable | `true` | 마감 캘린더(.ics)·새 글 피드(.xml) 공개 |
 | `SLACK_WEBHOOK_URL_<게시판>` | Secret | — | 게시판별 채널: `…_NOTICE`, `…_SEMINARS`, `…_ADMISSIONS`, `…_NEWS`, `…_GSAI`, `…_SNUAI`, `…_SNUAI_CONTRACT` |
-| `SLACK_WEBHOOK_URL_<사이트>` | Secret | — | 사이트 전체를 한 채널로: `…_GSES`, `…_GSAI`, `…_SNUAI` (게시판별 설정이 우선) |
+| `SLACK_WEBHOOK_URL_<사이트>` | Secret | — | 사이트 전체를 한 채널로: `…_GSES`, `…_GSAI`, `…_SNUAI` (게시판별 설정이 우선). 한 채널이 막혀도 다른 채널은 계속 전송 |
 | `ANTHROPIC_API_KEY` | Secret | — | 설정하면 AI 2줄 요약 사용 ([자세히](docs/HOW_IT_WORKS.md#ai-요약-선택)) |
 | `GSES_AI_MODEL` | Variable | `claude-opus-5-5` | 요약에 쓸 Claude 모델 |
 | `GSES_AI_SUMMARY` | Variable | `true` | 키가 있어도 요약을 끄려면 `false` |

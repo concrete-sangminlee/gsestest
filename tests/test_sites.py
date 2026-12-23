@@ -8,10 +8,10 @@ from datetime import date, datetime, timedelta
 import pytest
 
 from gses_bot.boards import BOARDS, DEFAULT_BOARDS, brand, key_number, key_order, key_site
-from gses_bot.bot import EXIT_OK, Bot
+from gses_bot.bot import EXIT_OK, Bot, RunReport
 from gses_bot.config import Settings
 from gses_bot.deadlines import extract_deadlines
-from gses_bot.events import is_event_post
+from gses_bot.events import fmt_event_time, is_event_post
 from gses_bot.exports import CALENDAR_TITLE, export_titles
 from gses_bot.models import Post
 from gses_bot.scraper import (
@@ -21,6 +21,7 @@ from gses_bot.scraper import (
     make_soup,
     parse_detail,
     parse_list,
+    parse_seminar_list,
 )
 from gses_bot.state import State
 from gses_bot.utils import KST
@@ -443,3 +444,93 @@ def test_before_after_table_keeps_only_the_new_schedule():
         "<table><tr><td>최초 공고</td><td>비고</td></tr><tr><td>12. 1.</td><td>x</td></tr></table>"
     )
     assert "12. 1." in html_to_text(make_soup(plain))
+
+
+# ---------------------------------------------------------------------- 세미나 일정 목록 (gsai)
+SEMINARS = f"{GSAI}/category/board-3-SM-C3hoa745-20210308115330/"
+
+
+def test_parse_seminar_list():
+    events = parse_seminar_list(fixture("gsai_seminars.html"), GSAI_BOARD)
+    event = events["gsai-18669"]
+    assert fmt_event_time(event) == "12.29 (화) 10:00~10:50"
+    assert event.place == "303동 661-6호"
+    assert fmt_event_time(events["gsai-18635"]) == "12.03 (목) 13:00~14:00"
+    with pytest.raises(ParseError):
+        parse_seminar_list("<html></html>", GSAI_BOARD)
+
+
+def test_seminar_schedule_reaches_calendar_and_reminder(settings):
+    settings.boards = ("gsai",)
+    session = FakeSession(site_pages())
+    gsai_bot(settings, session, datetime(2026, 12, 2, 7, 0, tzinfo=KST)).run()
+    event = seen(settings, "gsai-18635")["events"][0]
+    assert event["start"] == "2026-12-03T13:00+09:00" and event["place"] == "301동 106호"
+    assert "301동 106호" in (settings.state_file.parent / "events.ics").read_text(encoding="utf-8")
+    slack = FakeSlack()
+    gsai_bot(settings, session, datetime(2026, 12, 2, 9, 0, tzinfo=KST), slack).run()
+    assert [m["text"][:4] for m in slack.messages] == ["🕒 내일"]
+
+
+def test_seminar_list_outage_keeps_recorded_events(settings):
+    settings.boards = ("gsai",)
+    session = FakeSession(site_pages())
+    gsai_bot(settings, session, datetime(2026, 12, 1, 23, 0, tzinfo=KST)).run()
+    session.fail.add(SEMINARS)
+    slack = FakeSlack()
+    report = gsai_bot(settings, session, datetime(2026, 12, 3, 7, 0, tzinfo=KST), slack).run()
+    assert report.exit_code == EXIT_OK
+    assert seen(settings, "gsai-18635")["events"]
+
+
+def test_calendar_folds_the_same_notice_from_two_sites(settings):
+    settings.boards = ("notice", "gsai")
+    now = datetime(2026, 12, 14, 9, 0, tzinfo=KST)
+    state = State(boards={"notice": {"initialized_at": "x"}, "gsai": {"initialized_at": "x"}})
+    title, at = "2027학년도 1학기 대학원생 교내장학금 신청 안내", "2026-12-30T18:00+09:00"
+    for key, board, label, first_seen in (
+        ("gsai-18656", "gsai", "신청기간", "2026-12-11T09:00:00+09:00"),
+        ("6303", "notice", "제출 기한", "2026-12-10T09:00:00+09:00"),
+    ):
+        state.seen[key] = {
+            "board": board,
+            "title": title,
+            "first_seen": first_seen,
+            "posted": first_seen[:10],
+            "deadlines": [{"at": at, "label": label, "has_time": True}],
+        }
+    scraper = Scraper(settings, session=FakeSession(site_pages()), sleep=lambda _: None)
+    Bot(settings, scraper=scraper, clock=lambda: now)._write_exports(state, RunReport())
+    ics = (settings.state_file.parent / "deadlines.ics").read_text(encoding="utf-8")
+    ics = ics.replace("\n ", "")
+    assert ics.count("BEGIN:VEVENT") == 1
+    assert "UID:gses-6303-" in ics and "신청기간" in ics
+    assert "bid=18656" in ics and "bbsidx=6303" in ics
+
+
+def test_cancelled_title_wins_even_without_the_seminar_list(settings):
+    settings.boards = ("gsai",)
+    session = FakeSession(site_pages())
+    gsai_bot(settings, session, datetime(2026, 12, 1, 9, 0, tzinfo=KST)).run()
+    session.fail.add(SEMINARS)
+    feed = session.pages[f"{GSAI}/feed/"]
+    session.pages[f"{GSAI}/feed/"] = feed.replace("<title>[IPAI", "<title>[취소] [IPAI")
+    assert session.pages[f"{GSAI}/feed/"] != feed
+    gsai_bot(settings, session, datetime(2026, 12, 1, 18, 0, tzinfo=KST)).run()
+    assert seen(settings, "gsai-18635")["events"][0]["cancelled"] is True
+    slack = FakeSlack()
+    gsai_bot(settings, session, datetime(2026, 12, 2, 9, 0, tzinfo=KST), slack).run()
+    assert not [m for m in slack.messages if m["text"].startswith("🕒 내일")]
+
+
+def test_far_ahead_seminar_is_kept(settings):
+    settings.boards = ("gsai",)
+    session = FakeSession(site_pages())
+    gsai_bot(settings, session, datetime(2026, 12, 1, 9, 0, tzinfo=KST)).run()
+    state = State.load(settings.state_file)
+    entry = state.seen["gsai-18635"]
+    entry["posted"] = "2026-09-01"
+    entry["events"][0].update(start="2026-12-15T13:00+09:00", end="2026-12-15T14:00+09:00")
+    state.save(settings.state_file, datetime(2026, 12, 1, 9, 0, tzinfo=KST))
+    gsai_bot(settings, session, datetime(2026, 12, 3, 9, 0, tzinfo=KST)).run()
+    assert seen(settings, "gsai-18635")["events"]

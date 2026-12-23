@@ -54,6 +54,7 @@ class Board:
     kind: str = "gses"  # gses | wp_feed | kboard
     page: str | None = None  # 사람이 보는 목록 페이지 경로 (기본: path)
     seminar: bool = False  # 글 전체가 세미나·행사 글인 게시판
+    seminar_list: str | None = None  # 세미나 일시·장소가 목록에만 있는 게시판의 목록 경로
 
     @property
     def site_info(self) -> Site:
@@ -111,6 +112,7 @@ BOARDS: dict[str, Board] = {
             kind="wp_feed",
             # 보기 화면은 어느 게시판 주소로 열어도 같은 글이 나옵니다 (여기서는 '전공소식').
             page="/category/board-89-GN-XLpzHDEo-20220216190236/",
+            seminar_list="/category/board-3-SM-C3hoa745-20210308115330/",
         ),
         Board(
             "snuai",

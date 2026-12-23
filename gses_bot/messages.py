@@ -191,7 +191,7 @@ def event_line(
     if first.label:
         when = f"{first.label} {when}"
     if first.cancelled:
-        text = f"❌ *취소* · ~{slack_escape(when)}~"
+        text = f"❌ *행사 취소* · {slack_escape(when)}"  # 취소선은 '10:00~10:50' 의 물결과 충돌
     else:
         text = f"🕒 *{slack_escape(when)}*"
         if first.place:
