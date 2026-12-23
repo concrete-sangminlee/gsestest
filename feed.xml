@@ -5,8 +5,17 @@
   <link rel="alternate" href="https://gses.snu.ac.kr/news/notice/notice"/>
   <link rel="self" href="https://raw.githubusercontent.com/concrete-sangminlee/gsestest/bot-state/feed.xml"/>
   <id>tag:gses-notice-bot,2026:feed</id>
-  <updated>2026-12-22T00:00:00+09:00</updated>
+  <updated>2026-12-23T00:00:00+09:00</updated>
   <author><name>GSES Notice Bot</name></author>
+  <entry>
+    <title>[공지사항] 2027학년도 음악대학 정시모집 및 학사편입학 전형에 따른 출입 통제 안내</title>
+    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6358"/>
+    <id>tag:gses-notice-bot,2026:post-6358</id>
+    <updated>2026-12-23T00:00:00+09:00</updated>
+    <published>2026-12-23T00:00:00+09:00</published>
+    <category term="대학원 알림"/>
+    <summary>공지사항 · 대학원 알림</summary>
+  </entry>
   <entry>
     <title>[AI협동과정 공지] 2027학년도 1학기 창업학점제 신청 안내(~1/8까지 신청가능)</title>
     <link href="https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&amp;bid=18679"/>
@@ -445,14 +454,5 @@
     <published>2026-11-23T00:00:00+09:00</published>
     <category term="학사 장학"/>
     <summary>공지사항 · 학사 장학</summary>
-  </entry>
-  <entry>
-    <title>[세미나 및 강연] [환경대학원 제267차 콜로키움] UAV-Based Intelligent Inspection in Transportation</title>
-    <link href="https://gses.snu.ac.kr/news/notice/seminars?md=v&amp;bbsidx=6324"/>
-    <id>tag:gses-notice-bot,2026:post-6324</id>
-    <updated>2026-11-23T00:00:00+09:00</updated>
-    <published>2026-11-23T00:00:00+09:00</published>
-    <category term="대학원 콜로키엄"/>
-    <summary>세미나 및 강연 · 대학원 콜로키엄</summary>
   </entry>
 </feed>
