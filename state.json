@@ -32,14 +32,19 @@
       "posted": "2026-12-18",
       "deadlines": [
         {
+          "at": "2027-01-22T23:59+09:00",
+          "label": "사진 교체",
+          "has_time": false
+        },
+        {
           "at": "2027-02-12T23:59+09:00",
           "label": "발급 신청",
           "has_time": false
         }
       ],
-      "rules": 8,
-      "event_rules": 3,
-      "checked_at": "2026-12-23T05:30:53+09:00"
+      "rules": 9,
+      "event_rules": 4,
+      "checked_at": "2026-12-24T05:35:08+09:00"
     },
     "snuai-77": {
       "board": "snuai_contract",
@@ -227,9 +232,9 @@
           "has_time": false
         }
       ],
-      "rules": 8,
-      "event_rules": 3,
-      "checked_at": "2026-12-23T05:30:53+09:00"
+      "rules": 9,
+      "event_rules": 4,
+      "checked_at": "2026-12-24T05:35:08+09:00"
     },
     "6352": {
       "board": "notice",
@@ -268,18 +273,18 @@
       "deadlines": [
         {
           "at": "2026-12-28T18:00+09:00",
-          "label": "1차",
+          "label": "신청서 제출기간 · 1차",
           "has_time": true
         },
         {
           "at": "2027-01-15T18:00+09:00",
-          "label": "2차",
+          "label": "신청서 제출기간 · 2차",
           "has_time": true
         }
       ],
-      "rules": 8,
-      "event_rules": 3,
-      "checked_at": "2026-12-23T05:30:53+09:00"
+      "rules": 9,
+      "event_rules": 4,
+      "checked_at": "2026-12-24T05:35:08+09:00"
     },
     "6349": {
       "board": "notice",
@@ -2351,5 +2356,5 @@
     "last_sent_at": "2026-12-21T09:40:12+09:00"
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-23T19:30:12+09:00"
+  "updated_at": "2026-12-24T05:35:08+09:00"
 }

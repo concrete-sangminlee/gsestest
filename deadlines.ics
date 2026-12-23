@@ -480,8 +480,8 @@ UID:gses-6350-20261228T0900@gses-notice-bot
 DTSTAMP:20261216T064038Z
 DTSTART:20261228T083000Z
 DTEND:20261228T090000Z
-SUMMARY:⏰ 1차 마감 — 2027학년도 1학기 복적·재입학 업무
- 처리 안내
+SUMMARY:⏰ 신청서 제출기간 · 1차 마감 — 2027학년도 1학기
+  복적·재입학 업무처리 안내
 DESCRIPTION:공지사항 · 2027학년도 1학기 복적·재입학 업무
  처리 안내\nhttps://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6350
 URL:https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6350
@@ -489,7 +489,7 @@ CATEGORIES:공지사항
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:⏰ 1차 마감
+DESCRIPTION:⏰ 신청서 제출기간 · 1차 마감
 TRIGGER:-P1D
 END:VALARM
 END:VEVENT
@@ -576,8 +576,8 @@ UID:gses-6350-20270115T0900@gses-notice-bot
 DTSTAMP:20261216T064038Z
 DTSTART:20270115T083000Z
 DTEND:20270115T090000Z
-SUMMARY:⏰ 2차 마감 — 2027학년도 1학기 복적·재입학 업무
- 처리 안내
+SUMMARY:⏰ 신청서 제출기간 · 2차 마감 — 2027학년도 1학기
+  복적·재입학 업무처리 안내
 DESCRIPTION:공지사항 · 2027학년도 1학기 복적·재입학 업무
  처리 안내\nhttps://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6350
 URL:https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6350
@@ -585,7 +585,27 @@ CATEGORIES:공지사항
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:⏰ 2차 마감
+DESCRIPTION:⏰ 신청서 제출기간 · 2차 마감
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gses-snuai-78-20270122T1459@gses-notice-bot
+DTSTAMP:20261218T080635Z
+DTSTART;VALUE=DATE:20270122
+DTEND;VALUE=DATE:20270123
+SUMMARY:⏰ 사진 교체 마감 — 2027학년도 1학기 신입생 등 
+ 신규 구성원 S-CARD 배부 계획 및 발급 안내
+DESCRIPTION:AI대학원 공지사항 · 2027학년도 1학기 신입생 등
+  신규 구성원 S-CARD 배부 계획 및 발급 안내\nhttps://snuai.sn
+ u.ac.kr/%ea%b3%b5%ec%a7%80%ec%82%ac%ed%95%ad/?mod=document&uid=78
+URL:https://snuai.snu.ac.kr/%ea%b3%b5%ec%a7%80%ec%82%ac%ed%95%ad/?mod=docum
+ ent&uid=78
+CATEGORIES:AI대학원 공지사항
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:⏰ 사진 교체 마감
 TRIGGER:-P1D
 END:VALARM
 END:VEVENT
