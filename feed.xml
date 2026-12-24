@@ -5,8 +5,17 @@
   <link rel="alternate" href="https://gses.snu.ac.kr/news/notice/notice"/>
   <link rel="self" href="https://raw.githubusercontent.com/concrete-sangminlee/gsestest/bot-state/feed.xml"/>
   <id>tag:gses-notice-bot,2026:feed</id>
-  <updated>2026-12-23T00:00:00+09:00</updated>
+  <updated>2026-12-24T00:00:00+09:00</updated>
   <author><name>GSES Notice Bot</name></author>
+  <entry>
+    <title>[AI협동과정 공지] 2026학년도 동계 계절수업 성적평가방법 선택제 신청 안내(1/7까지)</title>
+    <link href="https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&amp;bid=18683"/>
+    <id>tag:gses-notice-bot,2026:post-gsai-18683</id>
+    <updated>2026-12-24T00:00:00+09:00</updated>
+    <published>2026-12-24T00:00:00+09:00</published>
+    <category term="수학/성적"/>
+    <summary>AI협동과정 공지 · 수학/성적</summary>
+  </entry>
   <entry>
     <title>[공지사항] 2027년 중앙도서관 「연구데이터 워크숍」 개최 안내</title>
     <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6359"/>
@@ -445,14 +454,5 @@
     <published>2026-11-23T00:00:00+09:00</published>
     <category term="장학/국제"/>
     <summary>AI협동과정 공지 · 장학/국제</summary>
-  </entry>
-  <entry>
-    <title>[공지사항] 2027학년도 학자금 지원구간 산정체계 개편 안내</title>
-    <link href="https://gses.snu.ac.kr/news/notice/notice?md=v&amp;bbsidx=6326"/>
-    <id>tag:gses-notice-bot,2026:post-6326</id>
-    <updated>2026-11-23T00:00:00+09:00</updated>
-    <published>2026-11-23T00:00:00+09:00</published>
-    <category term="학사 장학"/>
-    <summary>공지사항 · 학사 장학</summary>
   </entry>
 </feed>
