@@ -284,3 +284,56 @@ def test_retried_change_survives_the_old_time():
     now = kst(2026, 12, 3, 16)
     assert diff_events([old], [new], now) == []
     assert diff_events([old], [new], now, retry=True) == [(old, new)]
+
+
+def test_held_at_label_is_not_shown_as_the_event_name():
+    """'개최일시' 의 '개최' 는 회차·종류가 아니므로 카드에 '개최 12.21 …' 로 나오면 안 됩니다."""
+    line = "다. 개최일시: 2026. 12. 21.(월) 15:00 ~ 17:00"
+    events, _ = extract_events(line, date(2026, 10, 27), "심포지엄", "gsai")
+    assert [(fmt_event_time(e), e.label) for e in events] == [("12.21 (월) 15:00~17:00", "")]
+
+
+def test_place_after_duration_note():
+    line = "2. 일시/장소: 2026. 9. 21.(월) 17:30 - 18:30 (1시간) | 국제처 1층 세미나실 (152동)"
+    events, _ = extract_events(line, date(2026, 9, 18), "독일 유학 및 장학금 설명회 행사 안내")
+    assert [event.place for event in events] == ["국제처 1층 세미나실 (152동)"]
+
+
+@pytest.mark.parametrize(
+    ("line", "title", "expected"),
+    [
+        (
+            "가.행사일정: '26.11.30.(월) 10:00 ~ 17:00 / SNU Commons 행정관",
+            "경진대회 개최 행사 안내",
+            [("11.30 (월) 10:00~17:00", "SNU Commons 행정관")],
+        ),
+        (
+            "- 모집 설명회: (일시)2026. 11. 17.(화) 오후 4시 / (장소)301동 101호",
+            "모집 및 설명회 안내",
+            [("11.17 (화) 16:00", "301동 101호")],
+        ),
+        (
+            "일시 및 장소: 2026. 12. 10.(목) 10:00 - 11:30 / 14:00 - 15:30 / 16:00 - 17:30, 82동 113호",
+            "설명회",
+            [
+                ("12.10 (목) 10:00~11:30", "82동 113호"),
+                ("12.10 (목) 14:00~15:30", "82동 113호"),
+                ("12.10 (목) 16:00~17:30", "82동 113호"),
+            ],
+        ),
+        (
+            "다. 일정: 2026.11.10.(화)~11.18.(수) 총 9개 세션",
+            "BK21 워크숍 홍보",
+            [("11.10 (화) ~ 11.18 (수)", "")],
+        ),
+        ("다. 일정: 신청 2026. 12. 1.(화)까지 / 발표 12. 10.(목)", "워크숍 안내", []),
+        (
+            "가. 일 시 : 2026. 11. 21.(토) 09:30 ~ ",
+            "신입생 전기모집 면접 및 구술고사 일정 안내",
+            [("11.21 (토) 09:30", "")],
+        ),
+    ],
+)
+def test_places_sessions_and_interviews(line, title, expected):
+    events, _ = extract_events(line, date(2026, 10, 27), title, "notice")
+    assert [(fmt_event_time(event), event.place) for event in events] == expected

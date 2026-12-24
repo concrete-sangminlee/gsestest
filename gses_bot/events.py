@@ -34,7 +34,7 @@ from gses_bot.utils import KST, normalize_ws
 
 MAX_EVENTS = 8
 # 추출 규칙이 바뀌면 올립니다. 규칙 변경으로 달라진 행사는 '일정 변경' 알림 없이 조용히 갱신됩니다.
-EVENT_RULES_VERSION = 4
+EVENT_RULES_VERSION = 5
 _KO_WEEKDAYS = "월화수목금토일"
 
 
@@ -95,6 +95,7 @@ def _aware(value: datetime) -> datetime:
 EVENT_TITLE = re.compile(
     r"세미나|특강|설명회|워크숍|워크샵|포럼|콜로키|콜로퀴|심포지|강연|초청|개관식|음악회|커리어\s*데이|"
     r"토크|간담회|공청회|발표회|박람회|컨퍼런스|학술대회|축제|주간|행사|오픈\s*하우스|open\s*house|"
+    r"면접|구술고사|"  # 입학 전형: 지원자가 가야 하는 날 (#6252 '면접 및 구술고사 일정 안내')
     r"conference|lecture|seminar|colloqui|workshop|forum|symposium",
     re.I,
 )
@@ -284,21 +285,39 @@ def parse_when(value: str, reference: date) -> _When | None:
     return _When(start_date, start_time, end_date, end_time, value[position:])
 
 
+# '… 오후 4시 / (장소)301동 101호', '… 16:00, 장소: 301동' — 일시 줄 끝에 붙은 장소 (gsai-18585)
+_REST_PLACE = re.compile(
+    r"(?:[(\[（]\s*장\s*소\s*[)\]）]|(?<![가-힣])장\s*소\s*[:：])\s*(?P<place>\S.*)$"
+)
+# '10:00 ~ 17:00 / SNU Commons 행정관' — 시각 뒤 빗금 다음이 시각이 아니면 장소 (#6328)
+_SLASH_PLACE = re.compile(r"^\s*/\s*(?!(?:오전|오후)?\s*\d{1,2}\s*(?::|시))(?P<place>\S.*)$")
+# '일시 및 장소' 줄에서 시각과 장소 사이의 군더더기: '(1시간) | 국제처 1층 세미나실' (#6223)
+_PLACE_LEAD = re.compile(
+    r"^[\s,/~\-]*(?:오전|오후)?[\s,/~\-]*"
+    r"(?:\(\s*(?:약\s*)?\d[\d.\s]*(?:시간|분)[^)]{0,8}\)\s*)?[\s,/|｜~\-]*"
+)
+
+
+def _rest_place(when: _When) -> str:
+    match = _REST_PLACE.search(when.rest) or _SLASH_PLACE.match(when.rest)
+    return clean_place(match.group("place")) if match else ""
+
+
 _NEXT_SESSION = re.compile(r"^\s*[/,]\s*(?=(?:오전|오후)?\s*\d{1,2}\s*(?::|시))")
 
 
 def _second_session(when: _When) -> _When | None:
-    """'10:00 - 11:30 / 14:00 - 15:30' 의 두 번째 시간 (gsai-18563).
+    """'10:00 - 11:30 / 14:00 - 15:30' 의 다음 시간 (gsai-18563).
 
     시작과 끝이 모두 있어야 합니다 ('/ 14시 등록', '/ 152동' 은 회차가 아님).
     """
     match = _NEXT_SESSION.match(when.rest)
     if match is None or when.start_time is None or when.end_date is not None:
         return None
-    start, end, _ = parse_time_span(when.rest[match.end() :])
+    start, end, used = parse_time_span(when.rest[match.end() :])
     if start is None or end is None or start <= when.start_time:
         return None
-    return _When(when.start_date, start, None, end, "")
+    return _When(when.start_date, start, None, end, when.rest[match.end() + used :])
 
 
 # ---------------------------------------------------------------------- 장소·링크
@@ -423,7 +442,11 @@ def extract_events(
             qualifier = (when_label.group("q") or "").strip()
             is_schedule = re.fullmatch(r"일\s*정", when_label.group("k"))
             if is_schedule and not re.match(r"행\s*사", qualifier):
-                continue  # '일정' 은 '행사일정' 일 때만 (#6328)
+                # '일정' 은 '행사일정' 일 때만 (#6328). 단, 행사 글에서 날짜로 시작하는
+                # '다. 일정: 2026.11.10.(화)~11.18.(수) 총 9개 세션' 은 행사 기간 (gsai-18575).
+                dates = find_dates(value)
+                if qualifier or not gated or not dates or dates[0].start > 2:
+                    continue
             if qualifier and not _QUAL_EVENT.search(qualifier):
                 continue  # '통제 일시', '작업 일시', '정책평가 일시'
             if qualifier and not (gated or thesis or re.match(r"행\s*사", qualifier)):
@@ -435,13 +458,15 @@ def extract_events(
                 if gated:
                     pending = 6  # '나. 일 시:' 뒤에 회차가 이어짐
                 continue
-            place = ""
-            if "장" in when_label.group("k") and when.rest.strip(" ,/"):
-                place = clean_place(re.sub(r"^[\s,/~\-]*(?:오전|오후)?[\s,/~\-]*", "", when.rest))
+            sessions = [when]
+            while more := _second_session(sessions[-1]):
+                sessions.append(more)  # '10:00-11:30 / 14:00-15:30 / 16:00-17:30'
+            last = sessions[-1]
+            place = _rest_place(last)
+            if "장" in when_label.group("k") and last.rest.strip(" ,/"):
+                place = clean_place(_PLACE_LEAD.sub("", last.rest))
             label = "" if qualifier == "개최" else qualifier[:30]
-            found.append(_event(when, place=place, label=label))
-            if second := _second_session(when):
-                found.append(_event(second, label=label))
+            found.extend(_event(item, place=place, label=label) for item in sessions)
             consumed.add(line)
             continue
         if gated and _PERIOD.match(label):
@@ -468,7 +493,13 @@ def extract_events(
             if hits and hits[0].start <= 2:
                 when = parse_when(value, reference)
                 if when is not None:
-                    found.append(_event(when, label=re.sub(r"\s*개최.*$", "", label)[:30]))
+                    found.append(
+                        _event(
+                            when,
+                            place=_rest_place(when),
+                            label=re.sub(r"\s*개최.*$", "", label)[:30],
+                        )
+                    )
                     consumed.add(line)
 
     # 같은 날 시각 있는 항목이 있으면 종일 항목은 버리고, 시작이 같으면 먼저 나온 것(국문)만.

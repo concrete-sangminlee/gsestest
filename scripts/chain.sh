@@ -32,7 +32,7 @@ json_get() {  # json_get '<python expression on d>'  (stdin: JSON)
 # 환경의 대기 타이머(분). 환경이 없으면(404) 0, 조회 자체가 실패하면(5xx·네트워크) -1.
 RETRY_DELAY="${CHAIN_RETRY_DELAY:-5}"
 wait_timer() {
-  local body err attempt code
+  local body err attempt code absent=0
   err="$(mktemp)"
   for attempt in 1 2 3; do
     if body="$(gh api "repos/${GITHUB_REPOSITORY}/environments/${ENVIRONMENT}" 2>"$err")"; then
@@ -44,6 +44,7 @@ wait_timer() {
     fi
     echo "   (환경 조회 ${attempt}/3: $(head -c 200 "$err" | tr '\n' ' '))" >&2
     if grep -q 'HTTP 404' "$err"; then
+      absent=1
       break
     fi
     [ "$attempt" -lt 3 ] && sleep $((RETRY_DELAY * attempt))
@@ -55,6 +56,12 @@ wait_timer() {
     200) json_get 'max([r.get("wait_timer") or 0 for r in d.get("protection_rules") or [] if r.get("type") == "wait_timer"], default=0)' \
            <"$err" 2>/dev/null || echo -1 ;;
     404) echo 0 ;;
+    403 | 429)
+      # 공유 러너 IP 는 인증 없는 호출 한도에 자주 걸립니다 → 토큰이 404(없음)라고 답했으면 그 답을 씁니다.
+      # 앞서 타이머를 확인한 릴레이(힌트 있음)는 끊지 않도록 '조회 실패'로 둡니다.
+      echo "   (인증 없이 조회: HTTP ${code})" >&2
+      if [ "$absent" -eq 1 ] && [ -z "${CHAIN_WAIT_HINT:-}" ]; then echo 0; else echo -1; fi
+      ;;
     *) echo "   (인증 없이 조회: HTTP ${code})" >&2; echo -1 ;;
   esac
   rm -f "$err"

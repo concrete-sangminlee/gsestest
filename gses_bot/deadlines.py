@@ -139,11 +139,25 @@ _GENERIC_CELLS = {
     "순서",
     "시간",
 }
+_LABEL_COLON = re.compile(r"(?<!\d)[:：]|[:：](?!\d)")  # 시각의 콜론(17:00)은 제외
+# 문장 주어의 조사 ('지원서류는'). '오는 12. 3.까지' 의 '오는' 은 제외
+_TOPIC_PARTICLE = re.compile(r"(?<=[가-힣])(?<![오하되])[은는]\s*[(\[]?$")
+# 그것만으로는 무엇의 마감인지 알 수 없는 말 — 라벨로 쓰지 않습니다 (#6346, #6255)
+_GENERIC_LABELS = {"기간", "일정", "일시", "기한"}
+_PAREN_ROUND = re.compile(
+    r"\(\s*(?:제?\s*(?P<n>\d)\s*차|최종|추가)\s*\)"
+)  # 표의 '(1차)' 칸 (#6255)
+# 두 달 넘는 '지원기간' 은 지원받는(수혜) 기간 (#6224 '2026. 11. 1. ~ 2027. 2. 28.')
+_SUPPORT_TERM = re.compile(r"지원\s*기간")
+SUPPORT_TERM_DAYS = 62
+LABEL_MAX = 40
 _ROUND = re.compile(r"제?\s*\d\s*차(?:\s*\([^)]*\))?")
 _SPACED_PERIOD = re.compile(r"(?<![가-힣])기\s+간(?![가-힣])")  # '기 간' (단, '학기 간' 은 제외)
 _SECTION = re.compile(r"^\s*[❍○●ㅇ]\s*\S")
 _LABEL_PREFIX = re.compile(
-    r"^[\s\-–‧·•*※★☆ㅇ○●◎■□▶►>❍|]*(?:[(（]?\d{1,2}[).）]|[가나다라마바사아자차카타파하][.)]|[①-⑳])?\s*"
+    # 번호 바로 뒤가 숫자면 날짜입니다 ('10.15.(개교기념일)' 의 '10.' 은 목록 번호가 아님, #6235)
+    r"^[\s\-–‧·•*※★☆ㅇ○●◎■□▶►>❍|]*"
+    r"(?:[(（]?\d{1,2}[).）](?!\d)|[가나다라마바사아자차카타파하][.)]|[①-⑳])?\s*"
 )
 
 
@@ -207,6 +221,13 @@ def _parse_time(text: str) -> tuple[int | None, int, int]:
         hour += 12
     if meridiem in {"오전", "am"} and hour == 12:
         hour = 0
+    if (
+        not meridiem
+        and 1 <= hour <= 7
+        and match.group("mi") is None
+        and re.match(r"\s*(?:까지|마감)", text[match.end() :])
+    ):
+        hour += 12  # 마감의 '5시까지' 는 오후 5시
     if hour > 24 or minute > 59:
         return None, 0, 0
     if hour == 24:
@@ -360,15 +381,56 @@ def _range_end(hit: _Hit, start: date) -> date | None:
 
 def _label(line: str, first: _Hit, last: _Hit, context: str, section: str = "") -> str:
     """날짜 앞 문구 → 날짜 뒤 문구 → (표 형식일 때) 소제목·앞 칸 순으로 라벨을 찾습니다."""
-    label = _clean_label(line[: first.start])
+    head = line[: first.start]
+    if section and head.lstrip().startswith((":", "：")):
+        # ': 이외는 10/22(목) 14:00 까지 …' — 앞 항목('3) 신청 서류제출')에 이어지는 줄
+        head = section + head
+    label = _clean_label(head)
+    # '3) 심사 후 최종 서류 제출: 논문심사일 일주일 후까지(최대 2026.12.30.까지)'
+    # — 콜론 앞이 항목 이름입니다 (gsai-18530, gsai-18582)
+    name = _LABEL_COLON.split(label, maxsplit=1)[0].strip()
+    if name and name.replace(" ", "") not in _PERIOD_LABELS:
+        label = name  # '일정: 신청 12. 1.까지' 처럼 콜론 앞이 뜻 없는 말이면 그대로 둡니다
+    # '지원서류는 2026. 12. 15.(화) 17:00까지 도착분에 한하여 …' — 문장의 주어에서 조사를 뗍니다
+    label = _TOPIC_PARTICLE.sub("", label)
+    if _EXCLUDED_DAY.search(label):
+        label = ""  # '※ 10.15.(개교기념일) 제외' 는 이 날짜의 이름이 아님 (#6235)
+    if len(label) > LABEL_MAX:
+        # 날짜 앞이 긴 문장이면 날짜 뒤의 '…까지 서류를 제출' 을 쓰고, 없으면 앞을 다듬습니다.
+        tail = re.sub(r"^[\s,)\]~]*(?:까지\s*)?(?:\[[^\]]{0,12}\]\s*)?", "", line[last.end :])
+        tail = re.split(r"[.(\[<),]", tail, maxsplit=1)[0]
+        action = _STRONG_WORDS.search(tail)
+        label = tail[: action.end()].strip() if action else _cut(label)
+    if _is_generic(label):
+        label = ""
     if not label:
         after = re.sub(r"^[\s,)\]~]*(?:까지\s*)?", "", line[last.end :])
         if after and not after[0].isdigit():
             label = re.split(r"[.(\[<)]", after, maxsplit=1)[0].strip()
     label = _SPACED_PERIOD.sub("기간", label or context)
     if section and _ROUND.fullmatch(label):
-        label = f"{section} · {label}"  # '❍ 신청서 제출기간' 아래의 '- 1차 : …' (#6350)
-    return label[:40]
+        label = _prefixed(section, label)  # '❍ 신청서 제출기간' 아래의 '- 1차 : …' (#6350)
+    return re.sub(r"[\s(\[·:~\-]+$", "", label[:LABEL_MAX])
+
+
+def _is_generic(label: str) -> bool:
+    return _SPACED_PERIOD.sub("기간", label).replace(" ", "") in _GENERIC_LABELS
+
+
+def _cut(label: str) -> str:
+    """긴 문장 머리를 낱말 중간·열린 괄호·조사에서 끝나지 않게 자릅니다."""
+    head = label[:LABEL_MAX]
+    if label[LABEL_MAX] not in " (,[" and head[-1] not in " (,[" and " " in head[24:]:
+        return head[: head.rindex(" ")].rstrip(" ,(") + "…"
+    return _TOPIC_PARTICLE.sub("", head.rstrip(" ,([")).rstrip()
+
+
+def _prefixed(prefix: str, name: str) -> str:
+    """'소제목 · 행 이름'. 길면 구별에 필요한 행 이름을 남기고 소제목 쪽을 줄입니다."""
+    room = LABEL_MAX - len(name) - 3
+    if not prefix or not name or room < 4:
+        return name or prefix
+    return f"{prefix[:room].rstrip()} · {name}"
 
 
 def _join_ranges(lines: list[str], skip_lines: set[str] | frozenset[str]) -> list[str]:
@@ -412,8 +474,10 @@ def extract_deadlines(
     after_date_line = False
     row_cells: list[str] = []  # 이전 날짜 줄 이후의 짧은 칸들 (표의 행 이름) — 성격 판단용
     section = ""  # '1차' 같은 라벨 앞에 붙일 가장 가까운 항목 이름 ('❍ 신청서 제출기간')
+    section_strong = False  # 그 항목 줄에 마감 단어가 있었는지 ('○ 일시: … 마감까지 확인서 제출')
     last_range: tuple[date | None, date, str] | None = None  # 바로 앞 기간 (시작, 끝, 라벨)
     superseded: set[date] = set()  # '연장:' 줄로 밀려난 옛 마감
+    round_group = ""  # 표의 '(1차)' 칸이 속한 묶음 이름 ('수업료 납부')
     for position, raw_line in enumerate(lines):
         is_title = position == len(lines) - 1
         line = normalize_ws(raw_line.replace("～", "~").replace("〜", "~").replace("∼", "~"))
@@ -425,6 +489,7 @@ def extract_deadlines(
             name = _clean_label((line[: hits[0].start] if hits else line).split(":")[0])
             if not _ROUND.fullmatch(name):
                 section = name if len(name) <= 30 else ""
+                section_strong = bool(_STRONG_WORDS.search(line))
         if not hits:
             if _HEADING.match(line) and len(line) <= 60:
                 heading = _clean_label(line)
@@ -480,7 +545,17 @@ def extract_deadlines(
             continue
         if bare_row and not cell and last_cells:
             cell = last_cells[-1]  # 날짜 줄 바로 다음 칸이 행 이름인 표 (#6255)
-        context = " · ".join(filter(None, (heading, cell))) if bare_row else ""
+        if bare_row and (mark := _PAREN_ROUND.fullmatch(cell)):
+            if mark.group("n") == "1" and len(last_cells) > 1:
+                round_group = last_cells[-2]
+            cell = f"{round_group} {cell}".strip()
+        named = "" if _is_generic(heading) else heading
+        context = _prefixed(named, _clean_label(cell)) if bare_row else ""
+        # '○ 일시: 총 3라운드(각 라운드 마감까지 확인서 제출)' 아래의 '- 1차: … 16:00까지' 는
+        # 소제목에 '면접' 이 있어도 마감입니다 (snuai-72)
+        round_deadline = section_strong and bool(
+            _ROUND.fullmatch(_clean_label(line[: hits[0].start]))
+        )
         year_hint: int | None = None
         previous_date: date | None = None  # 같은 줄의 바로 앞 날짜
         previous_explicit = False
@@ -503,7 +578,7 @@ def extract_deadlines(
                 continue  # 기간의 시작일·'…부터' 는 마감이 아님
 
             strength = 0
-            if _UNTIL.match(line[hit.end :]) and (strong or not is_event):
+            if _UNTIL.match(line[hit.end :]) and (strong or not is_event or round_deadline):
                 strength = 3  # '…까지', '…마감'
             elif (ends_range or tilde_before) and (strong or not is_event):
                 strength = 2  # 기간의 끝
@@ -513,6 +588,13 @@ def extract_deadlines(
                 continue
             if strength == 1 and _EXCLUDED_DAY.search(line):
                 continue
+            if (
+                range_start is not None
+                and (resolved - range_start).days > SUPPORT_TERM_DAYS
+                and not strong
+                and _SUPPORT_TERM.search(f"{cells_text} {line}" if bare_row else line)
+            ):
+                continue
             if resolved < reference or resolved > reference + timedelta(days=400):
                 continue
 
@@ -521,7 +603,12 @@ def extract_deadlines(
                 resolved, time(hit.hour, hit.minute) if has_time else time(23, 59), tzinfo=KST
             )
             first_hit = hits[index - 1] if ends_range else hit
-            label = _label(line, first_hit, hit, context, section)
+            prefix = section
+            if section.replace(" ", "") in _PERIOD_LABELS and heading:
+                # '○ 일시' 는 이름이 아니므로 소제목('□ 심층구술면접(…): …')의 이름을 씁니다
+                prefix = heading.split(":")[0].strip()[:30]
+            # 제목은 알림에 늘 함께 나오므로 라벨로 되풀이하지 않습니다 (#5953, gsai-18674)
+            label = "" if is_title else _label(line, first_hit, hit, context, prefix)
             if range_start is not None:
                 if (
                     label == "연장"
@@ -556,7 +643,10 @@ def _merge(
     if previous is None:
         return current
     (old_strength, old), (new_strength, new) = previous, current
-    winner, other = (new, old) if new_strength > old_strength else (old, new)
+    if old_strength >= 2 and old.label:
+        winner, other = old, new  # 둘 다 확실한 마감이면 먼저 나온 줄(본 일정)의 라벨 (#6213)
+    else:
+        winner, other = (new, old) if new_strength > old_strength else (old, new)
     label = winner.label or other.label
     if winner.has_time:
         at, has_time = winner.at, True
@@ -586,7 +676,7 @@ def fmt_dday(days: int) -> str:
 
 
 # 추출 규칙이 바뀌면 올립니다. 규칙 변경으로 달라진 마감은 '마감 변경' 알림 없이 조용히 갱신됩니다.
-RULES_VERSION = 9
+RULES_VERSION = 10
 # 캘린더 링크의 제목 길이: 한글은 URL 인코딩으로 약 9배 길어지므로 짧게
 # (Slack section 3000자 안에 링크가 온전히 들어가게)
 GCAL_TEXT_MAX = 80
@@ -603,11 +693,16 @@ def diff_deadlines(
     old_at = {deadline.at for deadline in old}
     new_at = {deadline.at for deadline in new}
     vanished = [deadline for deadline in old if deadline.at not in new_at]
+    appeared = [d for d in new if d.at not in old_at and d.at >= now]
+    lone = sum(not d.label for d in appeared) == sum(not d.label for d in vanished) == 1
     changes: list[tuple[Deadline | None, Deadline]] = []
     for deadline in new:
         if deadline.at in old_at or deadline.at < now:
             continue
-        previous = next((d for d in vanished if d.label and d.label == deadline.label), None)
+        # 라벨 없는 마감은 사라진 것과 새로 생긴 것이 하나씩일 때만 같은 마감의 이동으로 봅니다.
+        previous = next(
+            (d for d in vanished if d.label == deadline.label and (d.label or lone)), None
+        )
         if previous is not None:
             vanished.remove(previous)
         changes.append((previous, deadline))

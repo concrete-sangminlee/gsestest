@@ -85,7 +85,7 @@ GSES_DISPATCH_TOKEN=github_pat_여기에_붙여넣기 scripts/trigger_bot.sh
 
 v1 처럼 GitHub 스케줄이 조용히 멈추면 봇 스스로는 알릴 방법이 없습니다. 외부 감시 서비스를 붙이면 신호가 끊겼을 때 메일을 받을 수 있습니다.
 
-1. [healthchecks.io](https://healthchecks.io) (무료) 에서 Check 를 만들고 Period `30 minutes`, Grace `2 hours` 정도로 설정
+1. [healthchecks.io](https://healthchecks.io) (무료) 에서 Check 를 만들고 Period `30 minutes`, Grace `2 hours` 정도로 설정 (릴레이나 외부 cron 으로 30분 간격을 만든 경우. 예약 실행만 쓰면 공백이 하루까지 벌어지므로 Period `6 hours`, Grace `1 day`)
 2. Ping URL(`https://hc-ping.com/…`)을 Secret `GSES_HEARTBEAT_URL` 로 등록
 
 매 실행이 끝나면 성공 시 그 URL, 실패 시 `…/fail` 을 호출합니다. healthchecks.io 외에 GET 핑을 받는 서비스(Better Stack, Uptime Kuma push 등)도 쓸 수 있습니다.
@@ -103,21 +103,32 @@ v1 처럼 GitHub 스케줄이 조용히 멈추면 봇 스스로는 알릴 방법
       "board": "notice", "title": "…(목록 제목)", "full_title": "…", "category": "학사 논문",
       "posted": "2026-11-02", "first_seen": "…",
       "deadlines": [{ "at": "2026-11-27T17:00+09:00", "label": "논문 프로포절 신청서 제출", "has_time": true }],
-      "rules": 8, "checked_at": "…",
+      "rules": 10, "checked_at": "…",
       "reminded": ["2026-11-27T17:00+09:00|1"],
-      "event_rules": 3
+      "event_rules": 5
     },
     "6307": {
       "board": "seminars", "title": "[환경대학원 제260차 콜로키움] …", "posted": "2026-11-10", "first_seen": "…",
       "events": [{ "start": "2026-11-16T10:00+09:00", "end": "2026-11-16T12:50+09:00", "all_day": false, "place": "82동 113호" }],
-      "event_rules": 3,
+      "event_rules": 5,
       "event_reminded": ["2026-11-16T10:00+09:00|1"]
     }
   },
   "health": { "consecutive_failures": 0, "alert_sent": false, "last_error": null },
-  "digest": { "last_sent_at": "2026-11-09T08:41:00+09:00" }
+  "digest": { "last_sent_at": "2026-11-09T08:41:00+09:00" },
+  "rules": { "deadlines": 10, "events": 5 }
 }
 ```
+
+글 항목에 잠깐 붙었다 사라지는 표시 (손으로 고칠 일은 없습니다):
+
+| 키 | 뜻 | 사라지는 때 |
+|---|---|---|
+| `detail_pending` | 카드를 보낼 때 상세를 못 읽음 (값 = 다시 시도한 횟수) | 상세를 읽거나 8번 실패 |
+| `change_pending` | 바뀐 마감·행사를 알리려다 Slack 전송 실패 | 다음 실행에서 알린 뒤 |
+| `rescan` | 추출 규칙이 바뀌어 새 규칙으로 다시 읽을 글 | 다시 읽거나 3번 실패 |
+| `dates_added_at` | 카드를 보낸 뒤에 알게 된 일정 (리마인더를 건너뛰지 않음) | 일정이 정리될 때 |
+| `detail_failures` · `detail_failed_at` | 일정이 남은 글의 상세 읽기 연속 실패 횟수와 마지막으로 센 시각 (하루에 한 번만 셈) | 읽으면 지움, 3번이면 일정 삭제 |
 
 - **초기화**: `bot-state` 브랜치를 삭제하거나 `mode: init` 실행 → 다음 실행은 알림 없이 기준점부터 다시 시작
 - **되돌리기**: `bot-state` 브랜치에서 이전 커밋으로 되돌리면 그 이후 글이 다시 전송됩니다
@@ -136,7 +147,7 @@ v1 처럼 GitHub 스케줄이 조용히 멈추면 봇 스스로는 알릴 방법
 | 캘린더에 안 보임 | Google Calendar 는 구독 캘린더를 몇 시간~하루 간격으로 새로 읽습니다. `.ics` 주소를 브라우저로 열어 최신인지 확인 |
 | 마감이 이상하게 잡힘 | `python -m gses_bot preview --bbsidx <번호>` 로 카드의 ⏰ 줄 확인. 표기 예시를 이슈로 남겨 주시면 규칙에 추가합니다 |
 | 첫 실행인데 아무것도 안 옴 | 정상입니다. 첫 실행은 기준점만 저장합니다. 미리 보려면 `mode: test-post` |
-| 🚨 장애 알림 | 실행 로그의 오류 확인. `구조를 찾을 수 없습니다`·`1쪽에 글이 없습니다` 는 사이트 점검·개편 → 계속되면 `gses_bot/scraper.py` 셀렉터 수정 |
+| 🚨 장애 알림 | 실행 로그의 오류 확인. `찾을 수 없습니다`·`해석하지 못했습니다`·`형식(rss > channel)이 아닙니다`·`1쪽에 글이 없습니다` 는 사이트 점검·개편 → 계속되면 `gses_bot/scraper.py` 셀렉터 수정 |
 | Slack 전송 실패 + `💡` 안내 | 로그의 💡 줄이 할 일입니다. `no_service`/`invalid_token` = 웹훅 삭제 → 새 웹훅으로 `SLACK_WEBHOOK_URL` 교체, `channel_is_archived` = 채널 복원 |
 | 지금 상태가 궁금함 | **Run workflow** → `mode: status`: 실행 요약(Summary)에 다가오는 마감·행사, 다음 브리핑, 장애 상태가 표로 나옵니다 |
 | 세미나 일시가 안 보임 | 일시가 포스터 이미지에만 있는 글은 읽지 못합니다. 본문 표기 예시를 이슈로 남겨 주세요 (`preview --bbsidx <번호>`) |

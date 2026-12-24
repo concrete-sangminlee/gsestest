@@ -6,7 +6,7 @@ from datetime import datetime
 
 import pytest
 
-from gses_bot.bot import EXIT_FAILURE, EXIT_OK, Bot, has_images
+from gses_bot.bot import EXIT_FAILURE, EXIT_OK, Bot, RunReport, has_images
 from gses_bot.deadlines import RULES_VERSION
 from gses_bot.events import EVENT_RULES_VERSION
 from gses_bot.models import AISummary
@@ -1078,3 +1078,355 @@ def test_failed_event_reminder_stops_the_digest(settings, scraper):
     report = bot_at(settings, scraper, at(11, 9, 11, 0), slack).run()
     assert report.event_reminders and report.slack_down
     assert slack.attempts == 1 and not report.digest_sent
+
+
+# ---------------------------------------------------------------------- 다시 읽기 주기
+def detail_reads(session, bbsidx: str = "6298") -> int:
+    return sum(1 for url, _ in session.calls if url.endswith(f"bbsidx={bbsidx}"))
+
+
+def test_imminent_deadline_is_reread_every_run(settings, scraper, session):
+    """마감 이틀 전부터는 하루 한 번이 아니라 실행마다 읽어 막판 연장을 잡습니다."""
+    baseline(settings, scraper)
+    bot_at(settings, scraper, at(11, 20, 9, 0), FakeSlack()).run()
+    session.calls.clear()
+    bot_at(settings, scraper, at(11, 20, 15, 0), FakeSlack()).run()  # 일주일 전: 하루 한 번
+    assert detail_reads(session) == 0
+
+    bot_at(settings, scraper, at(11, 26, 9, 0), FakeSlack()).run()
+    session.calls.clear()
+    bot_at(settings, scraper, at(11, 26, 10, 0), FakeSlack()).run()  # 3시간 안에는 다시 읽지 않음
+    assert detail_reads(session) == 0
+    move_proposal_deadline(session)
+    slack = FakeSlack()
+    bot_at(settings, scraper, at(11, 26, 13, 0), slack).run()
+    assert detail_reads(session) == 1
+    assert change_texts(slack)[0].startswith("📅 마감 일정 변경")
+
+
+def test_extension_after_the_deadline_is_caught_once(settings, scraper, session):
+    """마감이 지난 뒤 본문만 고쳐 연장한 공지: 반나절 뒤 한 번 더 읽어 알립니다."""
+    baseline(settings, scraper)
+    state = State.load(settings.state_file)
+    entry = state.seen["6298"]
+    entry["deadlines"] = entry["deadlines"][:1]  # 11/27 17:00 하나만 남김
+    entry["checked_at"] = at(11, 27, 15, 0).isoformat()
+    state.save(settings.state_file, NOW)
+    page = session.pages[DETAIL_6298]
+    keep = page.split("11. 27.(금)")
+    session.pages[DETAIL_6298] = re.sub(r"\d+\.\s*\d+\.\s*\([월화수목]\)", "추후 공지", page)
+    assert len(keep) > 1 and "11. 27.(금)" in session.pages[DETAIL_6298]
+
+    session.calls.clear()
+    bot_at(settings, scraper, at(11, 27, 20, 0), FakeSlack()).run()  # 지난 지 3시간: 아직
+    assert detail_reads(session) == 0
+    move_proposal_deadline(session)
+    slack = FakeSlack()
+    report = bot_at(settings, scraper, at(11, 28, 9, 0), slack).run()
+    assert detail_reads(session) == 1
+    assert (27, 1) in [(o.at.day, n.at.day) for _, o, n in report.deadline_changes if o]
+    assert change_texts(slack)[0].startswith("📅 마감 일정 변경")
+
+    session.calls.clear()
+    session.pages[DETAIL_6298] = session.pages[DETAIL_6298].replace("12. 1.(화)", "11. 27.(금)")
+    state = State.load(settings.state_file)
+    state.seen["6298"]["deadlines"] = state.seen["6298"]["deadlines"][:1]
+    state.seen["6298"]["deadlines"][0]["at"] = "2026-11-27T17:00+09:00"
+    state.save(settings.state_file, NOW)
+    bot_at(settings, scraper, at(11, 28, 13, 0), FakeSlack()).run()  # 이미 한 번 확인함
+    assert detail_reads(session) == 0
+
+
+def test_new_rules_rescan_recent_posts_silently(settings, scraper, session):
+    """추출 규칙이 좋아지면 이미 지나간 최근 글에서도 새 마감을 찾습니다 (알림 없이)."""
+    baseline(settings, scraper)
+    state = State.load(settings.state_file)
+    assert state.rules == {"deadlines": RULES_VERSION, "events": EVENT_RULES_VERSION}
+    state.rules = {"deadlines": RULES_VERSION - 1, "events": EVENT_RULES_VERSION}
+    for key in ("deadlines", "rules", "checked_at"):  # 옛 규칙으로는 마감을 못 찾았던 글
+        state.seen["6298"].pop(key)
+    state.save(settings.state_file, NOW)
+
+    settings.deadline_recheck_max = 50
+    slack = FakeSlack()
+    report = make_bot(settings, scraper, slack).run()
+    data = saved(settings)
+    assert data["seen"]["6298"]["deadlines"] and data["seen"]["6298"]["dates_added_at"]
+    assert "rescan" not in data["seen"]["6298"]
+    assert notices(slack) == [] and report.deadline_changes == []
+
+    for _ in range(2):  # 가짜 사이트에 상세가 없는 글들은 세 번 시도하고 그만둠
+        make_bot(settings, scraper, FakeSlack()).run()
+    assert not any("rescan" in entry for entry in saved(settings)["seen"].values())
+    session.calls.clear()
+    scraper.request_count = 0
+    again = make_bot(settings, scraper, FakeSlack()).run()
+    assert again.requests == 2 and not again.state_saved
+
+    eve = FakeSlack()
+    bot_at(settings, scraper, at(11, 26, 9, 0), eve).run()
+    assert len(reminder_texts(eve)) == 1
+
+
+def test_rescan_gives_up_on_deleted_posts(settings, scraper, session):
+    baseline(settings, scraper)
+    state = State.load(settings.state_file)
+    state.rules = {}
+    state.save(settings.state_file, NOW)
+    settings.deadline_recheck_max = 50
+    for _ in range(4):
+        make_bot(settings, scraper, FakeSlack()).run()
+    assert not any("rescan" in entry for entry in saved(settings)["seen"].values())
+
+
+def test_rescan_waits_out_a_site_outage(settings, scraper, session):
+    baseline(settings, scraper)
+    state = State.load(settings.state_file)
+    state.rules = {}
+    state.save(settings.state_file, NOW)
+    settings.deadline_recheck_max = 50
+    session.fail.add(f"{BASE}/news/notice/seminars")
+    for _ in range(4):
+        make_bot(settings, scraper, FakeSlack()).run()
+    pending = [k for k, entry in saved(settings)["seen"].items() if "rescan" in entry]
+    assert pending  # 장애 중에 읽지 못한 글은 표시를 유지
+
+
+def keep_only_the_proposal_deadline(session) -> None:
+    """6298 본문에 마감이 11/27 17:00 하나만 남게 합니다."""
+    page = session.pages[DETAIL_6298].replace("2026.12.4.(금)", "추후 공지")
+    session.pages[DETAIL_6298] = re.sub(r"\d+\.\s*\d+\.\s*\([월수]\)", "추후 공지", page)
+
+
+def test_unsent_extension_is_retried_when_no_other_deadline_remains(settings, scraper, session):
+    """마감이 하나뿐인 글: 연장 알림이 실패한 사이 옛 마감이 지나도 다음 실행이 바로 알립니다."""
+    keep_only_the_proposal_deadline(session)
+    baseline(settings, scraper)
+    assert len(saved(settings)["seen"]["6298"]["deadlines"]) == 1
+    move_proposal_deadline(session)
+    failed = bot_at(settings, scraper, at(11, 27, 16, 0), FakeSlack(fail_on=1)).run()
+    assert failed.deadline_changes and failed.slack_down
+
+    later, eve = FakeSlack(), FakeSlack()
+    bot_at(settings, scraper, at(11, 27, 18, 0), later).run()  # 17:00 마감은 지남
+    assert len(change_texts(later)) == 1
+    bot_at(settings, scraper, at(11, 30, 9, 0), eve).run()
+    assert reminder_texts(eve)[0].startswith("⏰ 내일 마감")
+
+
+def test_unsent_event_change_is_announced_after_the_old_time(settings, scraper, session):
+    """행사 연기 알림이 실패한 사이 옛 시각이 지나도, 다음 실행이 새 일정을 알립니다."""
+    bot_at(settings, scraper, at(11, 2, 10, 0), FakeSlack()).run()  # 기준점: 11/04 15:00~17:00
+    moved = session.pages[SEMINAR].replace("11. 04.(수) 15:00", "11. 11.(수) 15:00", 1)
+    assert moved != session.pages[SEMINAR]
+    session.pages[SEMINAR] = moved
+    failed = bot_at(settings, scraper, at(11, 4, 14, 0), FakeSlack(fail_on=1)).run()
+    assert failed.event_changes and failed.slack_down
+    assert saved(settings)["seen"]["6290"]["events"][0]["start"] == "2026-11-04T15:00+09:00"
+
+    retry = FakeSlack()
+    bot_at(settings, scraper, at(11, 4, 18, 0), retry).run()  # 옛 행사(~17:00)는 이미 끝남
+    assert [m["text"] for m in retry.messages if m["text"].startswith("🕒 행사 일정 변경")]
+    assert saved(settings)["seen"]["6290"]["events"][0]["start"] == "2026-11-11T15:00+09:00"
+
+
+def stale_rules(settings, *, forget_dates_of: str | None = None) -> None:
+    state = State.load(settings.state_file)
+    state.rules = {"deadlines": RULES_VERSION - 1, "events": EVENT_RULES_VERSION}
+    if forget_dates_of:
+        for key in ("deadlines", "rules", "checked_at"):
+            state.seen[forget_dates_of].pop(key)
+    state.save(settings.state_file, NOW)
+    settings.deadline_recheck_max = 50
+
+
+def test_rescan_retries_a_post_that_could_not_be_read_once(settings, scraper, session):
+    """다시 읽기가 한 번 실패했다고 포기하지 않습니다 (게시판 목록은 정상, 이 글만 잠깐 안 읽힘)."""
+    baseline(settings, scraper)
+    stale_rules(settings, forget_dates_of="6298")
+    session.fail.add(DETAIL_6298)
+    make_bot(settings, scraper, FakeSlack()).run()
+    assert saved(settings)["seen"]["6298"]["rescan"] == 1
+    session.fail.clear()
+    make_bot(settings, scraper, FakeSlack()).run()
+    entry = saved(settings)["seen"]["6298"]
+    assert entry["deadlines"] and "rescan" not in entry
+
+
+def test_rescan_does_not_rush_the_deletion_of_a_dated_post(settings, scraper, session):
+    """일정이 남은 글은 규칙이 바뀐 뒤에도 하루 간격으로만 실패를 셉니다 (연속 3번 실행 ≠ 사흘)."""
+    baseline(settings, scraper)
+    stale_rules(settings)
+    session.fail.add(DETAIL_6298)
+    for hour in (14, 18, 22):
+        bot_at(settings, scraper, at(11, 5, hour, 0), FakeSlack()).run()
+    entry = saved(settings)["seen"]["6298"]
+    assert entry["deadlines"] and entry["detail_failures"] == 1 and "rescan" not in entry
+
+
+def test_unreadable_detail_waits_out_a_site_outage(settings, scraper, session):
+    """사이트 장애 중의 실패는 '상세를 못 읽은 새 글'의 재시도 횟수로 세지 않습니다."""
+    baseline(settings, scraper, forget=["6298"])
+    session.fail.add(DETAIL_6298)
+    make_bot(settings, scraper, FakeSlack()).run()  # 카드는 보냈지만 상세는 못 읽음
+    session.fail.add(f"{BASE}/news/notice/seminars")
+    for _ in range(10):
+        make_bot(settings, scraper, FakeSlack()).run()
+    assert "detail_pending" in saved(settings)["seen"]["6298"]
+    session.fail.clear()
+    make_bot(settings, scraper, FakeSlack()).run()
+    assert saved(settings)["seen"]["6298"]["deadlines"]
+
+
+def test_overflow_posts_still_get_their_deadlines_and_reminders(settings, scraper):
+    """상한을 넘어 '외 N건'으로만 알린 글도 상세를 읽어 마감을 기록하고 리마인더를 보냅니다."""
+    baseline(settings, scraper, forget=NEW_NOTICE)
+    settings.max_posts_per_run = 1
+    slack = FakeSlack()
+    report = make_bot(settings, scraper, slack).run()
+    assert sent_ids(slack) == ["6303"] and "6298" in [p.bbsidx for p in report.overflow]
+    entry = saved(settings)["seen"]["6298"]
+    assert entry["deadlines"][0]["at"] == "2026-11-27T17:00+09:00" and "detail_pending" not in entry
+
+    eve = FakeSlack()
+    bot_at(settings, scraper, at(11, 26, 9, 0), eve).run()
+    assert len(reminder_texts(eve)) == 1
+
+
+def test_extension_after_the_deadline_survives_a_long_gap_between_runs(settings, scraper, session):
+    """실행이 하루 넘게 비어도(실측 최대 26시간) 마감 뒤 연장을 놓치지 않습니다."""
+    keep_only_the_proposal_deadline(session)
+    baseline(settings, scraper)
+    state = State.load(settings.state_file)
+    state.seen["6298"]["checked_at"] = at(11, 27, 15, 0).isoformat()
+    state.save(settings.state_file, NOW)
+    move_proposal_deadline(session)
+    slack = FakeSlack()
+    report = bot_at(settings, scraper, at(11, 29, 9, 0), slack).run()  # 마감 40시간 뒤
+    assert [(o.at.day, n.at.day) for _, o, n in report.deadline_changes] == [(27, 1)]
+    assert len(change_texts(slack)) == 1
+
+
+# ---------------------------------------------------------------------- 일정·알림을 잃지 않기
+def test_detail_outage_of_a_few_hours_keeps_imminent_deadlines(settings, scraper, session):
+    """목록은 되고 상세만 몇 시간 막힌 경우: 세 번 연속 실행에서 실패해도 마감을 지우지 않습니다."""
+    baseline(settings, scraper)
+    bot_at(settings, scraper, at(11, 26, 8, 30), FakeSlack()).run()
+    session.fail.add(DETAIL_6298)
+    for hour in (12, 16, 20, 23):
+        bot_at(settings, scraper, at(11, 26, hour, 0), FakeSlack()).run()
+    entry = saved(settings)["seen"]["6298"]
+    assert len(entry["deadlines"]) == 4 and entry["detail_failures"] == 1
+
+    session.fail.clear()
+    bot_at(settings, scraper, at(11, 27, 3, 0), FakeSlack()).run()
+    assert "detail_failures" not in saved(settings)["seen"]["6298"]
+    assert "detail_failed_at" not in saved(settings)["seen"]["6298"]
+    eve = FakeSlack()
+    bot_at(settings, scraper, at(12, 3, 9, 0), eve).run()
+    assert "사유서 제출일" in reminder_texts(eve)[0]
+
+
+def test_failed_check_after_the_deadline_is_retried(settings, scraper, session):
+    """마감 뒤 확인이 한 번 실패해도 사흘 안에는 다시 읽어 연장을 알립니다."""
+    keep_only_the_proposal_deadline(session)
+    baseline(settings, scraper)
+    state = State.load(settings.state_file)
+    state.seen["6298"]["checked_at"] = at(11, 27, 15, 0).isoformat()
+    state.save(settings.state_file, NOW)
+    move_proposal_deadline(session)
+    session.fail.add(DETAIL_6298)
+    bot_at(settings, scraper, at(11, 28, 9, 0), FakeSlack()).run()
+    session.fail.clear()
+    slack = FakeSlack()
+    bot_at(settings, scraper, at(11, 28, 13, 0), slack).run()
+    assert len(change_texts(slack)) == 1
+
+
+def test_title_change_seen_first_by_a_recheck_is_still_announced(settings, scraper, session):
+    """목록 수집이 실패한 실행에서 상세만 다시 읽어도, 다음 실행이 제목 변경을 알립니다."""
+    baseline(settings, scraper)
+    listing = f"{BASE}/news/notice/notice"
+    old = saved(settings)["seen"]["6298"]["title"]
+    for url in (listing, DETAIL_6298):
+        assert old in session.pages[url]
+        session.pages[url] = session.pages[url].replace(old, f"{old} (기한 연장)")
+    bot = bot_at(settings, scraper, at(11, 5, 14, 0), FakeSlack())
+    state = State.load(settings.state_file)
+    post = scraper.fetch_post("notice", "6298")  # 목록 스캔보다 먼저 새 제목을 본 상황
+    bot._extract_deadlines(post, at(11, 5, 14, 0))
+    entry = state.seen["6298"]
+    entry["checked_at"] = at(11, 4, 9, 0).isoformat()
+    bot._recheck_deadlines(state, RunReport(), at(11, 5, 14, 0), False)
+    state.save(settings.state_file, at(11, 5, 14, 0))
+    assert entry["checked_at"].startswith("2026-11-05")
+
+    slack = FakeSlack()
+    bot_at(settings, scraper, at(11, 5, 18, 0), slack).run()
+    assert "✏" in change_kinds(slack)
+
+
+def test_reminder_is_not_repeated_when_wiped_dates_come_back(settings, scraper):
+    baseline(settings, scraper)
+    bot_at(settings, scraper, at(11, 26, 9, 0), FakeSlack()).run()
+    state = State.load(settings.state_file)
+    kept = state.seen["6298"].pop("deadlines")
+    state.prune_deadlines(at(11, 26, 10, 0))
+    state.seen["6298"]["deadlines"] = kept
+    state.save(settings.state_file, at(11, 26, 10, 0))
+    slack = FakeSlack()
+    bot_at(settings, scraper, at(11, 26, 14, 0), slack).run()
+    assert reminder_texts(slack) == []
+    state.prune_deadlines(at(12, 31, 9, 0))  # 한 달이 지나면 기록도 정리
+    assert "2026-11-27T17:00+09:00|1" not in state.seen["6298"].get("reminded", [])
+
+
+@pytest.mark.parametrize("phase", ["_send_event_reminders", "_update_health"])
+def test_crash_after_sending_does_not_repeat_messages(settings, scraper, monkeypatch, phase):
+    """알림을 보낸 뒤 실행이 끊겨도 다음 실행이 같은 제목 변경·리마인더를 다시 보내지 않습니다."""
+    baseline(settings, scraper)
+    rename_6298(settings)
+
+    def crash(*args, **kwargs):
+        raise RuntimeError("실행 중단")
+
+    first, second = FakeSlack(), FakeSlack()
+    with monkeypatch.context() as patch:
+        patch.setattr(Bot, phase, crash)
+        with pytest.raises(RuntimeError):
+            bot_at(settings, scraper, at(11, 26, 9, 0), first).run()
+    assert change_kinds(first) == ["✏"] and len(reminder_texts(first)) == 1
+    bot_at(settings, scraper, at(11, 26, 9, 30), second).run()
+    assert change_kinds(second) == [] and reminder_texts(second) == []
+
+
+def test_unreachable_board_is_not_reread_and_reminders_still_go(settings, scraper, session):
+    """목록이 응답하지 않는 사이트의 상세까지 기다리다 실행 제한 시간을 넘기지 않습니다."""
+    baseline(settings, scraper)
+    session.fail.add(f"{BASE}/news/notice/notice")
+    session.calls.clear()
+    slack = FakeSlack()
+    bot_at(settings, scraper, at(11, 26, 9, 0), slack).run()
+    assert detail_reads(session) == 0
+    assert len(reminder_texts(slack)) == 1
+
+
+def test_title_change_filter_uses_the_full_title(settings, scraper, session):
+    baseline(settings, scraper)
+    rename_6298(settings)
+    title = saved(settings)["seen"]["6298"].get("full_title") or ""
+    session.pages[DETAIL_6298] = re.sub(
+        r"(\(Master/Dept\. of Environmental Management\))",
+        r"\1 꼬리말키워드",
+        session.pages[DETAIL_6298],
+    )
+    assert "꼬리말키워드" not in title
+    settings.include_keywords = ("꼬리말키워드",)
+    slack = FakeSlack()
+    bot_at(settings, scraper, at(11, 5, 9, 0), slack).run()
+    assert change_kinds(slack)[:1] == ["✏"]
+
+
+def test_summary_says_state_was_saved_when_only_a_card_was_sent(settings, scraper):
+    baseline(settings, scraper, forget=["6301"])
+    assert make_bot(settings, scraper, FakeSlack()).run().state_saved

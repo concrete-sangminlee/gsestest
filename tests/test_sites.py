@@ -472,17 +472,6 @@ def test_seminar_schedule_reaches_calendar_and_reminder(settings):
     assert [m["text"][:4] for m in slack.messages] == ["🕒 내일"]
 
 
-def test_seminar_list_outage_keeps_recorded_events(settings):
-    settings.boards = ("gsai",)
-    session = FakeSession(site_pages())
-    gsai_bot(settings, session, datetime(2026, 12, 1, 23, 0, tzinfo=KST)).run()
-    session.fail.add(SEMINARS)
-    slack = FakeSlack()
-    report = gsai_bot(settings, session, datetime(2026, 12, 3, 7, 0, tzinfo=KST), slack).run()
-    assert report.exit_code == EXIT_OK
-    assert seen(settings, "gsai-18635")["events"]
-
-
 def test_calendar_folds_the_same_notice_from_two_sites(settings):
     settings.boards = ("notice", "gsai")
     now = datetime(2026, 12, 14, 9, 0, tzinfo=KST)
@@ -523,14 +512,70 @@ def test_cancelled_title_wins_even_without_the_seminar_list(settings):
     assert not [m for m in slack.messages if m["text"].startswith("🕒 내일")]
 
 
-def test_far_ahead_seminar_is_kept(settings):
+VIEW_18635 = (
+    '<div class="board_type_view"><div class="board_view_header">'
+    '<em class="cate">세미나 게시판</em>'
+    '<strong class="tit">[IPAI Seminar] Human-Centered Edge AI: From Robotics to AR Glasses</strong>'
+    '<p class="info"><span class="date">2026-12-01</span></p></div>'
+    '<div class="board_view_content"><p>김예린 박사님이 세미나를 진행합니다.</p></div></div>'
+)
+
+
+def test_unreadable_seminar_list_does_not_erase_a_recorded_seminar(settings):
+    """보기 화면은 읽히는데 세미나 목록만 막힌 실행: 기록된 일시를 지우지 않고 리마인더도 보냅니다."""
     settings.boards = ("gsai",)
     session = FakeSession(site_pages())
+    session.pages[f"{GSAI}{GSAI_VIEW}18635"] = VIEW_18635
     gsai_bot(settings, session, datetime(2026, 12, 1, 9, 0, tzinfo=KST)).run()
+    session.fail.add(SEMINARS)
+    session.calls.clear()
+    slack = FakeSlack()
+    report = gsai_bot(settings, session, datetime(2026, 12, 2, 10, 0, tzinfo=KST), slack).run()
+    assert report.rechecked == 1 and SEMINARS in [url for url, _ in session.calls]
+    assert seen(settings, "gsai-18635")["events"][0]["start"] == "2026-12-03T13:00+09:00"
+    assert [m["text"][:4] for m in slack.messages] == ["🕒 내일"]
+
+
+def test_old_seminar_post_keeps_its_far_ahead_event(settings):
+    """60일 넘은 글은 목록을 찾지 않지만, 다시 읽어도 기록된 (아직 남은) 일정은 그대로입니다."""
+    settings.boards = ("gsai",)
+    session = FakeSession(site_pages())
+    session.pages[f"{GSAI}{GSAI_VIEW}18635"] = VIEW_18635
+    start = datetime(2026, 12, 1, 9, 0, tzinfo=KST)
+    gsai_bot(settings, session, start).run()
     state = State.load(settings.state_file)
     entry = state.seen["gsai-18635"]
     entry["posted"] = "2026-09-01"
     entry["events"][0].update(start="2026-12-15T13:00+09:00", end="2026-12-15T14:00+09:00")
-    state.save(settings.state_file, datetime(2026, 12, 1, 9, 0, tzinfo=KST))
-    gsai_bot(settings, session, datetime(2026, 12, 3, 9, 0, tzinfo=KST)).run()
-    assert seen(settings, "gsai-18635")["events"]
+    state.save(settings.state_file, start)
+    report = gsai_bot(settings, session, datetime(2026, 12, 3, 9, 0, tzinfo=KST)).run()
+    assert report.rechecked == 1
+    assert seen(settings, "gsai-18635")["events"][0]["start"] == "2026-12-15T13:00+09:00"
+
+
+def test_cancelled_title_cancels_a_seminar_that_is_still_listed(settings):
+    """제목에 [취소] 가 붙고 세미나 목록에는 일정이 그대로인 경우: 취소로 알리고 리마인더는 보내지 않음."""
+    settings.boards = ("gsai",)
+    session = FakeSession(site_pages())
+    gsai_bot(settings, session, datetime(2026, 12, 1, 9, 0, tzinfo=KST)).run()
+    feed = session.pages[f"{GSAI}/feed/"]
+    session.pages[f"{GSAI}/feed/"] = feed.replace("<title>[IPAI", "<title>[취소] [IPAI")
+    slack = FakeSlack()
+    gsai_bot(settings, session, datetime(2026, 12, 1, 18, 0, tzinfo=KST), slack).run()
+    assert seen(settings, "gsai-18635")["events"][0].get("cancelled") is True
+    assert [m for m in slack.messages if m["text"].startswith("🕒 행사 일정 변경")]
+    eve = FakeSlack()
+    gsai_bot(settings, session, datetime(2026, 12, 2, 9, 0, tzinfo=KST), eve).run()
+    assert not [m for m in eve.messages if m["text"].startswith("🕒 내일")]
+
+
+def test_seminar_list_skips_rows_it_cannot_date():
+    """날짜가 없거나 읽을 수 없는 행 하나 때문에 나머지 세미나 일정(과 실행 전체)을 잃지 않습니다."""
+    html = fixture("gsai_seminars.html")
+    undated = html.replace("<em>2026.12</em>", "", 1)  # 첫 행: 날짜 칸 없음
+    undated = undated.replace("<em>2026.12</em>", "<em>미정</em>", 1)  # 둘째 행: 읽을 수 없는 날짜
+    events = parse_seminar_list(undated, GSAI_BOARD)
+    assert set(events) == {"gsai-18635", "gsai-18601", "gsai-18560"}  # 18669·18664 만 건너뜀
+    untimed = html.replace('<span class="seminar_time">10:00 ~ 10:50</span>', "", 1)
+    event = parse_seminar_list(untimed, GSAI_BOARD)["gsai-18669"]
+    assert event.all_day and fmt_event_time(event) == "12.29 (화)"

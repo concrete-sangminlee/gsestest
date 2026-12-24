@@ -30,6 +30,15 @@ from gses_bot.models import Post
 
 STATE_VERSION = 2
 PAST_RETENTION_DAYS = 30
+# 이틀 안으로 다가온 일정은 실행마다(최소 3시간 간격) 다시 읽습니다 — 막판 연장·취소를 놓치지 않게.
+IMMINENT_WINDOW = timedelta(hours=48)
+IMMINENT_INTERVAL = timedelta(hours=3)
+# 마지막 마감이 지나고 반나절 뒤 한 번 더 읽습니다 — 마감 뒤에 본문만 고쳐 연장하는 공지.
+EXPIRED_AFTER = timedelta(hours=12)
+EXPIRED_WINDOW = timedelta(hours=72)
+# 추출 규칙이 바뀌면 최근 글을 새 규칙으로 한 번씩 다시 읽습니다 (알림 없이 갱신).
+RESCAN_DAYS = 45
+RESCAN_LIMIT = 3  # 읽지 못한 글(삭제 등)을 다시 시도하는 횟수
 
 
 class StateError(RuntimeError):
@@ -38,6 +47,27 @@ class StateError(RuntimeError):
 
 def _iso(value: datetime) -> str:
     return value.isoformat(timespec="seconds")
+
+
+def _key_time(key: str) -> float:
+    """리마인더 기록('<일시>|<며칠 전>')의 일시. 해석하지 못하면 아주 옛날로 칩니다."""
+    try:
+        return datetime.fromisoformat(key.split("|")[0]).timestamp()
+    except ValueError:
+        return 0.0
+
+
+def _upcoming(entry: dict[str, Any], now: datetime) -> list[datetime]:
+    """이 글의 다가오는 마감 시각과 (끝나지 않은) 행사 시작 시각."""
+    return [
+        d.at
+        for raw in entry.get("deadlines") or []
+        if (d := Deadline.from_dict(raw)) and d.at >= now
+    ] + [
+        e.start
+        for raw in entry.get("events") or []
+        if (e := Event.from_dict(raw)) and e.finish >= now
+    ]
 
 
 @dataclass
@@ -71,7 +101,9 @@ class State:
         updated_at: str | None = None,
         migrated_from: int | None = None,
         digest: dict[str, Any] | None = None,
+        rules: dict[str, int] | None = None,
     ) -> None:
+        self.rules: dict[str, int] = rules or {}  # 마지막으로 쓴 추출 규칙 버전
         self.seen: dict[str, dict[str, Any]] = seen or {}
         self.boards: dict[str, dict[str, Any]] = boards or {}
         self.digest: dict[str, Any] = digest or {}
@@ -136,6 +168,7 @@ class State:
             created_at=raw.get("created_at"),
             updated_at=raw.get("updated_at"),
             digest=dict(raw.get("digest") or {}),
+            rules=dict(raw.get("rules") or {}) if isinstance(raw.get("rules"), dict) else {},
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -146,6 +179,7 @@ class State:
             "seen": ordered,
             "health": asdict(self.health),
             "digest": self.digest,
+            "rules": self.rules,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
         }
@@ -223,7 +257,13 @@ class State:
         elif post.full_title:
             # 제목이 바뀌어 목록 제목과 같아졌으면 옛 전체 제목을 지움
             entry.pop("full_title", None)
-        for key in ("detail_failures", "detail_pending", "change_pending"):
+        for key in (
+            "detail_failures",
+            "detail_failed_at",
+            "detail_pending",
+            "change_pending",
+            "rescan",
+        ):
             entry.pop(key, None)
         if post.deadlines:
             entry["deadlines"] = [deadline.to_dict() for deadline in post.deadlines]
@@ -243,34 +283,57 @@ class State:
         elif not dated:
             entry.pop("checked_at", None)
 
+    def note_rules(self, now: datetime, *, rescan: bool = True) -> int:
+        """추출 규칙 버전이 바뀌었으면 최근 글과 일정이 남은 글에 '다시 읽기' 표시를 합니다.
+
+        새 규칙이 찾아낼 마감·행사가 이미 지나간 글에 있어도 놓치지 않게 합니다
+        (실제: '27.1.4까지' 를 읽게 된 뒤에도 11/20 글의 그 마감은 기록되지 않았음).
+        반환: 표시한 글 수.
+        """
+        current = {"deadlines": RULES_VERSION, "events": EVENT_RULES_VERSION}
+        if self.rules == current:
+            return 0
+        self.rules = current
+        if not rescan or not self.exists or self.migrated_from is not None:
+            return 0  # 새 state 는 기준점 단계에서 이미 현재 규칙으로 읽습니다
+        recent = (now - timedelta(days=RESCAN_DAYS)).date().isoformat()
+        flagged = 0
+        for entry in self.seen.values():
+            if "detail_pending" in entry or "rescan" in entry:
+                continue
+            if (entry.get("posted") or "") >= recent or _upcoming(entry, now):
+                entry["rescan"] = 0
+                flagged += 1
+        return flagged
+
     def recheck_candidates(self, now: datetime, interval: timedelta) -> list[tuple[str, dict]]:
         """다시 읽을 글, 순서대로:
 
         1. change_pending: 바뀐 일정을 알리려다 Slack 전송에 실패한 글
-        2. 다가오는 마감·행사가 있고 마지막 확인이 interval 보다 오래된 글 (임박 순)
-        3. detail_pending: 카드를 보낼 때 상세를 읽지 못해 마감·행사를 모르는 글
-        4. 행사 정보를 아직 읽지 않은 최근 행사 글 (v2.4 이전에 기록된 글 보충)
+        2. 다가오는 마감·행사가 있고 마지막 확인이 interval 보다 오래된 글 (임박 순).
+           이틀 안으로 다가온 일정은 IMMINENT_INTERVAL 마다, 규칙이 바뀐 뒤에는 바로.
+        3. 마지막 마감이 막 지난 글 (한 번만 — 마감 뒤에 본문만 고쳐 연장하는 경우)
+        4. detail_pending: 카드를 보낼 때 상세를 읽지 못해 마감·행사를 모르는 글
+        5. rescan: 규칙이 바뀌어 새 규칙으로 다시 읽을 최근 글 (최신 순)
+        6. 행사 정보를 아직 읽지 않은 최근 행사 글 (v2.4 이전에 기록된 글 보충)
         """
         unsent: list[tuple[str, dict]] = []
         unread: list[tuple[str, dict]] = []
         due: list[tuple[datetime, str, dict]] = []
+        expired: list[tuple[datetime, str, dict]] = []
+        rescan: list[tuple[str, str, dict]] = []
         backfill: list[tuple[str, str, dict]] = []
         recent = (now - timedelta(days=30)).date().isoformat()
         for bbsidx, entry in self.seen.items():
-            upcoming = [
-                d.at
-                for raw in entry.get("deadlines") or []
-                if (d := Deadline.from_dict(raw)) and d.at >= now
-            ] + [
-                e.start
-                for raw in entry.get("events") or []
-                if (e := Event.from_dict(raw)) and e.finish >= now
-            ]
-            checked = entry.get("checked_at")
+            upcoming = _upcoming(entry, now)
             try:
-                fresh = bool(checked) and now - datetime.fromisoformat(checked) < interval
+                checked = datetime.fromisoformat(entry.get("checked_at") or "")
             except ValueError:
-                fresh = False
+                checked = None
+            wait = interval
+            if upcoming and min(upcoming) - now <= IMMINENT_WINDOW:
+                wait = min(interval, IMMINENT_INTERVAL)
+            fresh = checked is not None and now - checked < wait
             if entry.get("change_pending"):
                 if not fresh:
                     unsent.append((bbsidx, entry))
@@ -279,7 +342,27 @@ class State:
                 unread.append((bbsidx, entry))
                 continue
             if not upcoming:
+                last = max(
+                    (
+                        d.at
+                        for raw in entry.get("deadlines") or []
+                        if (d := Deadline.from_dict(raw))
+                    ),
+                    default=None,
+                )
                 if (
+                    last is not None
+                    and EXPIRED_AFTER <= now - last <= EXPIRED_WINDOW
+                    and (
+                        checked is None
+                        or checked < last + EXPIRED_AFTER
+                        or entry.get("detail_failures")  # 그 한 번을 읽지 못했으면 다시 시도
+                    )
+                ):
+                    expired.append((last, bbsidx, entry))
+                elif "rescan" in entry:
+                    rescan.append((entry.get("posted") or "", bbsidx, entry))
+                elif (
                     "event_rules" not in entry
                     and (entry.get("posted") or "") >= recent
                     and (
@@ -289,11 +372,21 @@ class State:
                 ):
                     backfill.append((entry.get("posted") or "", bbsidx, entry))
                 continue
-            if not fresh:
+            if not fresh or "rescan" in entry:
                 due.append((min(upcoming), bbsidx, entry))
-        ordered = [(bbsidx, entry) for _, bbsidx, entry in sorted(due, key=lambda item: item[0])]
-        backfill.sort(key=lambda item: item[0], reverse=True)
-        return unsent + ordered + unread + [(bbsidx, entry) for _, bbsidx, entry in backfill]
+
+        def keys(items: list, *, newest: bool = False) -> list[tuple[str, dict]]:
+            ordered = sorted(items, key=lambda item: item[:2], reverse=newest)
+            return [(bbsidx, entry) for _, bbsidx, entry in ordered]
+
+        return (
+            unsent
+            + keys(due)
+            + keys(expired)
+            + unread
+            + keys(rescan, newest=True)
+            + keys(backfill, newest=True)
+        )
 
     # ------------------------------------------------------------------ 마감 리마인더
     def deadlines(self) -> list[tuple[str, dict[str, Any], Deadline]]:
@@ -347,8 +440,7 @@ class State:
                 entry["deadlines"] = keep
             else:
                 entry.pop("deadlines", None)
-            live = {raw["at"] for raw in keep}
-            reminded = [key for key in entry.get("reminded") or [] if key.split("|")[0] in live]
+            reminded = [key for key in entry.get("reminded") or [] if _key_time(key) >= cutoff]
             if reminded:
                 entry["reminded"] = reminded
             else:
@@ -365,8 +457,7 @@ class State:
                 entry.pop("events", None)
             if not keep and not events:
                 entry.pop("dates_added_at", None)
-            starts = {raw["start"] for raw in events}
-            sent = [key for key in entry.get("event_reminded") or [] if key.split("|")[0] in starts]
+            sent = [key for key in entry.get("event_reminded") or [] if _key_time(key) >= cutoff]
             if sent:
                 entry["event_reminded"] = sent
             else:

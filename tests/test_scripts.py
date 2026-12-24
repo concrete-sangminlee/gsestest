@@ -217,6 +217,7 @@ CHAIN_GH = r"""
 echo "gh $*" >> "$GH_LOG"
 case "$*" in
   *"environments/bot-chain"*)
+    if [ -n "${FAKE_ENV_ABSENT:-}" ]; then echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi
     if [ -n "${FAKE_ENV_FAIL:-}" ]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi
     printf '%s' "$FAKE_ENV" ;;
   *"actions/runs/123/jobs"*)
@@ -243,7 +244,8 @@ def minutes_ago(minutes: int) -> str:
 
 def chain(tmp_path: Path, command: str, **env: str) -> tuple[subprocess.CompletedProcess, str, str]:
     bin_dir = fake_bin(tmp_path, "gh", CHAIN_GH)
-    fake_bin(tmp_path, "curl", "exit 22\n")  # 인증 없는 조회도 실패하는 경우
+    # 인증 없는 조회도 실패하는 경우 (FAKE_CURL_CODE 가 있으면 그 HTTP 코드로 응답)
+    fake_bin(tmp_path, "curl", 'printf "%s" "${FAKE_CURL_CODE:-}"; [ -n "${FAKE_CURL_CODE:-}" ]\n')
     log, output = tmp_path / "gh.log", tmp_path / "output.txt"
     log.touch()
     defaults = {
@@ -433,3 +435,14 @@ def test_manual_test_post_offers_every_board():
     workflow = (ROOT / ".github/workflows/check_announcements.yml").read_text(encoding="utf-8")
     block = workflow.split("      board:\n", 1)[1].split("options: [", 1)[1].split("]", 1)[0]
     assert block.split(", ") == list(BOARDS)
+
+
+def test_chain_check_is_quiet_when_the_environment_does_not_exist(tmp_path):
+    """환경이 없다고(404) 확인됐으면, 인증 없는 조회가 한도(403)에 걸려도 경고를 남기지 않습니다."""
+    env = {"FAKE_ENV_ABSENT": "1", "FAKE_CURL_CODE": "403"}
+    result, _, out = chain(tmp_path, "check", **env)
+    assert result.returncode == 0 and "ready=false" in out
+    assert "::warning::" not in result.stdout
+    # 이미 타이머를 확인하고 기다린 릴레이는 같은 응답에도 이어 갑니다
+    _, calls = relay(tmp_path, **env, CHAIN_WAIT_HINT="25")
+    assert "--method POST" in calls
