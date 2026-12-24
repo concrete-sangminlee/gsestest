@@ -95,13 +95,12 @@
           "has_time": false
         }
       ],
-      "rules": 8,
-      "event_rules": 3,
-      "checked_at": "2026-12-23T09:41:57+09:00",
+      "rules": 10,
+      "event_rules": 5,
+      "checked_at": "2026-12-24T20:44:35+09:00",
       "reminded": [
         "2026-12-23T23:59+09:00|1"
-      ],
-      "rescan": 0
+      ]
     },
     "snuai-74": {
       "board": "snuai_contract",
@@ -187,8 +186,7 @@
       "category": "대학원 알림",
       "first_seen": "2026-12-23T16:06:04+09:00",
       "posted": "2026-12-23",
-      "event_rules": 4,
-      "rescan": 0
+      "event_rules": 5
     },
     "6357": {
       "board": "notice",
@@ -196,8 +194,7 @@
       "category": "대학원 알림",
       "first_seen": "2026-12-22T10:39:16+09:00",
       "posted": "2026-12-22",
-      "event_rules": 3,
-      "rescan": 0
+      "event_rules": 5
     },
     "6356": {
       "board": "notice",
@@ -205,8 +202,7 @@
       "category": "학사 학사",
       "first_seen": "2026-12-18T04:08:24+09:00",
       "posted": "2026-12-18",
-      "event_rules": 3,
-      "rescan": 0
+      "event_rules": 5
     },
     "6355": {
       "board": "notice",
@@ -241,8 +237,7 @@
       "category": "대학원 알림",
       "first_seen": "2026-12-17T15:18:41+09:00",
       "posted": "2026-12-17",
-      "event_rules": 3,
-      "rescan": 0
+      "event_rules": 5
     },
     "6353": {
       "board": "notice",
@@ -267,8 +262,7 @@
       "category": "대학원 알림",
       "first_seen": "2026-12-16T15:40:38+09:00",
       "posted": "2026-12-16",
-      "event_rules": 3,
-      "rescan": 0
+      "event_rules": 5
     },
     "6351": {
       "board": "notice",
@@ -2140,8 +2134,7 @@
       "category": "수학/성적",
       "first_seen": "2026-12-24T12:29:51+09:00",
       "posted": "2026-12-24",
-      "event_rules": 4,
-      "rescan": 0
+      "event_rules": 5
     },
     "gsai-18679": {
       "board": "gsai",
@@ -2166,20 +2159,19 @@
       "category": "장학/국제",
       "first_seen": "2026-12-19T15:30:58+09:00",
       "posted": "2026-12-19",
-      "event_rules": 3,
+      "event_rules": 5,
       "deadlines": [
         {
           "at": "2026-12-22T23:59+09:00",
-          "label": "2027-1 삼성꿈 장학재단 글로벌 장학생 선발 안내",
+          "label": "",
           "has_time": false
         }
       ],
-      "rules": 8,
-      "checked_at": "2026-12-22T12:27:43+09:00",
+      "rules": 10,
+      "checked_at": "2026-12-24T20:44:35+09:00",
       "reminded": [
         "2026-12-22T23:59+09:00|1"
-      ],
-      "rescan": 0
+      ]
     },
     "gsai-18669": {
       "board": "gsai",
@@ -2518,5 +2510,5 @@
     "events": 5
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-24T16:19:10+09:00"
+  "updated_at": "2026-12-24T20:44:35+09:00"
 }

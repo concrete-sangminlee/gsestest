@@ -458,9 +458,8 @@ UID:gses-gsai-18674-20261222T1459@gses-notice-bot
 DTSTAMP:20261219T063058Z
 DTSTART;VALUE=DATE:20261222
 DTEND;VALUE=DATE:20261223
-SUMMARY:⏰ 2027-1 삼성꿈 장학재단 글로벌 장학생 선발 안내
-  마감 — 2027-1 삼성꿈 장학재단 글로벌 장학생 선발 안
- 내(~12/22)
+SUMMARY:⏰ 마감 — 2027-1 삼성꿈 장학재단 글로벌 장학생 
+ 선발 안내(~12/22)
 DESCRIPTION:AI협동과정 공지 · 2027-1 삼성꿈 장학재단 글로
  벌 장학생 선발 안내(~12/22)\nhttps://gsai.snu.ac.kr/category/board
  -89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18674
@@ -470,8 +469,7 @@ CATEGORIES:AI협동과정 공지
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:⏰ 2027-1 삼성꿈 장학재단 글로벌 장학생 선발 
- 안내 마감
+DESCRIPTION:⏰ 마감
 TRIGGER:-P1D
 END:VALARM
 END:VEVENT
