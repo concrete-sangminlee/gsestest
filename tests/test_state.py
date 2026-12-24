@@ -153,3 +153,69 @@ def test_deadlines_reminders_and_pruning(tmp_path):
     post.deadlines = []
     loaded.update_details(post)
     assert "deadlines" not in loaded.seen["7"]
+
+
+def test_recheck_queue_puts_urgent_work_before_the_rescan_backlog():
+    """실행당 다시 읽는 글 수(기본 8건)가 정해져 있어, 이 순서가 곧 우선순위입니다."""
+    from datetime import timedelta
+
+    from gses_bot.events import EVENT_RULES_VERSION
+
+    def entry(posted="2026-11-01", **extra):
+        base = {"board": "notice", "title": "제목", "posted": posted}
+        return {**base, "event_rules": EVENT_RULES_VERSION, **extra}
+
+    def deadline(**delta):
+        at = (NOW + timedelta(**delta)).isoformat(timespec="minutes")
+        return [{"at": at, "label": "신청", "has_time": True}]
+
+    state = State(
+        seen={  # 기대 순서의 반대로 넣습니다
+            "backfill": {"board": "seminars", "title": "세미나", "posted": "2026-11-02"},
+            "rescan-old": entry(posted="2026-10-01", rescan=0),
+            "rescan-new": entry(posted="2026-11-03", rescan=0),
+            "unread": entry(detail_pending=0),
+            "expired": entry(deadlines=deadline(hours=-20)),
+            "due-far": entry(deadlines=deadline(days=20)),
+            "due-near": entry(deadlines=deadline(hours=30)),
+            "unsent": entry(deadlines=deadline(days=25), change_pending=True),
+        }
+    )
+    order = [key for key, _ in state.recheck_candidates(NOW, timedelta(hours=24))]
+    assert order == [
+        "unsent",  # 알리지 못한 변경
+        "due-near",  # 다가오는 일정, 임박 순
+        "due-far",
+        "expired",  # 막 지난 마감
+        "unread",  # 상세를 못 읽은 새 글
+        "rescan-new",  # 규칙 변경으로 다시 읽을 글, 최신 순
+        "rescan-old",
+        "backfill",
+    ]
+
+
+def test_note_rules_flags_recent_and_dated_posts_once(tmp_path):
+    from datetime import timedelta
+
+    from gses_bot.deadlines import RULES_VERSION
+    from gses_bot.events import EVENT_RULES_VERSION
+
+    def entry(days_ago: int, **extra):
+        posted = (NOW - timedelta(days=days_ago)).date().isoformat()
+        return {"board": "notice", "title": "제목", "posted": posted, **extra}
+
+    soon = (NOW + timedelta(days=3)).isoformat(timespec="minutes")
+    path = tmp_path / "state.json"
+    State(
+        seen={
+            "recent": entry(34),  # 실제 사례: 11/20 글의 '27.1.4까지' 를 12/24 에 다시 읽음
+            "old": entry(50),
+            "old-dated": entry(50, deadlines=[{"at": soon, "label": "신청", "has_time": True}]),
+            "unread": entry(1, detail_pending=2),
+        },
+        rules={"deadlines": RULES_VERSION - 1, "events": EVENT_RULES_VERSION},
+    ).save(path, NOW)
+    state = State.load(path)
+    assert state.note_rules(NOW) == 2
+    assert {key for key, item in state.seen.items() if "rescan" in item} == {"recent", "old-dated"}
+    assert state.note_rules(NOW) == 0  # 같은 규칙으로는 다시 표시하지 않음

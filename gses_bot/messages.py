@@ -83,18 +83,20 @@ def _footer() -> Block:
     return context(f"🤖 {BOT_NAME} v{__version__}  ·  서울대학교 게시판 자동 알림")
 
 
-_MENTION_TOKEN = re.compile(r"(<!(?:here|channel|everyone)>|<@[A-Z0-9]+>|<!subteam\^[A-Z0-9]+>)")
+_MENTION_LEAD = re.compile(
+    r"(?:(?:<!(?:here|channel|everyone)>|<@[A-Z0-9]+>|<!subteam\^[A-Z0-9]+>) )+"
+)
 
 
 def _escape_text(text: str) -> str:
     """푸시 알림·대체 문구(`text`)도 mrkdwn 으로 해석되므로 제목의 & < > 를 이스케이프합니다.
 
-    멘션 토큰(<!here>, <@U…>, <!subteam^…>)만 그대로 둡니다.
+    봇이 맨 앞에 붙인 멘션 토큰(<!here>, <@U…>, <!subteam^…>)만 그대로 둡니다.
+    제목 안에 적힌 '<!channel>' 은 글자 그대로 보여야 합니다.
     """
-    return "".join(
-        part if _MENTION_TOKEN.fullmatch(part) else slack_escape(part)
-        for part in _MENTION_TOKEN.split(text)
-    )
+    lead = _MENTION_LEAD.match(text)
+    head = lead.group(0) if lead else ""
+    return head + slack_escape(text[len(head) :])
 
 
 def _message(text: str, blocks: list[Block], color: str, card: list[Block]) -> Message:
@@ -258,6 +260,8 @@ def post_blocks(
         text += f"\n{when}"
     if twins := twin_line(post.twins):
         text += f"\n{twins}"
+    if len(text) > 3000:  # 캘린더 링크(각 1,000~1,900자)를 빼서 다른 링크가 중간에서 잘리지 않게
+        text = re.sub(r"  ·  <https://calendar\.google\.com/[^|>]+\|📅 캘린더>", "", text)
     blocks = [section(text, accessory=button("열기", post.url, f"open-{post.bbsidx}"))]
 
     if post.ai:
@@ -532,6 +536,8 @@ def build_reminder_message(
     card.append(_footer())
     first_ref, first = items[0]
     summary = f"{first.label or first_ref.title} ({fmt_deadline(first)})"
+    if first.label:  # '1차'·'신청기간' 같은 라벨만으로는 어느 공지인지 알 수 없음
+        summary += f" — {truncate(first_ref.title, 60)}"
     if len(items) > 1:
         summary += f" 외 {len(items) - 1}건"
     text = f"⏰ {title}: {summary}"
@@ -675,9 +681,10 @@ def build_deadline_change_message(
     changes: Sequence[tuple[NoticeRef, Deadline | None, Deadline]], now: datetime
 ) -> Message:
     """본문 수정으로 마감이 바뀐 글: '11.27 (금) 17:00 → 12.04 (금) 17:00'."""
+    total = len(changes)
     changes = list(changes)[:MAX_DEADLINE_CHANGES]
     blocks = [
-        header(f"📅  마감 일정 변경 · {len(changes)}건"),
+        header(f"📅  마감 일정 변경 · {total}건"),
         context(
             f"🏫 {brand(ref.board for ref, _, _ in changes)}  ·  🕐 {fmt_datetime(now)} KST"
             "  ·  공지 본문이 수정되었어요"
@@ -700,10 +707,14 @@ def build_deadline_change_message(
                 accessory=button("열기", ref.url, f"moved-{ref.bbsidx}-{position}"),
             )
         )
+    if total > len(changes):
+        card.append(context(f"_외 {total - len(changes)}건은 게시판에서 확인해 주세요._"))
     card.append(_footer())
     ref, old, new = changes[0]
     first = f"{new.label or ref.title} {fmt_deadline(new)}"
-    more = f" 외 {len(changes) - 1}건" if len(changes) > 1 else ""
+    if new.label:
+        first += f" — {truncate(ref.title, 60)}"
+    more = f" 외 {total - 1}건" if total > 1 else ""
     return _message(f"📅 마감 일정 변경: {first}{more}", blocks, COLOR_EDIT, card)
 
 
@@ -718,7 +729,14 @@ def build_event_reminder_message(
     """'🕒 내일 행사 · 2건' — 행사 전날(기본) 아침에 보냅니다."""
     items = list(items)[:MAX_EVENT_ITEMS]
     soonest = min((days_until(event, now) for _, event in items), default=0)
-    title = "오늘 행사" if soonest <= 0 else "내일 행사" if soonest == 1 else "다가오는 행사"
+    latest = max((days_until(event, now) for _, event in items), default=0)
+    # 모든 항목이 같은 날일 때만 '오늘/내일' (마감 리마인더와 같은 규칙)
+    if latest <= 0:
+        title = "오늘 행사"
+    elif soonest == latest == 1:
+        title = "내일 행사"
+    else:
+        title = "다가오는 행사"
     blocks = [
         header(f"🕒  {title} · {len(items)}건"),
         context(f"🏫 {brand(ref.board for ref, _ in items)}  ·  🕐 {fmt_datetime(now)} KST"),

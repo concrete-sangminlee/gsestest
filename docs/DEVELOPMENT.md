@@ -32,7 +32,7 @@ python -m gses_bot --help
 | `python -m gses_bot test-post --board seminars` | 최신 글 1건 테스트 전송 |
 | `python -m gses_bot preview --board gsai --bbsidx 18656` | 다른 사이트 글 미리보기 (gsai 글 ID · snuai uid) |
 | `python -m gses_bot preview --bbsidx 6298` | 메시지 JSON + [Block Kit Builder](https://app.slack.com/block-kit-builder) 미리보기 링크 |
-| `python -m gses_bot digest --dry-run` | 주간 브리핑 미리보기 (JSON) |
+| `python -m gses_bot digest --dry-run --force` | 주간 브리핑 미리보기 (JSON). `--force` 가 없으면 최근 6일 안에 보낸 경우 건너뜀 |
 | `python -m gses_bot status` | state 요약 (추적 글 수, 다가오는 마감 수 등) |
 
 v1 명령(`python fetch_announcements.py --init/--dry-run/--ping/--send-on-first-run`, `TEST_MODE=true`)도 그대로 동작합니다.

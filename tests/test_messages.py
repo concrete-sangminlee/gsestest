@@ -7,11 +7,13 @@ from gses_bot.boards import BOARDS
 from gses_bot.bot import has_images, strip_images
 from gses_bot.config import Settings
 from gses_bot.deadlines import Deadline
+from gses_bot.events import Event
 from gses_bot.messages import (
     MAX_BLOCKS,
     build_alert_message,
     build_deadline_change_message,
     build_digest_message,
+    build_event_reminder_message,
     build_ping_message,
     build_post_messages,
     build_recovery_message,
@@ -20,7 +22,7 @@ from gses_bot.messages import (
     deadline_line,
     post_blocks,
 )
-from gses_bot.models import AISummary, Attachment, NoticeRef, Post, TitleChange
+from gses_bot.models import AISummary, Attachment, NoticeRef, Post, TitleChange, Twin
 from gses_bot.state import Health
 from gses_bot.utils import KST
 
@@ -252,7 +254,7 @@ def test_deadline_change_message_limits():
     text = json.dumps(message, ensure_ascii=False)
     assert "~11.05 (목) 17:00~ → *11.09 (월) 17:00*" in text
     assert "🆕 *11.09 (월) 17:00* 추가" in text
-    assert "12건" in message["blocks"][0]["text"]["text"]
+    assert "20건" in message["blocks"][0]["text"]["text"] and "외 8건은" in text
 
 
 def test_deadline_line_calendar_link():
@@ -353,3 +355,90 @@ def test_card_with_many_deadlines_and_event_fits_section_limit():
     section = post_blocks(post, now=NOW)[0]["text"]["text"]
     assert len(section) < 3000 and not section.endswith("…")
     assert section.count("calendar.google.com") == 2  # 첫 마감 + 행사
+
+
+def test_cancelled_event_line_is_plain_text_without_strikethrough():
+    """취소선(~…~)은 '10:00~10:50' 의 물결과 겹쳐 Slack 에서 깨집니다."""
+    from gses_bot.events import Event
+    from gses_bot.messages import event_line
+
+    event = Event(
+        datetime(2026, 12, 29, 10, 0, tzinfo=KST),
+        datetime(2026, 12, 29, 10, 50, tzinfo=KST),
+        False,
+        "303동 661-6호",
+        cancelled=True,
+    )
+    line = event_line([event], datetime(2026, 12, 28, 9, 0, tzinfo=KST))
+    assert line == "❌ *행사 취소* · 12.29 (화) 10:00~10:50"
+
+
+REF = NoticeRef("notice", "6350", "2027학년도 1학기 복적·재입학 업무처리 안내", f"{BASE}/x")
+
+
+def test_reminder_and_change_text_name_the_notice():
+    now = datetime(2026, 12, 27, 8, 30, tzinfo=KST)
+    first = Deadline(datetime(2026, 12, 28, 18, 0, tzinfo=KST), "1차", True)
+    text = build_reminder_message([(REF, first)], now)["text"]
+    assert (
+        text == "⏰ 내일 마감: 1차 (12.28 (월) 18:00) — 2027학년도 1학기 복적·재입학 업무처리 안내"
+    )
+    text = build_deadline_change_message([(REF, None, first)], now)["text"]
+    assert (
+        text
+        == "📅 마감 일정 변경: 1차 12.28 (월) 18:00 — 2027학년도 1학기 복적·재입학 업무처리 안내"
+    )
+    bare = Deadline(first.at, "", True)  # 라벨이 없으면 제목을 한 번만
+    assert build_reminder_message([(REF, bare)], now)["text"].count(REF.title) == 1
+
+
+def test_card_keeps_twin_links_when_calendar_links_do_not_fit():
+    post = rich_post(7100)
+    post.deadlines = [_deadline(day, "가" * 40) for day in (20, 21, 22, 23, 24)]
+    post.events = [
+        Event(
+            datetime(2026, 11, 25, 14, 0, tzinfo=KST),
+            datetime(2026, 11, 25, 17, 0, tzinfo=KST),
+            False,
+            "나" * 80,
+            "https://snu-ac-kr.zoom.us/j/123456789",
+        )
+    ]
+    post.twins = [
+        Twin(
+            NoticeRef(
+                key,
+                f"{BOARDS[key].site_info.id_prefix}90{i}",
+                post.display_title,
+                BOARDS[key].view_url(BASE, f"{BOARDS[key].site_info.id_prefix}90{i}"),
+                posted=date(2026, 11, 1),
+            ),
+            _deadline(27),
+        )
+        for i, key in enumerate(("gsai", "snuai"))
+    ]
+    section = post_blocks(post, now=NOW)[0]["text"]["text"]
+    assert len(section) <= 3000 and not section.endswith("…")
+    assert section.count("|AI") == 2  # 두 사이트 링크가 모두 온전함
+    assert "calendar.google.com" not in section
+
+
+def test_title_with_mention_tokens_is_escaped_in_push_text():
+    post = Post("notice", "7001", "[긴급] <!channel> 공지 <@U0123ABCD>", f"{BASE}/x")
+    post.highlight = "긴급"
+    (message, _), *_ = build_post_messages(
+        BOARDS["notice"], [post], NOW, base_url=BASE, mention="<!here> <@U0456WXYZ>"
+    )
+    assert message["text"].startswith("<!here> <@U0456WXYZ> 🔥 ")
+    assert "&lt;!channel&gt; 공지 &lt;@U0123ABCD&gt;" in message["text"]
+    assert "<!channel>" not in message["text"] and "<@U0123ABCD>" not in message["text"]
+
+
+def test_event_reminder_header_with_mixed_days():
+    now = datetime(2027, 1, 4, 8, 30, tzinfo=KST)
+    today = Event(datetime(2027, 1, 4, 16, 0, tzinfo=KST), None, False)
+    tomorrow = Event(datetime(2027, 1, 5, 11, 0, tzinfo=KST), None, False)
+    mixed = build_event_reminder_message([(REF, today), (REF, tomorrow)], now)
+    assert mixed["blocks"][0]["text"]["text"] == "🕒  다가오는 행사 · 2건"
+    assert build_event_reminder_message([(REF, today)], now)["text"].startswith("🕒 오늘 행사")
+    assert build_event_reminder_message([(REF, tomorrow)], now)["text"].startswith("🕒 내일 행사")

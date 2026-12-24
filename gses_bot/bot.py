@@ -55,7 +55,7 @@ from gses_bot.messages import (
 from gses_bot.models import NoticeRef, Post, TitleChange, Twin
 from gses_bot.scraper import ScrapeError, Scraper
 from gses_bot.slack import SlackClient, SlackError
-from gses_bot.state import State
+from gses_bot.state import RESCAN_LIMIT, State
 from gses_bot.utils import KST, find_keyword, now_kst
 
 log = logging.getLogger(__name__)
@@ -251,6 +251,10 @@ class Bot:
         now = self.clock()
         report = RunReport(dry_run=dry_run)
         fresh = not state.exists
+        rechecking = settings.fetch_details and settings.deadline_recheck_hours > 0
+        flagged = state.note_rules(now, rescan=rechecking and not force_init)
+        if flagged:
+            log.info("🔄 추출 규칙이 바뀌어 최근 글 %d건을 다시 읽습니다 (알림 없이 갱신)", flagged)
         if state.migrated_from:
             log.info(
                 "ℹ️  v%d state 를 v2 로 변환합니다 (게시판 기준점은 이번 실행에서 다시 잡습니다)",
@@ -301,11 +305,12 @@ class Bot:
 
         report.new_posts = sorted(new_posts.values(), key=lambda post: post.sort_key, reverse=True)
         to_send = self._select(report, now)
-        report.title_changes = [c for c in changes if self._matches_filters(c.post)]
         if settings.fetch_details:
             # 제목이 바뀌면 마감이 연장됐을 수 있으므로 상세를 다시 읽어 마감도 갱신합니다.
             for change in changes:
                 self._prepare(change.post, now, use_ai=False)
+        # 새 글과 같은 기준(전체 제목 포함)으로 거릅니다 — 목록 제목은 잘려 있을 수 있습니다.
+        report.title_changes = [c for c in changes if self._matches_filters(c.post)]
 
         self._link_twins(state, to_send, now)
         self._log_plan(report, to_send)
@@ -359,7 +364,7 @@ class Bot:
         if pruned:
             log.info("🧹 오래된 state 항목 %d개 정리", pruned)
         if not dry_run:
-            report.state_saved = state.save(settings.state_file, now)
+            report.state_saved = state.save(settings.state_file, now) or report.state_saved
             self._write_exports(state, report)
         report.requests = self.scraper.request_count
         report.ai_summaries = sum(1 for post in report.sent + report.pending if post.ai)
@@ -456,7 +461,8 @@ class Bot:
             candidates = [
                 (bbsidx, entry)
                 for bbsidx, entry in state.recheck_candidates(now, interval)
-                if bbsidx not in done
+                # 이번 실행에서 목록조차 못 읽은 게시판(사이트 무응답)의 글은 다음 실행으로 미룹니다
+                if bbsidx not in done and entry.get("board") not in report.failed
             ][: settings.deadline_recheck_max]
             for bbsidx, entry in candidates:
                 ref = self._ref(bbsidx, entry)
@@ -546,6 +552,10 @@ class Bot:
             gained = (post.deadlines and not entry.get("deadlines")) or (
                 post.events and not entry.get("events")
             )
+            if post.bbsidx not in done and "event_rules" in entry and "full_title" not in entry:
+                # 목록 제목과 같던 상세 제목이 달라졌다면 제목이 바뀐 것입니다. 여기서 기록하면 다음
+                # 목록 스캔이 '잘린 제목이 온전해진 것'으로 보고 제목 변경 알림을 삼킵니다.
+                post.full_title = None
             state.update_details(post, now)
             if gained:
                 # 카드를 보낸 뒤에 알게 된 날짜 → '카드로 이미 알렸음'으로 치지 않고 리마인더를 보냄
@@ -560,6 +570,8 @@ class Bot:
             if unsent_deadlines or unsent_events:
                 entry.pop("checked_at", None)  # 다음 실행에서 바로 다시 읽어 알림을 재시도
                 entry["change_pending"] = True  # 옛 마감이 이미 지났어도 다시 읽도록
+        if not dry_run and (report.deadline_changes or report.event_changes):
+            self._checkpoint(state, report, now)
 
     def _send_change(
         self, report: RunReport, message: Message | None, what: str, dry_run: bool
@@ -606,10 +618,23 @@ class Bot:
             entry.pop("change_pending", None)
             # 행사 정보 보충 대상(삭제된 글 등)은 매 실행 다시 시도하지 않도록 확인 표시만
             entry["event_rules"] = EVENT_RULES_VERSION
+            if "rescan" in entry and not (report.failed or dry_run):
+                attempts = int(entry["rescan"] or 0) + 1
+                if attempts < RESCAN_LIMIT:
+                    entry["rescan"] = attempts
+                else:
+                    entry.pop("rescan")
             return
         if report.failed or dry_run:
             return
+        entry.pop("rescan", None)  # 일정이 남은 글은 어차피 하루 한 번 새 규칙으로 다시 읽습니다
         entry["checked_at"] = now.isoformat(timespec="seconds")
+        # 임박한 일정은 몇 시간마다 다시 읽지만, 실패는 재확인 주기(기본 하루)에 한 번만 셉니다.
+        # 상세가 몇 시간 응답하지 않았다고 내일 마감을 지우지 않게.
+        counted = _parse_time(entry.get("detail_failed_at"))
+        spacing = timedelta(hours=self.settings.deadline_recheck_hours)
+        if counted is not None and now - counted < spacing:
+            return
         failures = int(entry.get("detail_failures") or 0) + 1
         if failures >= DETAIL_FAILURE_LIMIT:
             log.warning("🗑  #%s 상세를 %d번 연속 읽지 못해 마감·행사를 지웁니다", bbsidx, failures)
@@ -618,12 +643,14 @@ class Bot:
                 "rules",
                 "events",
                 "detail_failures",
+                "detail_failed_at",
                 "checked_at",
                 "change_pending",
             ):
                 entry.pop(key, None)
         else:
             entry["detail_failures"] = failures
+            entry["detail_failed_at"] = entry["checked_at"]
 
     def _write_exports(self, state: State, report: RunReport) -> None:
         """구독용 마감 캘린더(.ics)와 새 글 피드(Atom)를 state 옆에 씁니다."""
@@ -778,6 +805,7 @@ class Bot:
             state.mark_reminded(ref.bbsidx, keys)
             for bbsidx, other_keys in folded:
                 state.mark_reminded(bbsidx, other_keys)
+        self._checkpoint(state, report, now)
 
     def _due_event_reminders(
         self, state: State, now: datetime
@@ -852,6 +880,7 @@ class Bot:
         report.messages_sent += 1
         for ref, _, keys in due:
             state.mark_event_reminded(ref.bbsidx, keys)
+        self._checkpoint(state, report, now)
 
     def _select(self, report: RunReport, now: datetime) -> dict[str, list[Post]]:
         """새 글 중 보낼 글을 고릅니다. 게시판별 상한을 넘는 글은 overflow 로 묶습니다.
@@ -947,13 +976,18 @@ class Bot:
             for post in posts:
                 self._remember_sent(state, post, now)
             # 메시지마다 즉시 저장: 중간에 실패해도 이미 보낸 글이 중복 전송되지 않습니다.
-            state.save(self.settings.state_file, now)
+            self._checkpoint(state, report, now)
             log.info("✅ Slack 전송: [%s] %d건", BOARDS[posts[0].board].name, len(posts))
         sent = {post.bbsidx for post in report.sent}
         report.pending = [p for ps in to_send.values() for p in ps if p.bbsidx not in sent]
         if report.pending:
             log.error("   보내지 못한 %d건은 다음 실행에서 재시도합니다", len(report.pending))
         return {post.board for post in report.pending}
+
+    def _checkpoint(self, state: State, report: RunReport, now: datetime) -> None:
+        """보낸 직후 저장: 이후 단계에서 실행이 끊겨도 같은 알림이 다시 가지 않습니다."""
+        if state.save(self.settings.state_file, now):
+            report.state_saved = True
 
     def _remember_sent(self, state: State, post: Post, now: datetime) -> None:
         """알린 글을 기록. 상세를 읽지 못했으면 마감·행사를 나중에라도 읽도록 표시합니다."""
@@ -977,6 +1011,7 @@ class Bot:
             log.info("✏️  제목 변경 알림 %d건 전송", len(notify))
         for change in changes:
             state.update_title(change.post.bbsidx, change.post.title)
+        self._checkpoint(state, report, now)
 
     def _update_health(self, state: State, report: RunReport, now: datetime, dry_run: bool) -> None:
         threshold = self.settings.failure_alert_threshold
@@ -1161,6 +1196,7 @@ class Bot:
         report.messages_sent += 1
         report.digest_sent = True
         state.digest["last_sent_at"] = now.isoformat(timespec="seconds")
+        self._checkpoint(state, report, now)
 
     def digest(self, *, dry_run: bool = False, force: bool = False) -> Message | None:
         """주간 브리핑 수동 전송. 6일 안에 보냈으면 건너뜀(force 제외)."""
@@ -1254,6 +1290,7 @@ class Bot:
                 **state.digest,
                 "next_slot": next_slot.isoformat(timespec="minutes") if next_slot else None,
             },
+            "rescan_pending": sum(1 for entry in state.seen.values() if "rescan" in entry),
             "event_backfill_pending": sum(
                 1
                 for bbsidx, entry in state.recheck_candidates(now, timedelta(0))
