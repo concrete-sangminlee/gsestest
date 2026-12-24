@@ -503,8 +503,8 @@ SUMMARY:⏰ 기간 마감 — 2026학년도 2학기 강의 평가 실시
 DESCRIPTION:AI협동과정 공지 · 2026학년도 2학기 강의 평가 
  실시 안내(~12/28)\nhttps://gsai.snu.ac.kr/category/board-89-GN-XLpzHDE
  o-20220216190236/?board_mode=VIEW&bid=18656\n공지사항 · 2026학년도
-  2학기 강의평가 실시 안내 (기 간)\nhttps://gses.snu.ac.kr/news
- /notice/notice?md=v&bbsidx=6346
+  2학기 강의평가 실시 안내\nhttps://gses.snu.ac.kr/news/notice/no
+ tice?md=v&bbsidx=6346
 URL:https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?bo
  ard_mode=VIEW&bid=18656
 CATEGORIES:AI협동과정 공지
@@ -586,6 +586,25 @@ TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:⏰ 신청서 제출기간 · 2차 마감
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gses-6347-20270122T1459@gses-notice-bot
+DTSTAMP:20261214T053540Z
+DTSTART;VALUE=DATE:20270122
+DTEND;VALUE=DATE:20270123
+SUMMARY:⏰ 사진 교체 마감 — 2027학년도 1학기 S-CARD(학생증
+  및 학내 신분증) 발급 안내
+DESCRIPTION:공지사항 · 2027학년도 1학기 S-CARD(학생증 및 학
+ 내 신분증) 발급 안내\nhttps://gses.snu.ac.kr/news/notice/notice?md
+ =v&bbsidx=6347
+URL:https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6347
+CATEGORIES:공지사항
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:⏰ 사진 교체 마감
 TRIGGER:-P1D
 END:VALARM
 END:VEVENT
