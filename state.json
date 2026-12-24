@@ -42,10 +42,9 @@
           "has_time": false
         }
       ],
-      "rules": 9,
-      "event_rules": 4,
-      "checked_at": "2026-12-24T05:35:08+09:00",
-      "rescan": 0
+      "rules": 10,
+      "event_rules": 5,
+      "checked_at": "2026-12-24T16:19:10+09:00"
     },
     "snuai-77": {
       "board": "snuai_contract",
@@ -179,9 +178,8 @@
           "end": "2027-01-08T16:20+09:00"
         }
       ],
-      "event_rules": 4,
-      "checked_at": "2026-12-23T19:30:12+09:00",
-      "rescan": 0
+      "event_rules": 5,
+      "checked_at": "2026-12-24T16:19:10+09:00"
     },
     "6358": {
       "board": "notice",
@@ -285,13 +283,12 @@
           "has_time": true
         }
       ],
-      "rules": 7,
-      "event_rules": 3,
-      "checked_at": "2026-12-21T07:35:32+09:00",
+      "rules": 10,
+      "event_rules": 5,
+      "checked_at": "2026-12-24T16:19:10+09:00",
       "reminded": [
         "2026-12-21T17:00+09:00|1"
-      ],
-      "rescan": 0
+      ]
     },
     "6350": {
       "board": "notice",
@@ -328,13 +325,12 @@
           "has_time": true
         }
       ],
-      "rules": 7,
-      "event_rules": 3,
-      "checked_at": "2026-12-21T07:35:32+09:00",
+      "rules": 10,
+      "event_rules": 5,
+      "checked_at": "2026-12-24T16:19:10+09:00",
       "reminded": [
         "2026-12-21T17:00+09:00|1"
-      ],
-      "rescan": 0
+      ]
     },
     "6348": {
       "board": "seminars",
@@ -375,10 +371,9 @@
           "has_time": false
         }
       ],
-      "rules": 9,
-      "event_rules": 4,
-      "checked_at": "2026-12-24T09:46:14+09:00",
-      "rescan": 0
+      "rules": 10,
+      "event_rules": 5,
+      "checked_at": "2026-12-24T16:19:10+09:00"
     },
     "6346": {
       "board": "notice",
@@ -669,10 +664,9 @@
           "has_time": false
         }
       ],
-      "rules": 9,
-      "checked_at": "2026-12-24T09:46:14+09:00",
-      "event_rules": 4,
-      "rescan": 0
+      "rules": 10,
+      "checked_at": "2026-12-24T16:19:10+09:00",
+      "event_rules": 5
     },
     "6322": {
       "board": "notice",
@@ -2089,6 +2083,23 @@
       "first_seen": "2026-11-05T18:28:45+09:00",
       "posted": "2021-09-08"
     },
+    "gsai-18706": {
+      "board": "gsai",
+      "title": "AI대학원 신설에 따른 소속 변경 신청 안내(1차)_1.18까지",
+      "category": "입학/졸업",
+      "first_seen": "2026-12-24T16:19:10+09:00",
+      "posted": "2026-12-24",
+      "deadlines": [
+        {
+          "at": "2027-01-18T23:59+09:00",
+          "label": "신청 기한",
+          "has_time": false
+        }
+      ],
+      "rules": 10,
+      "event_rules": 5,
+      "checked_at": "2026-12-24T16:19:10+09:00"
+    },
     "gsai-18695": {
       "board": "gsai",
       "title": "AI대학원 신설에 따른 소속 변경 신청 안내(1차)_1.18까지",
@@ -2145,10 +2156,9 @@
           "has_time": true
         }
       ],
-      "rules": 9,
-      "event_rules": 4,
-      "checked_at": "2026-12-23T16:06:04+09:00",
-      "rescan": 0
+      "rules": 10,
+      "event_rules": 5,
+      "checked_at": "2026-12-24T16:19:10+09:00"
     },
     "gsai-18674": {
       "board": "gsai",
@@ -2352,7 +2362,7 @@
       "category": "장학/국제",
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-11-09",
-      "event_rules": 4,
+      "event_rules": 5,
       "deadlines": [
         {
           "at": "2027-02-01T23:59+09:00",
@@ -2360,9 +2370,8 @@
           "has_time": true
         }
       ],
-      "rules": 9,
-      "checked_at": "2026-12-23T16:06:04+09:00",
-      "rescan": 0
+      "rules": 10,
+      "checked_at": "2026-12-24T16:19:10+09:00"
     },
     "gsai-18588": {
       "board": "gsai",
@@ -2509,5 +2518,5 @@
     "events": 5
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-24T14:41:20+09:00"
+  "updated_at": "2026-12-24T16:19:10+09:00"
 }
