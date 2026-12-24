@@ -54,24 +54,18 @@
       "posted": "2026-12-10",
       "deadlines": [
         {
-          "at": "2026-12-11T17:00+09:00",
-          "label": "입학지원서 접수",
-          "has_time": true
-        },
-        {
           "at": "2026-12-15T17:00+09:00",
-          "label": "지원서류는",
+          "label": "입학지원서 접수",
           "has_time": true
         }
       ],
-      "rules": 7,
-      "event_rules": 3,
-      "checked_at": "2026-12-14T10:08:46+09:00",
+      "rules": 10,
+      "event_rules": 5,
+      "checked_at": "2026-12-25T00:04:12+09:00",
       "reminded": [
         "2026-12-11T17:00+09:00|1",
         "2026-12-15T17:00+09:00|1"
-      ],
-      "rescan": 0
+      ]
     },
     "snuai-76": {
       "board": "snuai",
@@ -79,8 +73,7 @@
       "category": "학사",
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-12-07",
-      "event_rules": 3,
-      "rescan": 0
+      "event_rules": 5
     },
     "snuai-75": {
       "board": "snuai",
@@ -108,8 +101,8 @@
       "category": null,
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-12-04",
-      "event_rules": 3,
-      "rescan": 0
+      "event_rules": 5,
+      "rescan": 1
     },
     "snuai-73": {
       "board": "snuai_contract",
@@ -340,12 +333,11 @@
           "place": "환경대학원(82동) 103호"
         }
       ],
-      "event_rules": 3,
-      "checked_at": "2026-12-17T03:08:55+09:00",
+      "event_rules": 5,
+      "checked_at": "2026-12-25T00:04:12+09:00",
       "event_reminded": [
         "2026-12-17T10:00+09:00|1"
-      ],
-      "rescan": 0
+      ]
     },
     "6347": {
       "board": "notice",
@@ -399,12 +391,11 @@
           "end": "2026-12-15T15:00+09:00"
         }
       ],
-      "event_rules": 3,
-      "checked_at": "2026-12-14T19:59:27+09:00",
+      "event_rules": 5,
+      "checked_at": "2026-12-25T00:04:12+09:00",
       "event_reminded": [
         "2026-12-15T13:30+09:00|1"
-      ],
-      "rescan": 0
+      ]
     },
     "6344": {
       "board": "notice",
@@ -412,8 +403,7 @@
       "category": "학사 장학",
       "first_seen": "2026-12-08T18:53:26+09:00",
       "posted": "2026-12-08",
-      "event_rules": 2,
-      "rescan": 0
+      "event_rules": 5
     },
     "6343": {
       "board": "notice",
@@ -421,8 +411,7 @@
       "category": "학사 학사",
       "first_seen": "2026-12-08T16:34:57+09:00",
       "posted": "2026-12-08",
-      "event_rules": 2,
-      "rescan": 0
+      "event_rules": 5
     },
     "6342": {
       "board": "notice",
@@ -430,8 +419,7 @@
       "category": "대학원 알림",
       "first_seen": "2026-12-07T10:56:44+09:00",
       "posted": "2026-12-07",
-      "event_rules": 2,
-      "rescan": 0
+      "event_rules": 5
     },
     "6341": {
       "board": "news",
@@ -2510,5 +2498,5 @@
     "events": 5
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-24T20:44:35+09:00"
+  "updated_at": "2026-12-25T00:04:12+09:00"
 }
