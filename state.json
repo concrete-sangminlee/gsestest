@@ -44,7 +44,8 @@
       ],
       "rules": 9,
       "event_rules": 4,
-      "checked_at": "2026-12-24T05:35:08+09:00"
+      "checked_at": "2026-12-24T05:35:08+09:00",
+      "rescan": 0
     },
     "snuai-77": {
       "board": "snuai_contract",
@@ -70,7 +71,8 @@
       "reminded": [
         "2026-12-11T17:00+09:00|1",
         "2026-12-15T17:00+09:00|1"
-      ]
+      ],
+      "rescan": 0
     },
     "snuai-76": {
       "board": "snuai",
@@ -78,7 +80,8 @@
       "category": "학사",
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-12-07",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "snuai-75": {
       "board": "snuai",
@@ -98,7 +101,8 @@
       "checked_at": "2026-12-23T09:41:57+09:00",
       "reminded": [
         "2026-12-23T23:59+09:00|1"
-      ]
+      ],
+      "rescan": 0
     },
     "snuai-74": {
       "board": "snuai_contract",
@@ -106,7 +110,8 @@
       "category": null,
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-12-04",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "snuai-73": {
       "board": "snuai_contract",
@@ -144,6 +149,23 @@
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-08-25"
     },
+    "6360": {
+      "board": "notice",
+      "title": "제4회 홍종호 기후변화 사회과학 논문상 신청 안내",
+      "category": "학사 논문",
+      "first_seen": "2026-12-24T14:41:20+09:00",
+      "posted": "2026-12-24",
+      "deadlines": [
+        {
+          "at": "2027-01-08T16:00+09:00",
+          "label": "제출기한",
+          "has_time": true
+        }
+      ],
+      "rules": 10,
+      "event_rules": 5,
+      "checked_at": "2026-12-24T14:41:20+09:00"
+    },
     "6359": {
       "board": "notice",
       "title": "2027년 중앙도서관 「연구데이터 워크숍」 개최 안내",
@@ -158,7 +180,8 @@
         }
       ],
       "event_rules": 4,
-      "checked_at": "2026-12-23T19:30:12+09:00"
+      "checked_at": "2026-12-23T19:30:12+09:00",
+      "rescan": 0
     },
     "6358": {
       "board": "notice",
@@ -166,7 +189,8 @@
       "category": "대학원 알림",
       "first_seen": "2026-12-23T16:06:04+09:00",
       "posted": "2026-12-23",
-      "event_rules": 4
+      "event_rules": 4,
+      "rescan": 0
     },
     "6357": {
       "board": "notice",
@@ -174,7 +198,8 @@
       "category": "대학원 알림",
       "first_seen": "2026-12-22T10:39:16+09:00",
       "posted": "2026-12-22",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "6356": {
       "board": "notice",
@@ -182,7 +207,8 @@
       "category": "학사 학사",
       "first_seen": "2026-12-18T04:08:24+09:00",
       "posted": "2026-12-18",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "6355": {
       "board": "notice",
@@ -207,9 +233,9 @@
           "has_time": false
         }
       ],
-      "rules": 9,
-      "event_rules": 4,
-      "checked_at": "2026-12-24T09:46:14+09:00"
+      "rules": 10,
+      "event_rules": 5,
+      "checked_at": "2026-12-24T14:41:20+09:00"
     },
     "6354": {
       "board": "notice",
@@ -217,7 +243,8 @@
       "category": "대학원 알림",
       "first_seen": "2026-12-17T15:18:41+09:00",
       "posted": "2026-12-17",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "6353": {
       "board": "notice",
@@ -232,9 +259,9 @@
           "has_time": false
         }
       ],
-      "rules": 9,
-      "event_rules": 4,
-      "checked_at": "2026-12-24T05:35:08+09:00"
+      "rules": 10,
+      "event_rules": 5,
+      "checked_at": "2026-12-24T14:41:20+09:00"
     },
     "6352": {
       "board": "notice",
@@ -242,7 +269,8 @@
       "category": "대학원 알림",
       "first_seen": "2026-12-16T15:40:38+09:00",
       "posted": "2026-12-16",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "6351": {
       "board": "notice",
@@ -262,7 +290,8 @@
       "checked_at": "2026-12-21T07:35:32+09:00",
       "reminded": [
         "2026-12-21T17:00+09:00|1"
-      ]
+      ],
+      "rescan": 0
     },
     "6350": {
       "board": "notice",
@@ -282,9 +311,9 @@
           "has_time": true
         }
       ],
-      "rules": 9,
-      "event_rules": 4,
-      "checked_at": "2026-12-24T05:35:08+09:00"
+      "rules": 10,
+      "event_rules": 5,
+      "checked_at": "2026-12-24T14:41:20+09:00"
     },
     "6349": {
       "board": "notice",
@@ -304,7 +333,8 @@
       "checked_at": "2026-12-21T07:35:32+09:00",
       "reminded": [
         "2026-12-21T17:00+09:00|1"
-      ]
+      ],
+      "rescan": 0
     },
     "6348": {
       "board": "seminars",
@@ -324,7 +354,8 @@
       "checked_at": "2026-12-17T03:08:55+09:00",
       "event_reminded": [
         "2026-12-17T10:00+09:00|1"
-      ]
+      ],
+      "rescan": 0
     },
     "6347": {
       "board": "notice",
@@ -346,7 +377,8 @@
       ],
       "rules": 9,
       "event_rules": 4,
-      "checked_at": "2026-12-24T09:46:14+09:00"
+      "checked_at": "2026-12-24T09:46:14+09:00",
+      "rescan": 0
     },
     "6346": {
       "board": "notice",
@@ -357,13 +389,13 @@
       "deadlines": [
         {
           "at": "2026-12-28T23:59+09:00",
-          "label": "기간",
+          "label": "",
           "has_time": false
         }
       ],
-      "rules": 9,
-      "event_rules": 4,
-      "checked_at": "2026-12-24T09:46:14+09:00"
+      "rules": 10,
+      "event_rules": 5,
+      "checked_at": "2026-12-24T14:41:20+09:00"
     },
     "6345": {
       "board": "seminars",
@@ -382,7 +414,8 @@
       "checked_at": "2026-12-14T19:59:27+09:00",
       "event_reminded": [
         "2026-12-15T13:30+09:00|1"
-      ]
+      ],
+      "rescan": 0
     },
     "6344": {
       "board": "notice",
@@ -390,7 +423,8 @@
       "category": "학사 장학",
       "first_seen": "2026-12-08T18:53:26+09:00",
       "posted": "2026-12-08",
-      "event_rules": 2
+      "event_rules": 2,
+      "rescan": 0
     },
     "6343": {
       "board": "notice",
@@ -398,7 +432,8 @@
       "category": "학사 학사",
       "first_seen": "2026-12-08T16:34:57+09:00",
       "posted": "2026-12-08",
-      "event_rules": 2
+      "event_rules": 2,
+      "rescan": 0
     },
     "6342": {
       "board": "notice",
@@ -406,7 +441,8 @@
       "category": "대학원 알림",
       "first_seen": "2026-12-07T10:56:44+09:00",
       "posted": "2026-12-07",
-      "event_rules": 2
+      "event_rules": 2,
+      "rescan": 0
     },
     "6341": {
       "board": "news",
@@ -426,7 +462,8 @@
       "checked_at": "2026-12-21T07:35:32+09:00",
       "reminded": [
         "2026-12-21T18:00+09:00|1"
-      ]
+      ],
+      "rescan": 0
     },
     "6339": {
       "board": "notice",
@@ -434,7 +471,8 @@
       "category": "대학원 알림",
       "first_seen": "2026-12-02T17:25:35+09:00",
       "posted": "2026-12-02",
-      "event_rules": 1
+      "event_rules": 1,
+      "rescan": 0
     },
     "6338": {
       "board": "seminars",
@@ -444,7 +482,8 @@
       "posted": "2026-12-02",
       "full_title": "[환경대학원 제272차 콜로키움] Small City Studies and Their Representation in Planning Scholarship: A Network Analysis",
       "event_rules": 2,
-      "checked_at": "2026-12-07T10:56:44+09:00"
+      "checked_at": "2026-12-07T10:56:44+09:00",
+      "rescan": 0
     },
     "6337": {
       "board": "notice",
@@ -464,7 +503,8 @@
       "checked_at": "2026-12-10T03:49:58+09:00",
       "reminded": [
         "2026-12-10T15:00+09:00|1"
-      ]
+      ],
+      "rescan": 0
     },
     "6336": {
       "board": "notice",
@@ -472,7 +512,8 @@
       "category": "대학원 알림",
       "first_seen": "2026-12-02T17:25:35+09:00",
       "posted": "2026-12-02",
-      "event_rules": 1
+      "event_rules": 1,
+      "rescan": 0
     },
     "6335": {
       "board": "notice",
@@ -480,7 +521,8 @@
       "category": "대학원 알림",
       "first_seen": "2026-12-02T05:53:46+09:00",
       "posted": "2026-12-01",
-      "event_rules": 1
+      "event_rules": 1,
+      "rescan": 0
     },
     "6334": {
       "board": "seminars",
@@ -489,7 +531,8 @@
       "first_seen": "2026-11-27T13:07:54+09:00",
       "posted": "2026-11-27",
       "event_rules": 2,
-      "checked_at": "2026-12-04T03:45:36+09:00"
+      "checked_at": "2026-12-04T03:45:36+09:00",
+      "rescan": 0
     },
     "6333": {
       "board": "seminars",
@@ -509,7 +552,8 @@
       "checked_at": "2026-12-08T11:21:13+09:00",
       "event_reminded": [
         "2026-12-08T14:00+09:00|1"
-      ]
+      ],
+      "rescan": 0
     },
     "6332": {
       "board": "seminars",
@@ -518,7 +562,8 @@
       "first_seen": "2026-11-25T14:31:47+09:00",
       "posted": "2026-11-25",
       "event_rules": 1,
-      "checked_at": "2026-12-02T05:53:46+09:00"
+      "checked_at": "2026-12-02T05:53:46+09:00",
+      "rescan": 0
     },
     "6331": {
       "board": "notice",
@@ -527,7 +572,8 @@
       "first_seen": "2026-11-24T14:55:23+09:00",
       "posted": "2026-11-24",
       "event_rules": 1,
-      "checked_at": "2026-12-02T05:53:46+09:00"
+      "checked_at": "2026-12-02T05:53:46+09:00",
+      "rescan": 0
     },
     "6330": {
       "board": "seminars",
@@ -536,21 +582,24 @@
       "first_seen": "2026-11-24T11:23:09+09:00",
       "posted": "2026-11-24",
       "event_rules": 1,
-      "checked_at": "2026-11-27T11:58:38+09:00"
+      "checked_at": "2026-11-27T11:58:38+09:00",
+      "rescan": 0
     },
     "6329": {
       "board": "notice",
       "title": "『탄소중립관』공간 이용 안내",
       "category": "대학원 알림",
       "first_seen": "2026-11-24T11:23:09+09:00",
-      "posted": "2026-11-24"
+      "posted": "2026-11-24",
+      "rescan": 0
     },
     "6328": {
       "board": "notice",
       "title": "SNU AI Innovation Day x 제2회 서울대학교 생성형 AI 경진대회 공동개최 안내",
       "category": "대학원 알림",
       "first_seen": "2026-11-24T11:23:09+09:00",
-      "posted": "2026-11-24"
+      "posted": "2026-11-24",
+      "rescan": 0
     },
     "6327": {
       "board": "notice",
@@ -560,14 +609,16 @@
       "posted": "2026-11-26",
       "rules": 5,
       "checked_at": "2026-12-02T05:53:46+09:00",
-      "event_rules": 1
+      "event_rules": 1,
+      "rescan": 0
     },
     "6326": {
       "board": "notice",
       "title": "2027학년도 학자금 지원구간 산정체계 개편 안내",
       "category": "학사 장학",
       "first_seen": "2026-11-23T18:43:16+09:00",
-      "posted": "2026-11-23"
+      "posted": "2026-11-23",
+      "rescan": 0
     },
     "6325": {
       "board": "notice",
@@ -587,7 +638,8 @@
       "event_rules": 3,
       "reminded": [
         "2026-12-11T18:00+09:00|1"
-      ]
+      ],
+      "rescan": 0
     },
     "6324": {
       "board": "seminars",
@@ -596,7 +648,8 @@
       "first_seen": "2026-11-23T18:43:16+09:00",
       "posted": "2026-11-23",
       "event_rules": 1,
-      "checked_at": "2026-11-26T10:16:25+09:00"
+      "checked_at": "2026-11-26T10:16:25+09:00",
+      "rescan": 0
     },
     "6323": {
       "board": "notice",
@@ -618,7 +671,8 @@
       ],
       "rules": 9,
       "checked_at": "2026-12-24T09:46:14+09:00",
-      "event_rules": 4
+      "event_rules": 4,
+      "rescan": 0
     },
     "6322": {
       "board": "notice",
@@ -628,14 +682,16 @@
       "posted": "2026-11-20",
       "rules": 5,
       "checked_at": "2026-12-04T03:45:36+09:00",
-      "event_rules": 2
+      "event_rules": 2,
+      "rescan": 0
     },
     "6321": {
       "board": "notice",
       "title": "「2026년 경기도 농촌재생 콘퍼런스」 안내",
       "category": "대학원 알림",
       "first_seen": "2026-11-19T16:51:03+09:00",
-      "posted": "2026-11-19"
+      "posted": "2026-11-19",
+      "rescan": 0
     },
     "6320": {
       "board": "seminars",
@@ -645,7 +701,8 @@
       "posted": "2026-11-19",
       "full_title": "[환경대학원 제 266차 콜로키움] A Just Transition for Auto Workers? Negotiating the Electric Vehicle Transition in Germany and North America",
       "event_rules": 1,
-      "checked_at": "2026-11-26T10:16:25+09:00"
+      "checked_at": "2026-11-26T10:16:25+09:00",
+      "rescan": 0
     },
     "6319": {
       "board": "seminars",
@@ -654,7 +711,8 @@
       "first_seen": "2026-11-19T12:41:30+09:00",
       "posted": "2026-11-19",
       "event_rules": 1,
-      "checked_at": "2026-11-26T10:16:25+09:00"
+      "checked_at": "2026-11-26T10:16:25+09:00",
+      "rescan": 0
     },
     "6318": {
       "board": "seminars",
@@ -663,7 +721,8 @@
       "first_seen": "2026-11-17T18:04:27+09:00",
       "posted": "2026-11-17",
       "event_rules": 1,
-      "checked_at": "2026-11-26T10:16:25+09:00"
+      "checked_at": "2026-11-26T10:16:25+09:00",
+      "rescan": 0
     },
     "6317": {
       "board": "seminars",
@@ -672,7 +731,8 @@
       "first_seen": "2026-11-17T18:04:27+09:00",
       "posted": "2026-11-17",
       "event_rules": 1,
-      "checked_at": "2026-11-26T10:16:25+09:00"
+      "checked_at": "2026-11-26T10:16:25+09:00",
+      "rescan": 0
     },
     "6316": {
       "board": "news",
@@ -692,7 +752,8 @@
       "event_rules": 3,
       "reminded": [
         "2026-12-18T23:59+09:00|1"
-      ]
+      ],
+      "rescan": 0
     },
     "6315": {
       "board": "notice",
@@ -701,7 +762,8 @@
       "first_seen": "2026-11-17T13:39:37+09:00",
       "posted": "2026-11-17",
       "event_rules": 1,
-      "checked_at": "2026-11-26T10:22:05+09:00"
+      "checked_at": "2026-11-26T10:22:05+09:00",
+      "rescan": 0
     },
     "6314": {
       "board": "seminars",
@@ -710,7 +772,8 @@
       "first_seen": "2026-11-16T16:12:04+09:00",
       "posted": "2026-11-16",
       "event_rules": 1,
-      "checked_at": "2026-11-26T10:22:05+09:00"
+      "checked_at": "2026-11-26T10:22:05+09:00",
+      "rescan": 0
     },
     "6313": {
       "board": "seminars",
@@ -720,7 +783,8 @@
       "posted": "2026-11-16",
       "full_title": "[환경대학원 제262차 콜로키움] Seeing Walkable Cities Through Street View Images and AI: Why, What, How, and For Whom?",
       "event_rules": 1,
-      "checked_at": "2026-11-26T10:22:05+09:00"
+      "checked_at": "2026-11-26T10:22:05+09:00",
+      "rescan": 0
     },
     "6312": {
       "board": "notice",
@@ -729,7 +793,8 @@
       "first_seen": "2026-11-13T16:10:45+09:00",
       "posted": "2026-11-13",
       "event_rules": 1,
-      "checked_at": "2026-11-26T10:22:05+09:00"
+      "checked_at": "2026-11-26T10:22:05+09:00",
+      "rescan": 0
     },
     "6311": {
       "board": "notice",
@@ -738,7 +803,8 @@
       "first_seen": "2026-11-12T19:55:16+09:00",
       "posted": "2026-11-12",
       "rules": 3,
-      "checked_at": "2026-11-25T02:30:18+09:00"
+      "checked_at": "2026-11-25T02:30:18+09:00",
+      "rescan": 0
     },
     "6310": {
       "board": "notice",
@@ -746,7 +812,8 @@
       "category": "학사 논문",
       "first_seen": "2026-12-04T03:45:36+09:00",
       "posted": "2026-11-12",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "6309": {
       "board": "notice",
@@ -755,14 +822,16 @@
       "first_seen": "2026-11-12T00:06:08+09:00",
       "posted": "2026-11-11",
       "rules": 3,
-      "checked_at": "2026-11-25T02:30:18+09:00"
+      "checked_at": "2026-11-25T02:30:18+09:00",
+      "rescan": 0
     },
     "6308": {
       "board": "notice",
       "title": "학내 무선랜(eduroam) 서비스 안정화 작업에 따른 이용 안내",
       "category": "대학원 알림",
       "first_seen": "2026-11-10T19:04:33+09:00",
-      "posted": "2026-11-10"
+      "posted": "2026-11-10",
+      "rescan": 0
     },
     "6307": {
       "board": "seminars",
@@ -771,7 +840,8 @@
       "first_seen": "2026-11-10T11:18:11+09:00",
       "posted": "2026-11-10",
       "event_rules": 1,
-      "checked_at": "2026-11-26T10:22:05+09:00"
+      "checked_at": "2026-11-26T10:22:05+09:00",
+      "rescan": 0
     },
     "6306": {
       "board": "notice",
@@ -780,7 +850,8 @@
       "first_seen": "2026-11-09T17:08:59+09:00",
       "posted": "2026-11-09",
       "event_rules": 1,
-      "checked_at": "2026-11-26T10:22:05+09:00"
+      "checked_at": "2026-11-26T10:22:05+09:00",
+      "rescan": 0
     },
     "6305": {
       "board": "seminars",
@@ -2018,13 +2089,48 @@
       "first_seen": "2026-11-05T18:28:45+09:00",
       "posted": "2021-09-08"
     },
+    "gsai-18695": {
+      "board": "gsai",
+      "title": "AI대학원 신설에 따른 소속 변경 신청 안내(1차)_1.18까지",
+      "category": "입학/졸업",
+      "first_seen": "2026-12-24T14:41:20+09:00",
+      "posted": "2026-12-24",
+      "deadlines": [
+        {
+          "at": "2027-01-18T23:59+09:00",
+          "label": "신청 기한",
+          "has_time": false
+        }
+      ],
+      "rules": 10,
+      "event_rules": 5,
+      "checked_at": "2026-12-24T14:41:20+09:00"
+    },
+    "gsai-18687": {
+      "board": "gsai",
+      "title": "AI대학원 신설에 따른 소속 변경 신청 안내(1차)_1.18까지",
+      "category": "입학/졸업",
+      "first_seen": "2026-12-24T14:41:20+09:00",
+      "posted": "2026-12-24",
+      "deadlines": [
+        {
+          "at": "2027-01-18T23:59+09:00",
+          "label": "신청 기한",
+          "has_time": false
+        }
+      ],
+      "rules": 10,
+      "event_rules": 5,
+      "checked_at": "2026-12-24T14:41:20+09:00"
+    },
     "gsai-18683": {
       "board": "gsai",
       "title": "2026학년도 동계 계절수업 성적평가방법 선택제 신청 안내(1/7까지)",
       "category": "수학/성적",
       "first_seen": "2026-12-24T12:29:51+09:00",
       "posted": "2026-12-24",
-      "event_rules": 4
+      "event_rules": 4,
+      "rescan": 0
     },
     "gsai-18679": {
       "board": "gsai",
@@ -2041,7 +2147,8 @@
       ],
       "rules": 9,
       "event_rules": 4,
-      "checked_at": "2026-12-23T16:06:04+09:00"
+      "checked_at": "2026-12-23T16:06:04+09:00",
+      "rescan": 0
     },
     "gsai-18674": {
       "board": "gsai",
@@ -2061,7 +2168,8 @@
       "checked_at": "2026-12-22T12:27:43+09:00",
       "reminded": [
         "2026-12-22T23:59+09:00|1"
-      ]
+      ],
+      "rescan": 0
     },
     "gsai-18669": {
       "board": "gsai",
@@ -2069,7 +2177,7 @@
       "category": "세미나 게시판",
       "first_seen": "2026-12-17T15:18:41+09:00",
       "posted": "2026-12-17",
-      "event_rules": 4,
+      "event_rules": 5,
       "events": [
         {
           "start": "2026-12-29T10:00+09:00",
@@ -2078,7 +2186,7 @@
           "place": "303동 661-6호"
         }
       ],
-      "checked_at": "2026-12-24T12:29:51+09:00",
+      "checked_at": "2026-12-24T14:41:20+09:00",
       "dates_added_at": "2026-12-23T12:17:02+09:00"
     },
     "gsai-18664": {
@@ -2087,7 +2195,7 @@
       "category": "세미나 게시판",
       "first_seen": "2026-12-17T15:18:41+09:00",
       "posted": "2026-12-17",
-      "event_rules": 4,
+      "event_rules": 5,
       "events": [
         {
           "start": "2026-12-29T11:00+09:00",
@@ -2096,7 +2204,7 @@
           "place": "303동 661-6호"
         }
       ],
-      "checked_at": "2026-12-24T12:29:51+09:00",
+      "checked_at": "2026-12-24T14:41:20+09:00",
       "dates_added_at": "2026-12-23T12:17:02+09:00"
     },
     "gsai-18656": {
@@ -2105,16 +2213,16 @@
       "category": "수학/성적",
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-12-08",
-      "event_rules": 4,
+      "event_rules": 5,
       "deadlines": [
         {
           "at": "2026-12-28T23:59+09:00",
-          "label": "기간",
+          "label": "",
           "has_time": false
         }
       ],
-      "rules": 9,
-      "checked_at": "2026-12-23T16:06:04+09:00"
+      "rules": 10,
+      "checked_at": "2026-12-24T14:41:20+09:00"
     },
     "gsai-18653": {
       "board": "gsai",
@@ -2122,7 +2230,8 @@
       "category": "대학원 소식",
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-12-04",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "gsai-18642": {
       "board": "gsai",
@@ -2130,7 +2239,8 @@
       "category": "장학/국제",
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-12-03",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "gsai-18635": {
       "board": "gsai",
@@ -2138,7 +2248,8 @@
       "category": "세미나 게시판",
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-12-01",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "gsai-18627": {
       "board": "gsai",
@@ -2146,7 +2257,8 @@
       "category": "연구/대학생활",
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-11-25",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "gsai-18625": {
       "board": "gsai",
@@ -2154,7 +2266,8 @@
       "category": "채용/행사/세미나",
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-11-25",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "gsai-18623": {
       "board": "gsai",
@@ -2162,7 +2275,8 @@
       "category": "채용/행사/세미나",
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-11-25",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "gsai-18619": {
       "board": "gsai",
@@ -2170,7 +2284,8 @@
       "category": "장학/국제",
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-11-23",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "gsai-18615": {
       "board": "gsai",
@@ -2178,7 +2293,7 @@
       "category": "장학/국제",
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-11-21",
-      "event_rules": 4,
+      "event_rules": 5,
       "deadlines": [
         {
           "at": "2026-12-11T18:00+09:00",
@@ -2191,8 +2306,8 @@
           "has_time": false
         }
       ],
-      "rules": 9,
-      "checked_at": "2026-12-24T12:29:51+09:00",
+      "rules": 10,
+      "checked_at": "2026-12-24T14:41:20+09:00",
       "dates_added_at": "2026-12-24T12:29:51+09:00"
     },
     "gsai-18611": {
@@ -2201,7 +2316,8 @@
       "category": "입학/졸업",
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-11-20",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "gsai-18607": {
       "board": "gsai",
@@ -2209,7 +2325,8 @@
       "category": "수학/성적",
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-11-19",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "gsai-18604": {
       "board": "gsai",
@@ -2217,7 +2334,8 @@
       "category": "채용/행사/세미나",
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-11-17",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "gsai-18601": {
       "board": "gsai",
@@ -2225,7 +2343,8 @@
       "category": "세미나 게시판",
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-11-16",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "gsai-18590": {
       "board": "gsai",
@@ -2242,7 +2361,8 @@
         }
       ],
       "rules": 9,
-      "checked_at": "2026-12-23T16:06:04+09:00"
+      "checked_at": "2026-12-23T16:06:04+09:00",
+      "rescan": 0
     },
     "gsai-18588": {
       "board": "gsai",
@@ -2250,7 +2370,8 @@
       "category": "채용/행사/세미나",
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-11-09",
-      "event_rules": 3
+      "event_rules": 3,
+      "rescan": 0
     },
     "gsai-18585": {
       "board": "gsai",
@@ -2383,6 +2504,10 @@
   "digest": {
     "last_sent_at": "2026-12-21T09:40:12+09:00"
   },
+  "rules": {
+    "deadlines": 10,
+    "events": 5
+  },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-24T12:29:51+09:00"
+  "updated_at": "2026-12-24T14:41:20+09:00"
 }

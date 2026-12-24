@@ -518,8 +518,8 @@ UID:gses-gsai-18656-20261228T1459@gses-notice-bot
 DTSTAMP:20261210T021634Z
 DTSTART;VALUE=DATE:20261228
 DTEND;VALUE=DATE:20261229
-SUMMARY:⏰ 기간 마감 — 2026학년도 2학기 강의 평가 실시 
- 안내(~12/28)
+SUMMARY:⏰ 마감 — 2026학년도 2학기 강의 평가 실시 안내(~1
+ 2/28)
 DESCRIPTION:AI협동과정 공지 · 2026학년도 2학기 강의 평가 
  실시 안내(~12/28)\nhttps://gsai.snu.ac.kr/category/board-89-GN-XLpzHDE
  o-20220216190236/?board_mode=VIEW&bid=18656\n공지사항 · 2026학년도
@@ -531,7 +531,7 @@ CATEGORIES:AI협동과정 공지
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:⏰ 기간 마감
+DESCRIPTION:⏰ 마감
 TRIGGER:-P1D
 END:VALARM
 END:VEVENT
@@ -592,6 +592,25 @@ TRIGGER:-P1D
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:gses-6360-20270108T0700@gses-notice-bot
+DTSTAMP:20261224T054120Z
+DTSTART:20270108T063000Z
+DTEND:20270108T070000Z
+SUMMARY:⏰ 제출기한 마감 — 제4회 홍종호 기후변화 사회
+ 과학 논문상 신청 안내
+DESCRIPTION:공지사항 · 제4회 홍종호 기후변화 사회과학 논
+ 문상 신청 안내\nhttps://gses.snu.ac.kr/news/notice/notice?md=v&bbsid
+ x=6360
+URL:https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6360
+CATEGORIES:공지사항
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:⏰ 제출기한 마감
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:gses-gsai-18679-20270108T1459@gses-notice-bot
 DTSTAMP:20261222T032743Z
 DTSTART:20270108T142900Z
@@ -626,6 +645,46 @@ TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:⏰ 신청서 제출기간 · 2차 마감
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gses-gsai-18687-20270118T1459@gses-notice-bot
+DTSTAMP:20261224T054120Z
+DTSTART;VALUE=DATE:20270118
+DTEND;VALUE=DATE:20270119
+SUMMARY:⏰ 신청 기한 마감 — AI대학원 신설에 따른 소속 
+ 변경 신청 안내(1차)_1.18까지
+DESCRIPTION:AI협동과정 공지 · AI대학원 신설에 따른 소속 
+ 변경 신청 안내(1차)_1.18까지\nhttps://gsai.snu.ac.kr/category/boa
+ rd-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18687
+URL:https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?bo
+ ard_mode=VIEW&bid=18687
+CATEGORIES:AI협동과정 공지
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:⏰ 신청 기한 마감
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gses-gsai-18695-20270118T1459@gses-notice-bot
+DTSTAMP:20261224T054120Z
+DTSTART;VALUE=DATE:20270118
+DTEND;VALUE=DATE:20270119
+SUMMARY:⏰ 신청 기한 마감 — AI대학원 신설에 따른 소속 
+ 변경 신청 안내(1차)_1.18까지
+DESCRIPTION:AI협동과정 공지 · AI대학원 신설에 따른 소속 
+ 변경 신청 안내(1차)_1.18까지\nhttps://gsai.snu.ac.kr/category/boa
+ rd-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18695
+URL:https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?bo
+ ard_mode=VIEW&bid=18695
+CATEGORIES:AI협동과정 공지
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:⏰ 신청 기한 마감
 TRIGGER:-P1D
 END:VALARM
 END:VEVENT
