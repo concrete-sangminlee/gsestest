@@ -11,6 +11,38 @@ X-WR-CALDESC:게시판 공지에서 자동 추출한 세미나·행사 일
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
+UID:gses-ev-gsai-18635-20261203T0400@gses-notice-bot
+DTSTAMP:20261210T021634Z
+DTSTART:20261203T040000Z
+DTEND:20261203T050000Z
+SUMMARY:[IPAI Seminar] Human-Centered Edge AI: From Robotics to AR Glasses
+DESCRIPTION:AI협동과정 공지 · [IPAI Seminar] Human-Centered Edge AI:
+  From Robotics to AR Glasses\n12.03 (목) 13:00~14:00\nhttps://gsai.snu.ac
+ .kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=1863
+ 5
+LOCATION:301동 106호
+URL:https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?bo
+ ard_mode=VIEW&bid=18635
+CATEGORIES:AI협동과정 공지
+STATUS:CONFIRMED
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:gses-ev-6334-20261204T0200@gses-notice-bot
+DTSTAMP:20261127T040754Z
+DTSTART:20261204T020000Z
+DTEND:20261204T053000Z
+SUMMARY:[학술] 기후·환경경제학 신진 학자 세미나 (12/4)
+DESCRIPTION:세미나 및 강연 · [학술] 기후·환경경제학 신진
+  학자 세미나 (12/4)\n12.04 (금) 11:00~14:30\nhttps://gses.snu.ac.kr/
+ news/notice/seminars?md=v&bbsidx=6334
+LOCATION:서울대학교 환경대학원(82동) 113호
+URL:https://gses.snu.ac.kr/news/notice/seminars?md=v&bbsidx=6334
+CATEGORIES:세미나 및 강연
+STATUS:CONFIRMED
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
 UID:gses-ev-6338-20261207T0100@gses-notice-bot
 DTSTAMP:20261202T082535Z
 DTSTART:20261207T010000Z
