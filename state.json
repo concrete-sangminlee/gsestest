@@ -827,9 +827,8 @@
       "category": "대학원 콜로키엄",
       "first_seen": "2026-11-16T16:12:04+09:00",
       "posted": "2026-11-16",
-      "event_rules": 1,
-      "checked_at": "2026-11-26T10:22:05+09:00",
-      "rescan": 0
+      "event_rules": 5,
+      "checked_at": "2026-12-26T00:09:49+09:00"
     },
     "6313": {
       "board": "seminars",
@@ -838,9 +837,8 @@
       "first_seen": "2026-11-16T16:12:04+09:00",
       "posted": "2026-11-16",
       "full_title": "[환경대학원 제262차 콜로키움] Seeing Walkable Cities Through Street View Images and AI: Why, What, How, and For Whom?",
-      "event_rules": 1,
-      "checked_at": "2026-11-26T10:22:05+09:00",
-      "rescan": 0
+      "event_rules": 5,
+      "checked_at": "2026-12-26T00:09:49+09:00"
     },
     "6312": {
       "board": "notice",
@@ -848,9 +846,8 @@
       "category": "대학원 알림",
       "first_seen": "2026-11-13T16:10:45+09:00",
       "posted": "2026-11-13",
-      "event_rules": 1,
-      "checked_at": "2026-11-26T10:22:05+09:00",
-      "rescan": 0
+      "event_rules": 5,
+      "checked_at": "2026-12-26T00:09:49+09:00"
     },
     "6311": {
       "board": "notice",
@@ -858,9 +855,9 @@
       "category": "학사 학사",
       "first_seen": "2026-11-12T19:55:16+09:00",
       "posted": "2026-11-12",
-      "rules": 3,
-      "checked_at": "2026-11-25T02:30:18+09:00",
-      "rescan": 0
+      "rules": 10,
+      "checked_at": "2026-12-26T00:09:49+09:00",
+      "event_rules": 5
     },
     "6310": {
       "board": "notice",
@@ -868,8 +865,7 @@
       "category": "학사 논문",
       "first_seen": "2026-12-04T03:45:36+09:00",
       "posted": "2026-11-12",
-      "event_rules": 3,
-      "rescan": 0
+      "event_rules": 5
     },
     "6309": {
       "board": "notice",
@@ -877,9 +873,9 @@
       "category": "대학원 알림",
       "first_seen": "2026-11-12T00:06:08+09:00",
       "posted": "2026-11-11",
-      "rules": 3,
-      "checked_at": "2026-11-25T02:30:18+09:00",
-      "rescan": 0
+      "rules": 10,
+      "checked_at": "2026-12-26T00:09:49+09:00",
+      "event_rules": 5
     },
     "6308": {
       "board": "notice",
@@ -887,7 +883,7 @@
       "category": "대학원 알림",
       "first_seen": "2026-11-10T19:04:33+09:00",
       "posted": "2026-11-10",
-      "rescan": 0
+      "event_rules": 5
     },
     "6307": {
       "board": "seminars",
@@ -895,9 +891,8 @@
       "category": "대학원 콜로키엄",
       "first_seen": "2026-11-10T11:18:11+09:00",
       "posted": "2026-11-10",
-      "event_rules": 1,
-      "checked_at": "2026-11-26T10:22:05+09:00",
-      "rescan": 0
+      "event_rules": 5,
+      "checked_at": "2026-12-26T00:09:49+09:00"
     },
     "6306": {
       "board": "notice",
@@ -2624,5 +2619,5 @@
     "events": 5
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-25T23:55:48+09:00"
+  "updated_at": "2026-12-26T00:09:49+09:00"
 }
