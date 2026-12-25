@@ -44,7 +44,7 @@
       ],
       "rules": 10,
       "event_rules": 5,
-      "checked_at": "2026-12-24T16:19:10+09:00"
+      "checked_at": "2026-12-25T16:35:41+09:00"
     },
     "snuai-77": {
       "board": "snuai_contract",
@@ -154,7 +154,9 @@
       ],
       "rules": 10,
       "event_rules": 5,
-      "checked_at": "2026-12-24T14:41:20+09:00"
+      "checked_at": "2026-12-25T16:35:41+09:00",
+      "detail_failures": 1,
+      "detail_failed_at": "2026-12-25T16:35:41+09:00"
     },
     "6359": {
       "board": "notice",
@@ -170,7 +172,7 @@
         }
       ],
       "event_rules": 5,
-      "checked_at": "2026-12-24T16:19:10+09:00"
+      "checked_at": "2026-12-25T16:35:41+09:00"
     },
     "6358": {
       "board": "notice",
@@ -358,7 +360,7 @@
       ],
       "rules": 10,
       "event_rules": 5,
-      "checked_at": "2026-12-24T16:19:10+09:00"
+      "checked_at": "2026-12-25T16:35:41+09:00"
     },
     "6346": {
       "board": "notice",
@@ -2153,7 +2155,7 @@
       ],
       "rules": 10,
       "event_rules": 5,
-      "checked_at": "2026-12-24T16:19:10+09:00"
+      "checked_at": "2026-12-25T16:35:41+09:00"
     },
     "gsai-18695": {
       "board": "gsai",
@@ -2170,7 +2172,9 @@
       ],
       "rules": 10,
       "event_rules": 5,
-      "checked_at": "2026-12-24T14:41:20+09:00"
+      "checked_at": "2026-12-25T16:35:41+09:00",
+      "detail_failures": 1,
+      "detail_failed_at": "2026-12-25T16:35:41+09:00"
     },
     "gsai-18687": {
       "board": "gsai",
@@ -2187,7 +2191,9 @@
       ],
       "rules": 10,
       "event_rules": 5,
-      "checked_at": "2026-12-24T14:41:20+09:00"
+      "checked_at": "2026-12-25T16:35:41+09:00",
+      "detail_failures": 1,
+      "detail_failed_at": "2026-12-25T16:35:41+09:00"
     },
     "gsai-18683": {
       "board": "gsai",
@@ -2212,7 +2218,7 @@
       ],
       "rules": 10,
       "event_rules": 5,
-      "checked_at": "2026-12-24T16:19:10+09:00"
+      "checked_at": "2026-12-25T16:35:41+09:00"
     },
     "gsai-18674": {
       "board": "gsai",
@@ -2612,5 +2618,5 @@
     "events": 5
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-25T15:32:06+09:00"
+  "updated_at": "2026-12-25T16:35:41+09:00"
 }
