@@ -44,7 +44,7 @@
       ],
       "rules": 10,
       "event_rules": 5,
-      "checked_at": "2026-12-25T16:35:41+09:00"
+      "checked_at": "2026-12-26T17:49:41+09:00"
     },
     "snuai-77": {
       "board": "snuai_contract",
@@ -154,9 +154,9 @@
       ],
       "rules": 10,
       "event_rules": 5,
-      "checked_at": "2026-12-25T16:35:41+09:00",
-      "detail_failures": 1,
-      "detail_failed_at": "2026-12-25T16:35:41+09:00"
+      "checked_at": "2026-12-26T17:49:41+09:00",
+      "detail_failures": 2,
+      "detail_failed_at": "2026-12-26T17:49:41+09:00"
     },
     "6359": {
       "board": "notice",
@@ -172,7 +172,7 @@
         }
       ],
       "event_rules": 5,
-      "checked_at": "2026-12-25T16:35:41+09:00"
+      "checked_at": "2026-12-26T17:49:41+09:00"
     },
     "6358": {
       "board": "notice",
@@ -360,7 +360,7 @@
       ],
       "rules": 10,
       "event_rules": 5,
-      "checked_at": "2026-12-25T16:35:41+09:00"
+      "checked_at": "2026-12-26T17:49:41+09:00"
     },
     "6346": {
       "board": "notice",
@@ -754,16 +754,7 @@
       "first_seen": "2026-11-19T12:41:30+09:00",
       "posted": "2026-11-19",
       "event_rules": 5,
-      "checked_at": "2026-12-25T09:41:46+09:00",
-      "events": [
-        {
-          "start": "2026-11-26T14:00+09:00",
-          "all_day": false,
-          "end": "2026-11-26T17:00+09:00",
-          "place": "서울대학교 환경대학원 글로컬홀 (82동 306호)"
-        }
-      ],
-      "dates_added_at": "2026-12-25T09:41:46+09:00"
+      "checked_at": "2026-12-25T09:41:46+09:00"
     },
     "6318": {
       "board": "seminars",
@@ -810,16 +801,7 @@
       "first_seen": "2026-11-17T13:39:37+09:00",
       "posted": "2026-11-17",
       "event_rules": 5,
-      "checked_at": "2026-12-25T23:55:48+09:00",
-      "events": [
-        {
-          "start": "2026-11-26T09:30+09:00",
-          "all_day": false,
-          "end": "2026-11-26T17:30+09:00",
-          "place": "서울대학교 Commons 중앙도서관 본관 1층"
-        }
-      ],
-      "dates_added_at": "2026-12-25T23:55:48+09:00"
+      "checked_at": "2026-12-25T23:55:48+09:00"
     },
     "6314": {
       "board": "seminars",
@@ -2154,7 +2136,7 @@
       ],
       "rules": 10,
       "event_rules": 5,
-      "checked_at": "2026-12-25T16:35:41+09:00"
+      "checked_at": "2026-12-26T17:49:41+09:00"
     },
     "gsai-18695": {
       "board": "gsai",
@@ -2171,9 +2153,9 @@
       ],
       "rules": 10,
       "event_rules": 5,
-      "checked_at": "2026-12-25T16:35:41+09:00",
-      "detail_failures": 1,
-      "detail_failed_at": "2026-12-25T16:35:41+09:00"
+      "checked_at": "2026-12-26T17:49:41+09:00",
+      "detail_failures": 2,
+      "detail_failed_at": "2026-12-26T17:49:41+09:00"
     },
     "gsai-18687": {
       "board": "gsai",
@@ -2190,9 +2172,9 @@
       ],
       "rules": 10,
       "event_rules": 5,
-      "checked_at": "2026-12-25T16:35:41+09:00",
-      "detail_failures": 1,
-      "detail_failed_at": "2026-12-25T16:35:41+09:00"
+      "checked_at": "2026-12-26T17:49:41+09:00",
+      "detail_failures": 2,
+      "detail_failed_at": "2026-12-26T17:49:41+09:00"
     },
     "gsai-18683": {
       "board": "gsai",
@@ -2217,7 +2199,7 @@
       ],
       "rules": 10,
       "event_rules": 5,
-      "checked_at": "2026-12-25T16:35:41+09:00"
+      "checked_at": "2026-12-26T17:49:41+09:00"
     },
     "gsai-18674": {
       "board": "gsai",
@@ -2619,5 +2601,5 @@
     "events": 5
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-26T16:11:18+09:00"
+  "updated_at": "2026-12-26T17:49:41+09:00"
 }
