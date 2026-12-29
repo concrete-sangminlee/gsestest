@@ -125,6 +125,7 @@ jobs:
           GSES_DEADLINE_RECHECK_HOURS: ${{ vars.GSES_DEADLINE_RECHECK_HOURS }}
           GSES_EXPORTS: ${{ vars.GSES_EXPORTS }}
           GSES_EVENTS: ${{ vars.GSES_EVENTS }}
+          GSES_DOCUMENTS: ${{ vars.GSES_DOCUMENTS }}
           GSES_EVENT_REMINDER_DAYS: ${{ vars.GSES_EVENT_REMINDER_DAYS }}
           GSES_DEADLINE_RECHECK_MAX: ${{ vars.GSES_DEADLINE_RECHECK_MAX }}
           # AI 요약 (선택)

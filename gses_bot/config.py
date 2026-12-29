@@ -216,6 +216,7 @@ class Settings:
     deadline_recheck_max: int = 8
     events: bool = True
     event_reminder_days: tuple[int, ...] = (1,)
+    documents: bool = True  # 본문에 날짜가 없을 때 첨부 문서(HWP·PDF)에서 일정을 읽을지
     exports: bool = True
     feed_size: int = 50
     export_base_url: str | None = None
@@ -270,6 +271,7 @@ class Settings:
             deadline_recheck_hours=_int(env, "GSES_DEADLINE_RECHECK_HOURS", 24, 0, 24 * 30),
             deadline_recheck_max=_int(env, "GSES_DEADLINE_RECHECK_MAX", 8, 1, 50),
             events=_bool(env, "GSES_EVENTS", True),
+            documents=_bool(env, "GSES_DOCUMENTS", True),
             exports=_bool(env, "GSES_EXPORTS", True),
             feed_size=_int(env, "GSES_FEED_SIZE", 50, 5, 500),
             export_base_url=export_base_url(env),

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import date, datetime, timedelta
 
 import pytest
+from test_documents import pdf
 
 from gses_bot.boards import BOARDS, DEFAULT_BOARDS, brand, key_number, key_order, key_site
 from gses_bot.bot import EXIT_OK, Bot, RunReport
@@ -13,7 +15,7 @@ from gses_bot.config import Settings
 from gses_bot.deadlines import extract_deadlines
 from gses_bot.events import fmt_event_time, is_event_post
 from gses_bot.exports import CALENDAR_TITLE, export_titles
-from gses_bot.models import Post
+from gses_bot.models import Attachment, Post
 from gses_bot.scraper import (
     ParseError,
     Scraper,
@@ -22,6 +24,7 @@ from gses_bot.scraper import (
     parse_detail,
     parse_list,
     parse_seminar_list,
+    rank_documents,
 )
 from gses_bot.state import State
 from gses_bot.utils import KST
@@ -396,6 +399,7 @@ def test_wiped_deadlines_are_restored_silently(settings):
     state = State.load(settings.state_file)
     for key in ("deadlines", "rules", "checked_at"):
         state.seen["gsai-18656"].pop(key)
+    state.seen["gsai-18656"]["dates_lost"] = True  # 상세를 3번 못 읽어 지운 상태
     state.save(settings.state_file, now)
     slack = FakeSlack()
     gsai_bot(settings, session, now + timedelta(hours=1), slack).run()
@@ -579,3 +583,182 @@ def test_seminar_list_skips_rows_it_cannot_date():
     untimed = html.replace('<span class="seminar_time">10:00 ~ 10:50</span>', "", 1)
     event = parse_seminar_list(untimed, GSAI_BOARD)["gsai-18669"]
     assert event.all_day and fmt_event_time(event) == "12.29 (화)"
+
+
+# ---------------------------------------------------------------------- 첨부 내려받기
+def test_attachment_download_targets(multi_settings):
+    gsai = parse_detail(
+        fixture("gsai_view.html"), Post("gsai", "gsai-18679", "x", "u"), multi_settings.base_url
+    )
+    html = fixture("gsai_view.html").replace(
+        "<a href='#none'>", "<a href='#none' onclick=\"download_file('SINGLE', '18680');\">", 1
+    )
+    if gsai.attachments[0].download is None:  # 픽스처에 onclick 이 없으면 넣어서 확인
+        html = re.sub(
+            r"(board_view_attach.*?<a )",
+            r"""\1onclick="download_file('SINGLE', '18680');" """,
+            fixture("gsai_view.html"),
+            count=1,
+            flags=re.S,
+        )
+        gsai = parse_detail(html, Post("gsai", "gsai-18679", "x", "u"), multi_settings.base_url)
+    first = gsai.attachments[0]
+    assert first.download == f"{GSAI}/attach-download/"
+    assert first.form == {"down_mode": "SINGLE", "this_blog_id": "89", "bid": "18680"}
+
+    kboard = parse_detail(
+        fixture("snuai_detail.html"), Post("snuai", "snuai-76", "x", "u"), multi_settings.base_url
+    )
+    assert "action=kboard_file_download" in (kboard.attachments[0].download or "")
+    assert kboard.attachments[0].url == "u"  # 사람에게는 곧 만료되는 링크 대신 글 주소
+
+
+def test_forms_and_archives_are_not_read():
+    def item(name: str) -> Attachment:
+        return Attachment(name, "u", download="https://x/f")
+
+    names = [
+        "(붙임2) 신청서 등 서식.hwp",
+        "Eng Winter 2026 Session Payment.pdf",
+        "매뉴얼.zip",
+        "첨부.docx",
+        "국문 동계 계절수업 수강료 납부 안내.pdf",
+        "포스터.pdf",
+    ]
+    linked = Attachment("공지 포스터", "u", download="https://x/wp-content/p.pdf")
+    assert rank_documents([linked]) == [linked]
+    ranked = rank_documents([*map(item, names), Attachment("안내.hwp", "u")])
+    assert [a.name for a in ranked] == [names[4], names[5], names[1]]
+
+
+def test_downloads_stay_on_the_board_site(multi_settings, monkeypatch):
+    session = FakeSession(site_pages())
+    scraper = Scraper(multi_settings, session=session, sleep=lambda _: None)
+    for url in ("https://evil.example/안내.pdf", "http://gses.snu.ac.kr/안내.pdf"):
+        post = Post(
+            "notice", "1", "x", "u", attachments=[Attachment("안내.pdf", url, download=url)]
+        )
+        assert list(scraper.documents(post)) == []
+    assert session.calls == []
+
+    monkeypatch.setattr("gses_bot.scraper.MAX_DOCUMENT_BYTES", 10)
+    big = f"{BASE}/big.pdf"
+    session.files[big] = b"%PDF" + b"0" * 100
+    post = Post("notice", "1", "x", "u", attachments=[Attachment("안내.pdf", big, download=big)])
+    assert list(scraper.documents(post)) == [] and not post.deadlines_unknown
+
+
+def test_document_budget_leaves_the_rest_for_the_next_run(multi_settings, monkeypatch):
+    monkeypatch.setattr("gses_bot.scraper.MAX_DOCUMENTS_PER_RUN", 1)
+    session = FakeSession(site_pages())
+    scraper = Scraper(multi_settings, session=session, sleep=lambda _: None)
+    url = f"{BASE}/a.pdf"
+    posts = [
+        Post("notice", str(n), "x", "u", attachments=[Attachment("안내.pdf", url, download=url)])
+        for n in range(2)
+    ]
+    for post in posts:
+        list(scraper.documents(post))
+    assert [post.deadlines_unknown for post in posts] == [False, True]
+
+
+def test_error_page_or_foreign_redirect_is_not_a_document(multi_settings):
+    session = FakeSession(site_pages())
+    scraper = Scraper(multi_settings, session=session, sleep=lambda _: None)
+    url = f"{BASE}/a.pdf"
+
+    def read() -> Post:
+        post = Post(
+            "notice", "1", "x", "u", attachments=[Attachment("안내.pdf", url, download=url)]
+        )
+        assert list(scraper.documents(post)) == []
+        return post
+
+    session.files[url] = b"<!DOCTYPE html><script>alert('error')</script>"
+    assert read().deadlines_unknown  # 200 으로 온 오류 화면 → 다음에 다시
+    session.files[url] = pdf("Deadline: January 8, 2027")
+    session.redirects[url] = "https://evil.example/a.pdf"
+    assert not read().deadlines_unknown  # 다시 받아도 같으므로 재시도하지 않음
+
+
+def test_slow_downloads_stop_before_the_job_limit(multi_settings, monkeypatch):
+    clock = iter(range(0, 100_000, 100))
+    monkeypatch.setattr("gses_bot.scraper.time.monotonic", lambda: next(clock))
+    session = FakeSession(site_pages())
+    scraper = Scraper(multi_settings, session=session, sleep=lambda _: None)
+    url = f"{BASE}/a.pdf"
+    session.files[url] = b"%PDF broken"
+    for number in range(6):
+        post = Post("notice", str(number), "x", "u")
+        post.attachments = [Attachment("안내.pdf", url, download=url)]
+        list(scraper.documents(post))
+    assert post.deadlines_unknown and len(session.calls) < 6
+
+
+FEED_ONLY = f"{GSAI}{GSAI_VIEW}18674"
+
+
+def gsai_with_attachment(session) -> str:
+    """18674 를 '본문에는 날짜가 없고 첨부에만 마감이 있는 글'로 바꿉니다."""
+    file = f"{GSAI}/attach-download/#18675"
+    session.files[file] = pdf("Application deadline: January 8, 2027 18:00")
+    session.pages[FEED_ONLY] = (
+        '<div class="board_type_view"><div class="board_view_header"><em class="cate">장학</em>'
+        '<strong class="tit">글로벌 장학생 선발 안내</strong><span class="date">2026-12-19</span>'
+        '</div><div class="board_view_content"><p>붙임과 같이 안내드립니다.</p></div>'
+        "<div class='board_view_attach'><ul><li><a href='#none' "
+        "onclick=\"download_file('SINGLE', '18675');\">선발 안내.pdf</a></li></ul></div></div>"
+    )
+    session.pages[f"{GSAI}/feed/"] = (
+        '<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>'
+        "<item><title>글로벌 장학생 선발 안내</title><link>https://gsai.snu.ac.kr/18674/</link>"
+        "<pubDate>Sat, 19 Dec 2026 10:00:00 +0000</pubDate><category>장학</category>"
+        "<content:encoded>&lt;p&gt;붙임과 같이 안내드립니다.&lt;/p&gt;</content:encoded></item>"
+        "<item><title>기준이 되는 옛 글</title><link>https://gsai.snu.ac.kr/18000/</link>"
+        "<pubDate>Tue, 01 Dec 2026 10:00:00 +0000</pubDate><category>장학</category>"
+        "<content:encoded>&lt;p&gt;안내&lt;/p&gt;</content:encoded></item></channel></rss>"
+    )
+    return file
+
+
+def test_view_page_failure_does_not_hide_the_attachment(settings):
+    """보기 화면이 안 열려 피드 본문만 본 실행: 첨부를 못 봤으므로 다음 실행에서 조용히 읽습니다."""
+    settings.boards = ("gsai",)
+    session = FakeSession(site_pages())
+    now = datetime(2026, 12, 21, 9, 0, tzinfo=KST)
+    gsai_bot(settings, session, now).run()
+    gsai_with_attachment(session)
+    session.fail.add(FEED_ONLY)
+    state = State.load(settings.state_file)
+    state.seen.pop("gsai-18674", None)
+    state.save(settings.state_file, now)
+    gsai_bot(settings, session, now + timedelta(hours=1)).run()
+    session.fail.clear()
+    slack = FakeSlack()
+    gsai_bot(settings, session, now + timedelta(hours=5), slack).run()
+    entry = seen(settings, "gsai-18674")
+    assert entry["deadlines"][0]["at"] == "2027-01-08T18:00+09:00"
+    assert not [m for m in slack.messages if m["text"].startswith("📅")]
+
+    # 기록된 뒤에는 보기 화면이 막힌 채 제목이 바뀌어도 마감을 지우지 않음
+    session.fail.add(FEED_ONLY)
+    session.pages[f"{GSAI}/feed/"] = session.pages[f"{GSAI}/feed/"].replace("선발", "추가 선발")
+    gsai_bot(settings, session, now + timedelta(hours=9)).run()
+    assert seen(settings, "gsai-18674")["deadlines"]
+
+
+def test_dateless_feed_posts_do_not_download_every_run(settings):
+    settings.boards = ("gsai",)
+    session = FakeSession(site_pages())
+    now = datetime(2026, 12, 21, 9, 0, tzinfo=KST)
+    file = gsai_with_attachment(session)
+    session.files[file] = pdf("Poster")
+    link = '&lt;a href="https://gsai.snu.ac.kr/p.pdf"&gt;포스터&lt;/a&gt;'
+    feed = f"{GSAI}/feed/"
+    session.pages[feed] = session.pages[feed].replace("붙임과 같이 안내드립니다.", link)
+    session.files[f"{GSAI}/p.pdf"] = pdf("Poster")
+    gsai_bot(settings, session, now).run()
+    session.calls.clear()
+    for hours in (2, 5, 8):
+        gsai_bot(settings, session, now + timedelta(hours=hours)).run()
+    assert not [url for url, _ in session.calls if "p.pdf" in url or "attach-download" in url]

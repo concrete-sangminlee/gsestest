@@ -19,7 +19,7 @@ import json
 import os
 import tempfile
 from dataclasses import asdict, dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +38,11 @@ EXPIRED_AFTER = timedelta(hours=12)
 EXPIRED_WINDOW = timedelta(hours=72)
 # 추출 규칙이 바뀌면 최근 글을 새 규칙으로 한 번씩 다시 읽습니다 (알림 없이 갱신).
 RESCAN_DAYS = 45
+# 날짜가 없던 새 글은 며칠 동안 몇 번 더 읽습니다 — 본문·첨부에 나중에 추가되는 마감.
+FOLLOWUP_DAYS = (1, 3, 7)
+FOLLOWUP_WINDOW = timedelta(days=10)
+# 게시판 목록에서 사라진 글을 확인하는 간격
+ABSENT_INTERVAL = timedelta(hours=24)
 RESCAN_LIMIT = 3  # 읽지 못한 글(삭제 등)을 다시 시도하는 횟수
 
 
@@ -257,23 +262,26 @@ class State:
         elif post.full_title:
             # 제목이 바뀌어 목록 제목과 같아졌으면 옛 전체 제목을 지움
             entry.pop("full_title", None)
-        for key in (
-            "detail_failures",
-            "detail_failed_at",
-            "detail_pending",
-            "change_pending",
-            "rescan",
-        ):
+        done = ["detail_failures", "detail_failed_at", "change_pending"]
+        known = post.deadlines or post.events or entry.get("deadlines") or entry.get("events")
+        if known or not post.deadlines_unknown:
+            # 첨부를 받지 못해 아직 날짜를 모르는 글은 '다시 읽을 글' 표시를 남깁니다
+            done += ["detail_pending", "rescan", "dates_lost"]
+        for key in done:
             entry.pop(key, None)
+        if post.dates_from:
+            entry["dates_from"] = post.dates_from
+        elif not post.deadlines_unknown:
+            entry.pop("dates_from", None)
         if post.deadlines:
             entry["deadlines"] = [deadline.to_dict() for deadline in post.deadlines]
             entry["rules"] = RULES_VERSION
-        else:
+        elif not post.deadlines_unknown:
             for key in ("deadlines", "rules"):
                 entry.pop(key, None)
         if post.events:
             entry["events"] = [event.to_dict() for event in post.events]
-        elif not post.events_unknown:
+        elif not (post.events_unknown or post.deadlines_unknown):
             entry.pop("events", None)
         # 행사 규칙 버전은 행사가 없어도 기록합니다 ('확인했고 없음' ↔ '아직 확인 전' 구분).
         entry["event_rules"] = EVENT_RULES_VERSION
@@ -306,6 +314,47 @@ class State:
                 flagged += 1
         return flagged
 
+    @staticmethod
+    def settled_without_deadline(entry: dict[str, Any]) -> bool:
+        """지금 규칙으로 끝까지 읽었고 마감이 없던 글인가. 여기서 마감이 새로 보이면
+        규칙이 아니라 공지 내용이 바뀐 것이므로 알릴 만합니다."""
+        return (
+            entry.get("event_rules") == EVENT_RULES_VERSION
+            and not entry.get("deadlines")
+            and not any(key in entry for key in ("rescan", "detail_pending", "dates_lost"))
+        )
+
+    @staticmethod
+    def followups_passed(entry: dict[str, Any], now: datetime) -> int:
+        """처음 본 뒤로 지난 후속 확인 시점(1·3·7일)의 수."""
+        try:
+            first_seen = datetime.fromisoformat(entry.get("first_seen") or "")
+        except ValueError:
+            return 0
+        return sum(now - first_seen >= timedelta(days=days) for days in FOLLOWUP_DAYS)
+
+    def absent_posts(
+        self, listed: dict[str, date], visible: set[str], now: datetime
+    ) -> list[tuple[str, dict[str, Any]]]:
+        """목록에 있어야 하는데 없는 글: 그 게시판 목록의 가장 오래된 글보다 새 글인데 안 보임.
+
+        listed: 이번에 읽은 게시판 → 목록에서 가장 오래된 (고정 아닌) 글의 등록일.
+        """
+        found = []
+        for bbsidx, entry in self.seen.items():
+            oldest = listed.get(entry.get("board") or "")
+            if oldest is None or bbsidx in visible or entry.get("gone_at"):
+                continue
+            if (entry.get("posted") or "") <= oldest.isoformat():
+                continue
+            try:
+                checked = datetime.fromisoformat(entry.get("absent_checked") or "")
+            except ValueError:
+                checked = None
+            if checked is None or now - checked >= ABSENT_INTERVAL:
+                found.append((bbsidx, entry))
+        return found
+
     def recheck_candidates(self, now: datetime, interval: timedelta) -> list[tuple[str, dict]]:
         """다시 읽을 글, 순서대로:
 
@@ -315,16 +364,21 @@ class State:
         3. 마지막 마감이 막 지난 글 (한 번만 — 마감 뒤에 본문만 고쳐 연장하는 경우)
         4. detail_pending: 카드를 보낼 때 상세를 읽지 못해 마감·행사를 모르는 글
         5. rescan: 규칙이 바뀌어 새 규칙으로 다시 읽을 최근 글 (최신 순)
-        6. 행사 정보를 아직 읽지 않은 최근 행사 글 (v2.4 이전에 기록된 글 보충)
+        6. 날짜가 없던 새 글의 후속 확인 (처음 본 뒤 1·3·7일)
+        7. 행사 정보를 아직 읽지 않은 최근 행사 글 (v2.4 이전에 기록된 글 보충)
         """
         unsent: list[tuple[str, dict]] = []
         unread: list[tuple[str, dict]] = []
         due: list[tuple[datetime, str, dict]] = []
         expired: list[tuple[datetime, str, dict]] = []
         rescan: list[tuple[str, str, dict]] = []
+        followup: list[tuple[str, str, dict]] = []
+        watched = (now - FOLLOWUP_WINDOW).date().isoformat()
         backfill: list[tuple[str, str, dict]] = []
         recent = (now - timedelta(days=30)).date().isoformat()
         for bbsidx, entry in self.seen.items():
+            if entry.get("gone_at"):
+                continue
             upcoming = _upcoming(entry, now)
             try:
                 checked = datetime.fromisoformat(entry.get("checked_at") or "")
@@ -363,6 +417,14 @@ class State:
                 elif "rescan" in entry:
                     rescan.append((entry.get("posted") or "", bbsidx, entry))
                 elif (
+                    (entry.get("posted") or "") >= watched
+                    and "event_rules" in entry
+                    and not entry.get("deadlines")
+                    and not entry.get("events")
+                    and self.followups_passed(entry, now) > int(entry.get("followups") or 0)
+                ):
+                    followup.append((entry.get("posted") or "", bbsidx, entry))
+                elif (
                     "event_rules" not in entry
                     and (entry.get("posted") or "") >= recent
                     and (
@@ -385,6 +447,7 @@ class State:
             + keys(expired)
             + unread
             + keys(rescan, newest=True)
+            + keys(followup, newest=True)
             + keys(backfill, newest=True)
         )
 
@@ -392,6 +455,8 @@ class State:
     def deadlines(self) -> list[tuple[str, dict[str, Any], Deadline]]:
         items = []
         for bbsidx, entry in self.seen.items():
+            if entry.get("gone_at"):  # 게시판에서 내려간 글
+                continue
             for raw in entry.get("deadlines") or []:
                 deadline = Deadline.from_dict(raw)
                 if deadline is not None:
@@ -401,6 +466,8 @@ class State:
     def events(self) -> list[tuple[str, dict[str, Any], Event]]:
         items = []
         for bbsidx, entry in self.seen.items():
+            if entry.get("gone_at"):  # 게시판에서 내려간 글
+                continue
             for raw in entry.get("events") or []:
                 event = Event.from_dict(raw)
                 if event is not None:

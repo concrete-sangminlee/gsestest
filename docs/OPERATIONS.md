@@ -103,7 +103,7 @@ v1 처럼 GitHub 스케줄이 조용히 멈추면 봇 스스로는 알릴 방법
       "board": "notice", "title": "…(목록 제목)", "full_title": "…", "category": "학사 논문",
       "posted": "2026-11-02", "first_seen": "…",
       "deadlines": [{ "at": "2026-11-27T17:00+09:00", "label": "논문 프로포절 신청서 제출", "has_time": true }],
-      "rules": 10, "checked_at": "…",
+      "rules": 11, "checked_at": "…",
       "reminded": ["2026-11-27T17:00+09:00|1"],
       "event_rules": 5
     },
@@ -116,7 +116,7 @@ v1 처럼 GitHub 스케줄이 조용히 멈추면 봇 스스로는 알릴 방법
   },
   "health": { "consecutive_failures": 0, "alert_sent": false, "last_error": null },
   "digest": { "last_sent_at": "2026-11-09T08:41:00+09:00" },
-  "rules": { "deadlines": 10, "events": 5 }
+  "rules": { "deadlines": 11, "events": 5 }
 }
 ```
 
@@ -128,6 +128,11 @@ v1 처럼 GitHub 스케줄이 조용히 멈추면 봇 스스로는 알릴 방법
 | `change_pending` | 바뀐 마감·행사를 알리려다 Slack 전송 실패 | 다음 실행에서 알린 뒤 |
 | `rescan` | 추출 규칙이 바뀌어 새 규칙으로 다시 읽을 글 | 다시 읽거나 3번 실패 |
 | `dates_added_at` | 카드를 보낸 뒤에 알게 된 일정 (리마인더를 건너뛰지 않음) | 일정이 정리될 때 |
+| `followups` | 날짜가 없던 글을 다시 읽은 횟수 (처음 본 뒤 1·3·7일) | 남겨 둠 |
+| `dates_from` | 일정을 읽은 첨부파일 이름 | 본문에서 일정을 찾거나 일정이 없어질 때 |
+| `gone_at` | 게시판에서 내려간 글로 확인한 시각 | 글이 목록에 다시 보일 때 |
+| `absent_checked` | 목록에는 없지만 열리는 글을 마지막으로 확인한 시각 (하루 한 번만 확인) | 남겨 둠 |
+| `dates_lost` | 상세를 3번 못 읽어 일정을 지운 글 (되살아나도 '마감 추가' 로 알리지 않음) | 상세를 읽으면 |
 | `detail_failures` · `detail_failed_at` | 일정이 남은 글의 상세 읽기 연속 실패 횟수와 마지막으로 센 시각 (하루에 한 번만 셈) | 읽으면 지움, 3번이면 일정 삭제 |
 
 - **초기화**: `bot-state` 브랜치를 삭제하거나 `mode: init` 실행 → 다음 실행은 알림 없이 기준점부터 다시 시작

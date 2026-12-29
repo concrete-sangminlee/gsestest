@@ -192,9 +192,14 @@ def test_state_branch_round_trip(state_repo):
     assert files == ["README.md", "deadlines.ics", "state.json"]
     assert "1 posts tracked" in git("log", "-1", "--format=%s", "bot-state", cwd=remote)
 
+    (work / ".state" / "schedule.md").write_text("# 일정\n\n| 마감 |\n", encoding="utf-8")
+    assert "state 저장" in state_branch(work, "save").stdout
+    readme = git("show", "bot-state:README.md", cwd=remote)
+    assert readme.startswith("# 일정") and "이 브랜치의 파일" in readme
+
     unchanged = state_branch(work, "save")
     assert unchanged.returncode == 0 and "변경 없음" in unchanged.stdout
-    assert git("rev-list", "--count", "bot-state", cwd=remote) == "1"
+    assert git("rev-list", "--count", "bot-state", cwd=remote) == "2"
 
     state_file.unlink()
     restored = state_branch(work, "restore")
@@ -446,3 +451,16 @@ def test_chain_check_is_quiet_when_the_environment_does_not_exist(tmp_path):
     # 이미 타이머를 확인하고 기다린 릴레이는 같은 응답에도 이어 갑니다
     _, calls = relay(tmp_path, **env, CHAIN_WAIT_HINT="25")
     assert "--method POST" in calls
+
+
+def test_state_branch_keeps_the_schedule_page_when_no_exports_were_written(state_repo):
+    work, remote = state_repo
+    state_branch(work, "restore")
+    (work / ".state" / "state.json").write_text('{"version": 2, "seen": {}}\n', encoding="utf-8")
+    (work / ".state" / "schedule.md").write_text("# 일정\n", encoding="utf-8")
+    state_branch(work, "save")
+    (work / ".state" / "schedule.md").unlink()
+    (work / ".state" / "state.json").unlink()
+    state_branch(work, "restore")
+    assert "변경 없음" in state_branch(work, "save").stdout
+    assert git("show", "bot-state:README.md", cwd=remote).startswith("# 일정")

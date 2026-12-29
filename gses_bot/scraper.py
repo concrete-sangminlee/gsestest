@@ -30,7 +30,7 @@ import logging
 import re
 import time
 import xml.etree.ElementTree as ET
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator
 from datetime import date, datetime
 from email.utils import parsedate_to_datetime
 from urllib.parse import parse_qs, unquote, urljoin, urlparse
@@ -41,6 +41,7 @@ from bs4.element import Comment
 
 from gses_bot.boards import BOARDS, Board
 from gses_bot.config import Settings
+from gses_bot.documents import SUPPORTED, DocumentInterrupted, read_document
 from gses_bot.events import Event, clean_place, parse_time_span
 from gses_bot.http import build_session
 from gses_bot.models import Attachment, Post
@@ -282,9 +283,8 @@ def _parse_gses_detail(html: str, post: Post, base_url: str) -> Post:
             size_el.extract()
         name = normalize_ws(link.get_text())
         if name:
-            attachments.append(
-                Attachment(name=name, url=urljoin(base_url + "/", link["href"]), size=size)
-            )
+            url = urljoin(base_url + "/", link["href"])
+            attachments.append(Attachment(name=name, url=url, size=size, download=url))
     post.attachments = attachments
     if attachments:
         post.has_attachment = True
@@ -323,7 +323,7 @@ def _fill_body(post: Post, content: Tag, root: str) -> None:
             if url not in linked:
                 linked.add(url)
                 name = normalize_ws(element.get_text()) or unquote(path.rsplit("/", 1)[-1])
-                post.attachments.append(Attachment(name=name, url=url))
+                post.attachments.append(Attachment(name=name, url=url, download=url))
         elif element.name == "img" and post.image_url is None:
             post.image_url = url
     if post.attachments:
@@ -425,6 +425,11 @@ def parse_wp_feed(xml: str, board: Board, base_url: str) -> list[Post]:
     return posts
 
 
+_WP_DOWNLOAD = re.compile(r"download_file\('SINGLE',\s*'(\d+)'\)")
+WP_BLOG_ID = "89"  # gsai 의 WordPress 사이트 번호 (화면에서 못 찾을 때)
+_WP_BLOG_ID = re.compile(r"this_blog_id(?:\.value\s*=|\s*=)\s*[\"'](\d+)[\"']")
+
+
 def _parse_wp_detail(html: str, post: Post, board: Board, base_url: str) -> Post:
     """게시판 보기 화면(?board_mode=VIEW&bid=) → 상세 정보."""
     soup = make_soup(html.replace('\\"', '"'))
@@ -442,9 +447,23 @@ def _parse_wp_detail(html: str, post: Post, board: Board, base_url: str) -> Post
     date_el = view.select_one(".board_view_header .date")
     if date_el is not None and post.posted is None:
         post.posted = parse_date(date_el.get_text())
-    # 내려받기는 POST 로만 되므로 파일 이름만 싣고 글 주소로 안내합니다.
-    names = [normalize_ws(a.get_text()) for a in view.select(".board_view_attach a")]
-    post.attachments = [Attachment(name=name, url=post.url) for name in names if name]
+    # 내려받기는 POST 로만 되므로 사람에게는 파일 이름만 보여 주고 글 주소로 안내합니다.
+    blog = _WP_BLOG_ID.search(html)
+    post.attachments = []
+    for link in view.select(".board_view_attach a"):
+        name = normalize_ws(link.get_text())
+        if not name:
+            continue
+        item = Attachment(name=name, url=post.url)
+        file_id = _WP_DOWNLOAD.search(str(link.get("onclick") or ""))
+        if file_id:
+            item.download = f"{board.root(base_url)}/attach-download/"
+            item.form = {
+                "down_mode": "SINGLE",
+                "this_blog_id": blog.group(1) if blog else WP_BLOG_ID,
+                "bid": file_id.group(1),
+            }
+        post.attachments.append(item)
     content = view.select_one(".board_view_content")
     if content is not None:
         _fill_body(post, content, board.root(base_url))
@@ -530,6 +549,9 @@ def parse_kboard_list(html: str, board: Board, base_url: str) -> list[Post]:
     return posts
 
 
+_KBOARD_DOWNLOAD = re.compile(r"location\.href\s*=\s*'([^']+)'")
+
+
 def _parse_kboard_detail(html: str, post: Post, board: Board, base_url: str) -> Post:
     soup = make_soup(html)
     view = soup.select_one("div.kboard-document-wrap")
@@ -559,7 +581,13 @@ def _parse_kboard_detail(html: str, post: Post, board: Board, base_url: str) -> 
             name = normalize_ws(link.get_text())
             if name:
                 # 내려받기 링크는 일회용 nonce 가 붙어 곧 만료되므로 글 주소로 안내합니다.
-                attachments.append(Attachment(name=name, url=post.url))
+                target = _KBOARD_DOWNLOAD.search(str(link.get("onclick") or ""))
+                path = target.group(1) if target else str(link.get("href") or "")
+                url = urljoin(board.root(base_url) + "/", html_lib.unescape(path))
+                usable = "kboard_file_download" in path
+                attachments.append(
+                    Attachment(name=name, url=post.url, download=url if usable else None)
+                )
         attach.decompose()
     post.attachments = attachments
     if attachments:
@@ -570,6 +598,40 @@ def _parse_kboard_detail(html: str, post: Post, board: Board, base_url: str) -> 
         _fill_body(post, content, board.root(base_url))
     post.detail_loaded = True
     return post
+
+
+# ---------------------------------------------------------------------- 첨부 문서
+MAX_DOCUMENT_BYTES = 10_000_000
+MAX_DOCUMENTS_PER_POST = 2
+MAX_DOCUMENTS_PER_RUN = 12
+MAX_DOCUMENT_SECONDS = 240.0  # 첫 내려받기부터 잰 시간. 실행 제한 시간(15분) 안에 끝나도록
+# 신청자가 채우는 서식·설명서에는 이 공지의 일정이 없습니다 (예시 날짜만 있어 오탐이 됨).
+_FORM_NAME = re.compile(
+    r"양식|서식|서약|확약|동의서|추천서|계획서|확인서|이력서|신청서|매뉴얼|manual|(?<![a-z])forms?(?![a-z])",
+    re.I,
+)
+_NOTICE_NAME = re.compile(r"안내|공고|공지|일정|계획|모집|요강|시행")
+
+
+class DocumentRefused(ScrapeError):
+    """다시 시도해도 받지 않을 파일 (너무 큼, 다른 사이트)."""
+
+
+def rank_documents(attachments: Iterable[Attachment]) -> list[Attachment]:
+    """읽어 볼 첨부를 가능성이 큰 순서로: 안내문·공고문 먼저, 영문판은 나중에."""
+
+    def rank(item: Attachment) -> tuple[bool, bool]:
+        return not _NOTICE_NAME.search(item.name), not re.search(r"[가-힣]", item.name)
+
+    readable = [
+        item
+        for item in attachments
+        if item.download
+        # 본문 링크는 글자가 '포스터' 처럼 확장자가 없기도 합니다
+        and (SUPPORTED.search(item.name) or SUPPORTED.search(urlparse(item.download).path))
+        and (not _FORM_NAME.search(item.name) or re.search(r"안내|공고|요강", item.name))
+    ]
+    return sorted(readable, key=rank)
 
 
 class Scraper:
@@ -584,6 +646,8 @@ class Scraper:
         self._sleep = sleep
         self.request_count = 0
         self._seminars: dict[str, dict[str, Event]] = {}
+        self._document_budget = MAX_DOCUMENTS_PER_RUN
+        self._documents_until: float | None = None
 
     def _get(self, url: str, referer: str | None = None) -> str:
         if self.request_count and self.settings.request_delay:
@@ -600,6 +664,79 @@ class Scraper:
             response.encoding if response.encoding not in (None, "ISO-8859-1") else "utf-8"
         )
         return response.text
+
+    def _download(self, item: Attachment, board: Board) -> bytes:
+        """첨부파일 내용. 그 게시판 사이트의 https 주소만, 정해진 크기까지만 받습니다."""
+        root = urlparse(board.root(self.settings.base_url))
+        target = urlparse(item.download or "")
+        if target.scheme != "https" or target.netloc != root.netloc:
+            raise DocumentRefused(f"다른 사이트의 파일은 받지 않습니다: {item.download}")
+        if self.request_count and self.settings.request_delay:
+            self._sleep(self.settings.request_delay)
+        self.request_count += 1
+        method = "POST" if item.form else "GET"
+        try:
+            with self.session.request(
+                method,
+                item.download,
+                data=item.form,
+                timeout=self.settings.timeout,
+                headers={"Referer": board.home_url(self.settings.base_url)},
+                stream=True,
+            ) as response:
+                if response.status_code != 200:
+                    raise ScrapeError(
+                        f"HTTP {response.status_code}: 첨부 {item.name}",
+                        status=response.status_code,
+                    )
+                final = urlparse(response.url or "")
+                if (final.scheme, final.netloc) != (target.scheme, target.netloc):
+                    raise DocumentRefused(f"다른 사이트로 넘어가는 파일입니다: {item.name}")
+                data = bytearray()
+                for chunk in response.iter_content(65536):
+                    data += chunk
+                    if len(data) > MAX_DOCUMENT_BYTES:
+                        raise DocumentRefused(f"첨부가 너무 큽니다: {item.name}")
+                    if self._documents_until and time.monotonic() > self._documents_until:
+                        raise ScrapeError(f"첨부를 받는 데 너무 오래 걸립니다: {item.name}")
+        except requests.RequestException as exc:
+            raise ScrapeError(f"첨부 요청 실패: {item.name} ({exc.__class__.__name__})") from exc
+        if re.match(rb"\s*<(?!\?xml)", data):  # 200 으로 오는 오류·로그인 화면
+            raise ScrapeError(f"첨부 대신 웹페이지를 받았습니다: {item.name}")
+        return bytes(data)
+
+    def documents(self, post: Post) -> Iterator[tuple[Attachment, str]]:
+        """일정이 들어 있을 만한 첨부 문서의 본문을 차례로 읽습니다.
+
+        내려받지 못했거나 실행당 한도를 넘으면 post.deadlines_unknown 을 켜서 다음 실행이 다시
+        시도하게 합니다. 받았지만 읽을 수 없는 문서(암호, 그림뿐인 PDF)는 그냥 건너뜁니다.
+        """
+        board = BOARDS[post.board]
+        for item in rank_documents(post.attachments)[:MAX_DOCUMENTS_PER_POST]:
+            if self._documents_until is None:
+                self._documents_until = time.monotonic() + MAX_DOCUMENT_SECONDS
+            if self._document_budget <= 0 or time.monotonic() > self._documents_until:
+                post.deadlines_unknown = True
+                return
+            self._document_budget -= 1
+            try:
+                data = self._download(item, board)
+            except DocumentRefused as exc:
+                log.info("%s", exc)
+                continue
+            except ScrapeError as exc:
+                log.warning("첨부를 받지 못했습니다: %s", exc)
+                if exc.status not in {404, 410}:  # 파일이 없는 것은 다시 받아도 같습니다
+                    post.deadlines_unknown = True
+                continue
+            try:
+                text = read_document(data)
+            except DocumentInterrupted as exc:
+                log.warning("문서 읽기 중단: %s (%s)", item.name, exc)
+                post.deadlines_unknown = True
+                continue
+            if text:
+                yield item, text
 
     def list_page(self, board: Board, page: int = 1) -> list[Post]:
         url = board.list_url(self.settings.base_url, page)
@@ -664,8 +801,10 @@ class Scraper:
             parse_detail(html, post, self.settings.base_url)
         except ScrapeError as exc:
             log.warning("상세 페이지를 가져오지 못해 목록 정보만 사용합니다: %s", exc)
+            post.missing = isinstance(exc, ParseError) or exc.status in {404, 410}
             if post.body_text:  # 피드에서 받은 본문이 있으면 그것으로 마감·행사를 기록합니다
                 post.detail_loaded = True
+                post.deadlines_unknown = True  # 첨부는 보지 못함 → 기록된 일정을 두고 다시 읽음
         return post
 
     def fetch_post(self, board_key: str, bbsidx: str) -> Post:

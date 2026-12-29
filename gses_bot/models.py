@@ -14,8 +14,11 @@ if TYPE_CHECKING:
 @dataclass
 class Attachment:
     name: str
-    url: str
+    url: str  # 사람이 여는 주소 (내려받기 링크가 곧 만료되는 사이트는 글 주소)
     size: str | None = None
+    # 봇이 내용을 읽을 때 쓰는 내려받기 주소와 (POST 인 경우) 양식 값
+    download: str | None = None
+    form: dict[str, str] | None = None
 
 
 @dataclass
@@ -50,9 +53,13 @@ class Post:
     highlight: str | None = None
     deadlines: list[Deadline] = field(default_factory=list)
     events: list[Event] = field(default_factory=list)
+    dates_from: str | None = None  # 일정을 읽은 첨부파일 이름 (본문에서 읽었으면 None)
+    deadlines_unknown: bool = False  # 첨부를 받지 못함 → 기록된 마감을 지우지 않고 다시 시도
     events_unknown: bool = False  # 세미나 목록에 없거나 못 읽음 → 기록된 행사를 지우지 않음
     ai: AISummary | None = None
-    twins: list[Twin] = field(default_factory=list)  # 다른 사이트에 올라온 같은 제목의 공지
+    twins: list[Twin] = field(default_factory=list)  # 같은 제목의 다른 글 (다른 사이트·이전 글)
+    missing: bool = False  # 상세를 열었더니 글이 없음 (404 또는 빈 화면)
+    duplicates: list[Post] = field(default_factory=list)  # 같은 실행에 함께 올라온 같은 제목의 글
 
     @property
     def display_title(self) -> str:
@@ -91,3 +98,4 @@ class NoticeRef:
 class Twin:
     ref: NoticeRef
     deadline: Deadline | None = None  # 그 글에서 가장 가까운 남은 마감
+    gone: bool = False  # 게시판에서 내려간 글 (링크를 걸지 않음)

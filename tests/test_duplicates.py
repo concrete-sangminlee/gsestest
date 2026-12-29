@@ -8,7 +8,7 @@ import pytest
 from gses_bot.boards import BOARDS
 from gses_bot.bot import Bot
 from gses_bot.deadlines import Deadline
-from gses_bot.duplicates import fold, same_notice, title_key
+from gses_bot.duplicates import fold, is_repost, same_notice, title_key
 from gses_bot.messages import build_digest_message, build_post_messages
 from gses_bot.models import NoticeRef, Post
 from gses_bot.state import State
@@ -53,11 +53,20 @@ def test_similar_titles_are_not_merged(a, b):
     assert not same_notice(ref("6346", a), ref("snuai-75", b))
 
 
-def test_same_site_or_far_apart_is_not_a_twin():
+def test_far_apart_is_not_a_twin():
     title = "2026학년도 2학기 강의평가 실시 안내"
     assert title_key(title)
-    assert not same_notice(ref("6346", title), ref("6347", title))
     assert not same_notice(ref("6346", title, date(2026, 6, 8)), ref("gsai-1", title))
+    assert not same_notice(ref("6346", title, date(2026, 11, 8)), ref("6347", title))
+
+
+def test_repost_on_the_same_site_needs_the_whole_title():
+    title = "AI대학원 신설에 따른 소속 변경 신청 안내(1차)_1.18까지"
+    assert is_repost(ref("gsai-18687", title), ref("gsai-18706", title))
+    assert same_notice(ref("gsai-18687", title), ref("gsai-18706", title))
+    assert not is_repost(ref("gsai-18687", title), ref("gsai-18706", title.replace("1차", "2차")))
+    assert not is_repost(ref("gsai-18687", title), ref("snuai-80", title))  # 다른 사이트
+    assert not is_repost(ref("6346", title), ref("6346", title))
 
 
 def test_fold_needs_the_same_value():
