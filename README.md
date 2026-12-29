@@ -1,4 +1,62 @@
-# bot-state
+# 서울대학교 환경대학원·AI협동과정·AI대학원 일정
+
+## ⏰ 다가오는 마감 16건
+
+| 마감 | 내용 | 공지 | 게시판 |
+|---|---|---|---|
+| **12.31 (목)** | 공모기간 | [2026년 SNU 연구실 안전 동영상 공모전 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6353) | 공지사항 |
+| **01.04 (월)** | 저소득증빙서류 제출 필요 | [2027학년도 1학기 대학원생 교내장학금 신청 안내(12.11/18시까지)](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18615) | AI협동과정 공지 |
+| **01.05 (화)** | 접수기간 | [2027학년도 제1학기 특별수강생 선발계획 알림](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6355) | 공지사항 |
+| **01.07 (목)** | 마감 | [2026학년도 동계 계절수업 성적평가방법 선택제 신청 안내(1/7까지)](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18683) | AI협동과정 공지 |
+| **01.08 (금) 23:59** | 신청기간 | [2027학년도 1학기 창업학점제 신청 안내(\~1/8까지 신청가능)](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18679) | AI협동과정 공지 |
+| **01.15 (금) 18:00** | 신청서 제출기간 · 2차 | [2027학년도 1학기 복적·재입학 업무처리 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6350) | 공지사항 |
+| **01.18 (월)** | 신청 기한 | [AI대학원 신설에 따른 소속 변경 신청 안내(1차)\_1.18까지](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18706) | AI협동과정 공지 |
+| **01.22 (금)** | 사진 교체 | [2027학년도 1학기 S-CARD(학생증 및 학내 신분증) 발급 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6347) | 공지사항 |
+| **01.22 (금)** | 사진 교체 | [2027학년도 1학기 신입생 등 신규 구성원 S-CARD 배부 계획 및 발급 안내](https://snuai.snu.ac.kr/%ea%b3%b5%ec%a7%80%ec%82%ac%ed%95%ad/?mod=document&uid=78) | AI대학원 공지사항 |
+| **02.01 (월) 23:59** | 제출 방법 | [2027학년도 관정이종환교육재단 신규 대학원 장학생 선발 안내(\~02.01.)](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18590) | AI협동과정 공지 |
+| **02.02 (화)** | 신청기간 | [2027학년도 제1학기 특별수강생 선발계획 알림](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6355) | 공지사항 |
+| **02.05 (금) 16:00** | 등록기간 | [2027학년도 대학원 전기모집 합격자 안내사항](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6323) | 공지사항 |
+| **02.12 (금)** | 발급 신청 | [2027학년도 1학기 S-CARD(학생증 및 학내 신분증) 발급 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6347) | 공지사항 |
+| **02.12 (금)** | 발급 신청 | [2027학년도 1학기 신입생 등 신규 구성원 S-CARD 배부 계획 및 발급 안내](https://snuai.snu.ac.kr/%ea%b3%b5%ec%a7%80%ec%82%ac%ed%95%ad/?mod=document&uid=78) | AI대학원 공지사항 |
+| **02.25 (목)** | 서류 제출 | [2027학년도 대학원 전기모집 합격자 안내사항](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6323) | 공지사항 |
+| **02.25 (목)** | 납부기간 | [2027학년도 제1학기 특별수강생 선발계획 알림](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6355) | 공지사항 |
+
+## 🕒 다가오는 행사 1건
+
+| 일시 | 장소 | 행사 | 게시판 |
+|---|---|---|---|
+| **01.08 (금) 09:30\~16:20** | - | [2027년 중앙도서관 「연구데이터 워크숍」 개최 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6359) | 공지사항 |
+
+## 🆕 최근 글
+
+| 등록일 | 제목 | 게시판 |
+|---|---|---|
+| 12.24 | [AI대학원 신설에 따른 소속 변경 신청 안내(1차)\_1.18까지](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18706) | AI협동과정 공지 |
+| 12.24 | [2026학년도 동계 계절수업 성적평가방법 선택제 신청 안내(1/7까지)](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18683) | AI협동과정 공지 |
+| 12.23 | [2027년 중앙도서관 「연구데이터 워크숍」 개최 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6359) | 공지사항 |
+| 12.23 | [2027학년도 음악대학 정시모집 및 학사편입학 전형에 따른 출입 통제 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6358) | 공지사항 |
+| 12.22 | [2027학년도 1학기 창업학점제 신청 안내(\~1/8까지 신청가능)](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18679) | AI협동과정 공지 |
+| 12.22 | [2026학년도 동계 계절학기 및 방학 셔틀버스 운행 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6357) | 공지사항 |
+| 12.19 | [2027-1 삼성꿈 장학재단 글로벌 장학생 선발 안내(\~12/22)](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18674) | AI협동과정 공지 |
+| 12.18 | [2027학년도 1학기 창업학점제 신청 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6356) | 공지사항 |
+| 12.18 | [2027학년도 제1학기 특별수강생 선발계획 알림](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6355) | 공지사항 |
+| 12.18 | [2027학년도 1학기 신입생 등 신규 구성원 S-CARD 배부 계획 및 발급 안내](https://snuai.snu.ac.kr/%ea%b3%b5%ec%a7%80%ec%82%ac%ed%95%ad/?mod=document&uid=78) | AI대학원 공지사항 |
+| 12.17 | [\[IPAI Seminar\] EPTQ: Fast and Accurate 2-bit Post-Training Quantization via Factored E8 Lattice](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18669) | AI협동과정 공지 |
+| 12.17 | [\[IPAI Seminar\] Compact Collaborative Memory for Accurate Federated Recommendation](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18664) | AI협동과정 공지 |
+| 12.17 | [개인정보보호 국민대응 백서 배포 및 개인정보 보호관리 철저 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6354) | 공지사항 |
+| 12.17 | [2026년 SNU 연구실 안전 동영상 공모전 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6353) | 공지사항 |
+| 12.17 | [2027학년도 1학기 삼성꿈장학재단 글로벌 희망 장학생(Global Hope Scholarship) 선발 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6351) | 공지사항 |
+| 12.17 | [2026학년도 2학기 포스코유학장학사업 신규 선발 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6349) | 공지사항 |
+| 12.16 | [공사 시행에 따른 협조 요청(220동 317호 세미나실 환경개선공사)](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6352) | 공지사항 |
+| 12.16 | [2027학년도 1학기 복적·재입학 업무처리 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6350) | 공지사항 |
+| 12.15 | [\[환경대학원 제274차 콜로키움\] When Research Becomes Change: Building an Entrepreneurship Research Centre](https://gses.snu.ac.kr/news/notice/seminars?md=v&bbsidx=6348) | 세미나 및 강연 |
+| 12.14 | [2027학년도 1학기 S-CARD(학생증 및 학내 신분증) 발급 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6347) | 공지사항 |
+
+공지에서 자동으로 뽑은 일정입니다. 신청 전에 원문을 확인하세요.
+
+---
+
+## 이 브랜치의 파일
 
 GSES Notice Bot 이 자동으로 관리하는 상태 브랜치입니다. 직접 수정하지 마세요.
 
