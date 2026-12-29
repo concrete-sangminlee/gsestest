@@ -1,6 +1,6 @@
 # 서울대학교 환경대학원·AI협동과정·AI대학원 일정
 
-## ⏰ 다가오는 마감 16건
+## ⏰ 다가오는 마감 17건
 
 | 마감 | 내용 | 공지 | 게시판 |
 |---|---|---|---|
@@ -8,13 +8,14 @@
 | **01.04 (월)** | 저소득증빙서류 제출 필요 | [2027학년도 1학기 대학원생 교내장학금 신청 안내(12.11/18시까지)](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18615) | AI협동과정 공지 |
 | **01.05 (화)** | 접수기간 | [2027학년도 제1학기 특별수강생 선발계획 알림](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6355) | 공지사항 |
 | **01.07 (목)** | 마감 | [2026학년도 동계 계절수업 성적평가방법 선택제 신청 안내(1/7까지)](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18683) | AI협동과정 공지 |
-| **01.08 (금) 23:59** | 신청기간 | [2027학년도 1학기 창업학점제 신청 안내(\~1/8까지 신청가능)](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18679) | AI협동과정 공지 |
+| **01.08 (금) 23:59** | 신청기간 | [2027학년도 1학기 창업학점제 신청 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6356) | 공지사항 · AI협동과정 공지 |
 | **01.15 (금) 18:00** | 신청서 제출기간 · 2차 | [2027학년도 1학기 복적·재입학 업무처리 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6350) | 공지사항 |
 | **01.18 (월)** | 신청 기한 | [AI대학원 신설에 따른 소속 변경 신청 안내(1차)\_1.18까지](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18706) | AI협동과정 공지 |
 | **01.22 (금)** | 사진 교체 | [2027학년도 1학기 S-CARD(학생증 및 학내 신분증) 발급 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6347) | 공지사항 |
 | **01.22 (금)** | 사진 교체 | [2027학년도 1학기 신입생 등 신규 구성원 S-CARD 배부 계획 및 발급 안내](https://snuai.snu.ac.kr/%ea%b3%b5%ec%a7%80%ec%82%ac%ed%95%ad/?mod=document&uid=78) | AI대학원 공지사항 |
 | **02.01 (월) 23:59** | 제출 방법 | [2027학년도 관정이종환교육재단 신규 대학원 장학생 선발 안내(\~02.01.)](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18590) | AI협동과정 공지 |
 | **02.02 (화)** | 신청기간 | [2027학년도 제1학기 특별수강생 선발계획 알림](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6355) | 공지사항 |
+| **02.02 (화)** | 수강신청 기간 | [2027학년도 1학기 창업학점제 신청 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6356) | 공지사항 |
 | **02.05 (금) 16:00** | 등록기간 | [2027학년도 대학원 전기모집 합격자 안내사항](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6323) | 공지사항 |
 | **02.12 (금)** | 발급 신청 | [2027학년도 1학기 S-CARD(학생증 및 학내 신분증) 발급 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6347) | 공지사항 |
 | **02.12 (금)** | 발급 신청 | [2027학년도 1학기 신입생 등 신규 구성원 S-CARD 배부 계획 및 발급 안내](https://snuai.snu.ac.kr/%ea%b3%b5%ec%a7%80%ec%82%ac%ed%95%ad/?mod=document&uid=78) | AI대학원 공지사항 |
