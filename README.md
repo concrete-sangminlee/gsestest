@@ -1,6 +1,6 @@
 # 서울대학교 환경대학원·AI협동과정·AI대학원 일정
 
-## ⏰ 다가오는 마감 17건
+## ⏰ 다가오는 마감 22건
 
 | 마감 | 내용 | 공지 | 게시판 |
 |---|---|---|---|
@@ -10,6 +10,7 @@
 | **01.07 (목)** | 마감 | [2026학년도 동계 계절수업 성적평가방법 선택제 신청 안내(1/7까지)](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18683) | AI협동과정 공지 |
 | **01.08 (금) 23:59** | 신청기간 | [2027학년도 1학기 창업학점제 신청 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6356) | 공지사항 · AI협동과정 공지 |
 | **01.15 (금) 18:00** | 신청서 제출기간 · 2차 | [2027학년도 1학기 복적·재입학 업무처리 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6350) | 공지사항 |
+| **01.15 (금)** | 재입학(복적) · 신청기간 | [2027학년도 1학기 등록, 복학(복귀), 재입학(복적) 및 휴학 일정 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6343) | 공지사항 |
 | **01.18 (월)** | 신청 기한 | [AI대학원 신설에 따른 소속 변경 신청 안내(1차)\_1.18까지](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18706) | AI협동과정 공지 |
 | **01.22 (금)** | 사진 교체 | [2027학년도 1학기 S-CARD(학생증 및 학내 신분증) 발급 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6347) | 공지사항 |
 | **01.22 (금)** | 사진 교체 | [2027학년도 1학기 신입생 등 신규 구성원 S-CARD 배부 계획 및 발급 안내](https://snuai.snu.ac.kr/%ea%b3%b5%ec%a7%80%ec%82%ac%ed%95%ad/?mod=document&uid=78) | AI대학원 공지사항 |
@@ -20,7 +21,11 @@
 | **02.12 (금)** | 발급 신청 | [2027학년도 1학기 S-CARD(학생증 및 학내 신분증) 발급 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6347) | 공지사항 |
 | **02.12 (금)** | 발급 신청 | [2027학년도 1학기 신입생 등 신규 구성원 S-CARD 배부 계획 및 발급 안내](https://snuai.snu.ac.kr/%ea%b3%b5%ec%a7%80%ec%82%ac%ed%95%ad/?mod=document&uid=78) | AI대학원 공지사항 |
 | **02.25 (목)** | 서류 제출 | [2027학년도 대학원 전기모집 합격자 안내사항](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6323) | 공지사항 |
+| **02.25 (목)** | 등록 | [2027학년도 1학기 등록, 복학(복귀), 재입학(복적) 및 휴학 일정 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6343) | 공지사항 |
 | **02.25 (목)** | 납부기간 | [2027학년도 제1학기 특별수강생 선발계획 알림](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6355) | 공지사항 |
+| **02.26 (금)** | 복학(복귀) · 신청기간 | [2027학년도 1학기 등록, 복학(복귀), 재입학(복적) 및 휴학 일정 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6343) | 공지사항 |
+| **03.25 (목)** | 군 휴학생의 복학(복귀) 신청 · 신청기간 | [2027학년도 1학기 등록, 복학(복귀), 재입학(복적) 및 휴학 일정 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6343) | 공지사항 |
+| **04.20 (화)** | 등록 후 휴학 | [2027학년도 1학기 등록, 복학(복귀), 재입학(복적) 및 휴학 일정 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6343) | 공지사항 |
 
 ## 🕒 다가오는 행사 1건
 
