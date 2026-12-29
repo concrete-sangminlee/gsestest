@@ -218,20 +218,31 @@ def _also(ref: NoticeRef) -> str:
     )
 
 
-def twin_line(twins: Sequence[Twin]) -> str | None:
-    """'🔁 같은 제목의 공지: AI협동과정 공지 12.22 (마감 01.08 (금) 23:59)'"""
-    if not twins:
-        return None
+def twin_line(twins: Sequence[Twin], own_board: str | None = None) -> str | None:
+    """'🔁 같은 제목의 공지: AI협동과정 공지 12.22 (마감 01.08 (금) 23:59)'
+
+    같은 게시판의 이전 글은 '♻️ 다시 올라온 글이에요 · 이전 글 12.24 (삭제됨)' 로 따로 씁니다.
+    """
     parts = []
     for twin in twins[:MAX_TWINS]:
         board = BOARDS[twin.ref.board]
-        text = f"{board.emoji} {link(twin.ref.url, board.name)}"
+        name = "이전 글" if board.key == own_board else board.name
+        text = name if twin.gone else link(twin.ref.url, name)
+        if board.key != own_board:
+            text = f"{board.emoji} {text}"
         if twin.ref.posted:
             text += f" {twin.ref.posted:%m.%d}"
-        if twin.deadline:
+        if twin.gone:
+            text += " (삭제됨)"
+        elif twin.deadline:
             text += f" (마감 {fmt_deadline(twin.deadline)})"
-        parts.append(text)
-    return "🔁 같은 제목의 공지: " + "  ·  ".join(parts)
+        parts.append((board.key == own_board, text))
+    lines = []
+    if earlier := [text for own, text in parts if own]:
+        lines.append("♻️ 다시 올라온 글이에요  ·  " + "  ·  ".join(earlier))
+    if others := [text for own, text in parts if not own]:
+        lines.append("🔁 같은 제목의 공지: " + "  ·  ".join(others))
+    return "\n".join(lines) or None
 
 
 def post_blocks(
@@ -258,7 +269,9 @@ def post_blocks(
     )
     if when:
         text += f"\n{when}"
-    if twins := twin_line(post.twins):
+    if post.dates_from and (due or when):
+        text += f"\n📎 첨부 「{slack_escape(truncate(post.dates_from, 60))}」에서 읽은 일정이에요"
+    if twins := twin_line(post.twins, post.board):
         text += f"\n{twins}"
     if len(text) > 3000:  # 캘린더 링크(각 1,000~1,900자)를 빼서 다른 링크가 중간에서 잘리지 않게
         text = re.sub(r"  ·  <https://calendar\.google\.com/[^|>]+\|📅 캘린더>", "", text)
@@ -586,6 +599,7 @@ def build_digest_message(
     calendar_url: str | None = None,
     events: Sequence[tuple[NoticeRef, Event]] = (),
     events_calendar_url: str | None = None,
+    schedule_url: str | None = None,
 ) -> Message:
     start = now.astimezone(KST).date()
     end = start + timedelta(days=days - 1)
@@ -666,11 +680,49 @@ def build_digest_message(
             ),
         }
     )
+    if schedule_url:
+        card.append(context(f"📋 {link(schedule_url, '다가오는 일정 전체 보기')}"))
     card.append(_footer())
     text = f"🗓 주간 브리핑: 마감 {len(deadlines)}건 · 새 글 {sum(counts.values())}건"
     if events:
         text += f" · 행사 {len(events)}건"
     return _message(text, blocks, BOARDS["notice"].color, card)
+
+
+# ---------------------------------------------------------------------- 내려간 공지
+def build_removed_message(
+    items: Sequence[tuple[NoticeRef, Sequence[Deadline], Sequence[Event]]], now: datetime
+) -> Message:
+    """일정이 남아 있는데 게시판에서 사라진 글. 링크는 열리지 않으므로 게시판으로 안내합니다."""
+    total = len(items)
+    blocks = [
+        header(f"🗑️  게시판에서 내려간 공지 · {total}건"),
+        context(
+            f"🏫 {brand(ref.board for ref, _, _ in items)}  ·  🕐 {fmt_datetime(now)} KST"
+            "  ·  리마인더를 멈춥니다. 고쳐서 다시 올라오면 새 글로 알려요"
+        ),
+    ]
+    card: list[Block] = []
+    for ref, deadlines, events in list(items)[:MAX_TITLE_CHANGES]:
+        dates = [f"마감 {fmt_deadline(d)}" for d in deadlines[:3]]
+        dates += [f"행사 {fmt_event_time(e)}" for e in events[:3]]
+        board = BOARDS[ref.board]
+        card.append(
+            section(
+                f"*{slack_escape(truncate(ref.title, 280))}*\n"
+                f"{board.emoji} {board.name}  ·  {slack_escape(' · '.join(dates))}"
+            )
+        )
+    if total > MAX_TITLE_CHANGES:
+        card.append(context(f"_외 {total - MAX_TITLE_CHANGES}건_"))
+    card.append(_footer())
+    more = f" 외 {total - 1}건" if total > 1 else ""
+    return _message(
+        f"🗑️ 게시판에서 내려간 공지: {truncate(items[0][0].title, 80)}{more}",
+        blocks,
+        COLOR_EDIT,
+        card,
+    )
 
 
 # ---------------------------------------------------------------------- 마감 변경
@@ -682,12 +734,13 @@ def build_deadline_change_message(
 ) -> Message:
     """본문 수정으로 마감이 바뀐 글: '11.27 (금) 17:00 → 12.04 (금) 17:00'."""
     total = len(changes)
+    what = "마감 추가" if all(old is None for _, old, _ in changes) else "마감 일정 변경"
     changes = list(changes)[:MAX_DEADLINE_CHANGES]
     blocks = [
-        header(f"📅  마감 일정 변경 · {total}건"),
+        header(f"📅  {what} · {total}건"),
         context(
             f"🏫 {brand(ref.board for ref, _, _ in changes)}  ·  🕐 {fmt_datetime(now)} KST"
-            "  ·  공지 본문이 수정되었어요"
+            "  ·  공지 본문이나 첨부가 수정되었어요"
         ),
     ]
     card: list[Block] = []
@@ -715,7 +768,7 @@ def build_deadline_change_message(
     if new.label:
         first += f" — {truncate(ref.title, 60)}"
     more = f" 외 {total - 1}건" if total > 1 else ""
-    return _message(f"📅 마감 일정 변경: {first}{more}", blocks, COLOR_EDIT, card)
+    return _message(f"📅 {what}: {first}{more}", blocks, COLOR_EDIT, card)
 
 
 # ---------------------------------------------------------------------- 행사 리마인더·변경
@@ -780,7 +833,7 @@ def build_event_change_message(
         header(f"🕒  행사 일정 변경 · {len(changes)}건"),
         context(
             f"🏫 {brand(ref.board for ref, _, _ in changes)}  ·  🕐 {fmt_datetime(now)} KST"
-            "  ·  공지 본문이 수정되었어요"
+            "  ·  공지 본문이나 첨부가 수정되었어요"
         ),
     ]
     card: list[Block] = []

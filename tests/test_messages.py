@@ -384,10 +384,7 @@ def test_reminder_and_change_text_name_the_notice():
         text == "⏰ 내일 마감: 1차 (12.28 (월) 18:00) — 2027학년도 1학기 복적·재입학 업무처리 안내"
     )
     text = build_deadline_change_message([(REF, None, first)], now)["text"]
-    assert (
-        text
-        == "📅 마감 일정 변경: 1차 12.28 (월) 18:00 — 2027학년도 1학기 복적·재입학 업무처리 안내"
-    )
+    assert text == "📅 마감 추가: 1차 12.28 (월) 18:00 — 2027학년도 1학기 복적·재입학 업무처리 안내"
     bare = Deadline(first.at, "", True)  # 라벨이 없으면 제목을 한 번만
     assert build_reminder_message([(REF, bare)], now)["text"].count(REF.title) == 1
 

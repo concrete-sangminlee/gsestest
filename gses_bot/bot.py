@@ -5,18 +5,19 @@ from __future__ import annotations
 import copy
 import json
 import logging
+import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 from urllib.parse import quote
 
 from gses_bot import __version__
 from gses_bot.ai import Summarizer
-from gses_bot.boards import BOARDS, key_number, key_order
+from gses_bot.boards import BOARDS, brand, key_number, key_order
 from gses_bot.config import Settings
 from gses_bot.deadlines import RULES_VERSION, Deadline, diff_deadlines, extract_deadlines
-from gses_bot.duplicates import fold, same_notice
+from gses_bot.duplicates import fold, is_repost, same_notice
 from gses_bot.events import (
     CANCELLED_TITLE,
     EVENT_RULES_VERSION,
@@ -30,11 +31,14 @@ from gses_bot.exports import (
     EVENTS_ICS_NAME,
     FEED_NAME,
     ICS_NAME,
+    SCHEDULE_NAME,
+    SCHEDULE_RECENT,
     CalendarItem,
     EventItem,
     build_atom,
     build_events_ics,
     build_ics,
+    build_schedule,
     export_titles,
     write_if_changed,
 )
@@ -50,10 +54,11 @@ from gses_bot.messages import (
     build_post_messages,
     build_recovery_message,
     build_reminder_message,
+    build_removed_message,
     build_title_change_message,
 )
 from gses_bot.models import NoticeRef, Post, TitleChange, Twin
-from gses_bot.scraper import ScrapeError, Scraper
+from gses_bot.scraper import ScrapeError, Scraper, make_preview
 from gses_bot.slack import SlackClient, SlackError
 from gses_bot.state import RESCAN_LIMIT, State
 from gses_bot.utils import KST, find_keyword, now_kst
@@ -97,6 +102,7 @@ class RunReport:
     digest_sent: bool = False
     event_reminders: list[tuple[NoticeRef, Event]] = field(default_factory=list)
     event_changes: list[tuple[NoticeRef, Event, Event]] = field(default_factory=list)
+    removed: list[tuple[NoticeRef, list[Deadline], list[Event]]] = field(default_factory=list)
 
 
 def strip_images(message: Message) -> Message:
@@ -168,7 +174,7 @@ class Bot:
             self.settings.exclude_keywords and find_keyword(text, self.settings.exclude_keywords)
         )
 
-    def _extract_deadlines(self, post: Post, now: datetime) -> None:
+    def _extract_deadlines(self, post: Post, now: datetime, *, documents: bool = True) -> None:
         """행사 일시를 먼저 뽑고, 그 줄은 빼고 마감을 뽑습니다 (한 줄이 둘 다 되지 않게)."""
         reference = post.posted or now.astimezone(KST).date()
         body, title = post.body_text or "", post.display_title
@@ -187,6 +193,32 @@ class Bot:
                     replace(event, link=find_link(body.splitlines()), cancelled=cancelled)
                 ]
         post.deadlines = extract_deadlines(body, reference, title, skip_lines=consumed)
+        if documents and not post.deadlines and not post.events:
+            self._read_documents(post, reference, now)
+
+    def _read_documents(self, post: Post, reference: date, now: datetime) -> None:
+        """본문에 날짜가 없으면 첨부 문서(HWP·PDF)에서 찾습니다 ('붙임과 같이 안내드립니다')."""
+        settings = self.settings
+        if not (settings.documents and settings.fetch_details and post.attachments):
+            return
+        if (now.astimezone(KST).date() - reference).days > DOCUMENT_DAYS:
+            post.deadlines_unknown = True  # 오래된 글은 받지 않고, 이미 기록된 일정은 그대로 둠
+            return
+        for item, text in self.scraper.documents(post):
+            consumed: set[str] = set()
+            if settings.events:
+                post.events, consumed = extract_events(
+                    text, reference, post.display_title, post.board
+                )
+            post.deadlines = extract_deadlines(
+                text, reference, post.display_title, skip_lines=consumed
+            )
+            if post.preview is None and post.image_url is None:
+                post.preview = make_preview(text, post.display_title)
+            if post.deadlines or post.events:
+                post.dates_from = item.name
+                post.events_unknown = False  # 앞 첨부를 못 받았으면 deadlines_unknown 은 그대로
+                return
 
     def _listed_seminar(self, post: Post) -> bool:
         """일시·장소가 세미나 목록에만 있는 글인가 (gsai '세미나 게시판')."""
@@ -208,9 +240,12 @@ class Bot:
         post.highlight = find_keyword(post.search_text(), self.settings.highlight_keywords)
         return post
 
-    def _ref(self, bbsidx: str, entry: dict[str, Any]) -> NoticeRef | None:
+    def _ref(
+        self, bbsidx: str, entry: dict[str, Any], *, include_gone: bool = False
+    ) -> NoticeRef | None:
+        """기록된 글의 참조. 게시판에서 내려간 글은 어떤 알림에도 쓰지 않도록 None."""
         board = entry.get("board")
-        if board not in BOARDS:
+        if board not in BOARDS or (entry.get("gone_at") and not include_gone):
             return None
         title = entry.get("full_title") or entry.get("title") or f"#{bbsidx}"
         posted = None
@@ -263,6 +298,10 @@ class Bot:
 
         scanned = self._scan(state, report, force_init)
         visible = {post.bbsidx for posts in scanned.values() for post in posts}
+        for bbsidx in visible:
+            if state.seen.get(bbsidx, {}).pop("gone_at", None):
+                log.info("♻️  #%s 내려갔던 글이 다시 올라왔습니다", bbsidx)
+        absent = self._absent_posts(state, scanned, visible, now) if rechecking else {}
 
         # ---- 분류: 기준점 / 새 글 / 제목 변경
         baseline_posts: list[Post] = []
@@ -291,6 +330,8 @@ class Bot:
         self._enrich_baseline(baseline_posts, report, now)
         for post in baseline_posts:
             state.remember(post, now)
+            if post.deadlines_unknown and state.needs_dates(post.bbsidx):
+                state.seen[post.bbsidx]["rescan"] = 0  # 첨부를 못 받음 → 조용히 다시 읽음
         for key in report.baseline:
             state.mark_board_initialized(key, now)
         if report.baseline:
@@ -312,7 +353,7 @@ class Bot:
         # 새 글과 같은 기준(전체 제목 포함)으로 거릅니다 — 목록 제목은 잘려 있을 수 있습니다.
         report.title_changes = [c for c in changes if self._matches_filters(c.post)]
 
-        self._link_twins(state, to_send, now)
+        self._link_twins(state, to_send, now, absent)
         self._log_plan(report, to_send)
 
         # ---- 전송
@@ -339,7 +380,15 @@ class Bot:
             # 바뀐 마감·행사도 알립니다.
             prepared = [c.post for c in changes if state.is_seen(c.post.bbsidx)]
             prepared += self._find_unrecorded(unrecorded, now)
-            self._recheck_deadlines(state, report, now, dry_run, prepared)
+            self._recheck_deadlines(
+                state,
+                report,
+                now,
+                dry_run,
+                prepared,
+                absent=absent,
+                retitled={c.post.bbsidx for c in changes if settings.notify_title_changes},
+            )
         if not report.slack_down and not force_init:
             self._send_reminders(state, report, now, dry_run)
         if not report.slack_down and not force_init:
@@ -395,6 +444,18 @@ class Bot:
             log.info("📋 [%s] %d건 확인", BOARDS[key].name, len(posts))
         return scanned
 
+    @staticmethod
+    def _absent_posts(
+        state: State, scanned: dict[str, list[Post]], visible: set[str], now: datetime
+    ) -> dict[str, dict[str, Any]]:
+        """목록에서 사라진 최근 글 (삭제됐는지 상세를 열어 확인할 대상)."""
+        listed = {}
+        for key, posts in scanned.items():
+            dates = [post.posted for post in posts if post.posted and not post.pinned]
+            if dates:
+                listed[key] = min(dates)
+        return dict(state.absent_posts(listed, visible, now))
+
     def _find_unrecorded(self, posts: Iterable[Post], now: datetime) -> list[Post]:
         """목록(피드)의 본문만으로 마감·행사를 찾아, 다가오는 것이 있는 글만 돌려줍니다.
 
@@ -402,7 +463,7 @@ class Bot:
         """
         found = []
         for post in posts:
-            self._extract_deadlines(post, now)
+            self._extract_deadlines(post, now, documents=False)
             if any(d.at >= now for d in post.deadlines) or any(
                 e.finish >= now for e in post.events
             ):
@@ -437,6 +498,9 @@ class Bot:
         now: datetime,
         dry_run: bool,
         prepared: Iterable[Post] = (),
+        *,
+        absent: dict[str, dict[str, Any]] | None = None,
+        retitled: set[str] | frozenset[str] = frozenset(),
     ) -> None:
         """마감·행사가 남은 글을 하루 한 번 다시 읽어 본문 수정(연장, 변경·취소)을 잡습니다.
 
@@ -445,7 +509,12 @@ class Bot:
 
         prepared: 이번 실행에서 이미 상세를 다시 읽은 글(제목이 바뀐 글). 같은 방식으로 비교해
         제목 변경과 함께 바뀐 마감·행사도 '변경' 알림으로 알립니다.
+        absent: 목록에서 사라진 글. 상세도 없으면 삭제된 것으로 보고 리마인더를 멈춥니다.
+        retitled: 제목 변경 알림에 마감이 함께 실리는 글 (마감 '추가' 알림을 따로 보내지 않음).
         """
+        absent = absent or {}
+        removed: list[tuple[str, dict[str, Any]]] = []
+        settled: set[str] = set()  # 마감이 없던 글 — 새로 보이면 '추가' 로 알림
         settings = self.settings
         items: list[tuple[Post, dict[str, Any], NoticeRef]] = []
         done: set[str] = set()
@@ -453,14 +522,17 @@ class Bot:
             entry = state.seen.get(post.bbsidx)
             ref = self._ref(post.bbsidx, entry) if entry is not None else None
             if entry is not None and ref is not None and post.detail_loaded:
+                if state.settled_without_deadline(entry) and post.bbsidx not in retitled:
+                    settled.add(post.bbsidx)
                 items.append((post, entry, ref))
                 done.add(post.bbsidx)
 
         if settings.fetch_details and settings.deadline_recheck_hours > 0:
             interval = timedelta(hours=settings.deadline_recheck_hours)
+            queue = {**absent, **dict(state.recheck_candidates(now, interval))}
             candidates = [
                 (bbsidx, entry)
-                for bbsidx, entry in state.recheck_candidates(now, interval)
+                for bbsidx, entry in queue.items()
                 # 이번 실행에서 목록조차 못 읽은 게시판(사이트 무응답)의 글은 다음 실행으로 미룹니다
                 if bbsidx not in done and entry.get("board") not in report.failed
             ][: settings.deadline_recheck_max]
@@ -477,18 +549,47 @@ class Bot:
                     posted=ref.posted,
                 )
                 self.scraper.enrich(post)
+                if bbsidx in absent and post.missing:
+                    removed.append((bbsidx, entry))
+                    continue
                 if not post.detail_loaded:
+                    if bbsidx in absent and state.needs_dates(bbsidx):
+                        entry["absent_checked"] = now.isoformat(timespec="seconds")
                     self._detail_failed(entry, bbsidx, report, now, dry_run)
                     continue
                 report.rechecked += 1
+                if bbsidx in absent:
+                    entry["absent_checked"] = now.isoformat(timespec="seconds")
+                if "followups" in entry or state.followups_passed(entry, now):
+                    entry["followups"] = state.followups_passed(entry, now)
+                dated = entry.get("deadlines") or entry.get("events")
                 self._extract_deadlines(post, now)
+                if ref.posted and (now.astimezone(KST).date() - ref.posted).days > DOCUMENT_DAYS:
+                    # 첨부를 받지 않는 오래된 글: 다시 시도할 것이 없습니다
+                    post.deadlines_unknown = post.deadlines_unknown and bool(dated)
+                if post.deadlines_unknown and not (dated or post.deadlines or post.events):
+                    # 첨부를 받지 못함: 상세를 못 읽은 것과 같이 다음 실행에서 다시 시도
+                    if "rescan" not in entry:
+                        entry.setdefault("detail_pending", 0)
+                    self._detail_failed(entry, bbsidx, report, now, dry_run)
+                    continue
+                if state.settled_without_deadline(entry):
+                    settled.add(bbsidx)
                 items.append((post, entry, ref))
         if report.rechecked:
             log.info("🔁 마감·행사 재확인 %d건", report.rechecked)
+        self._mark_removed(state, report, removed, now, dry_run)
 
         deadline_diffs: dict[str, list[tuple[Deadline | None, Deadline]]] = {}
         event_diffs: dict[str, list[tuple[Event, Event]]] = {}
         for post, entry, ref in items:
+            if (
+                post.deadlines_unknown
+                and (entry.get("deadlines") or entry.get("events"))
+                and post.dates_from != entry.get("dates_from")
+            ):
+                # 일정을 읽었던 첨부를 이번에 받지 못함: 다른 첨부의 일정으로 바꾸지 않습니다
+                post.deadlines, post.events, post.dates_from = [], [], None
             if post.events_unknown and CANCELLED_TITLE.search(post.display_title):
                 # 목록에서 일정이 빠졌어도 제목이 '[취소]' 면 기록된 행사를 취소로 바꿉니다.
                 stored = [e for raw in entry.get("events") or [] if (e := Event.from_dict(raw))]
@@ -498,6 +599,12 @@ class Bot:
             if entry.get("rules") == RULES_VERSION:
                 old = [d for raw in entry.get("deadlines") or [] if (d := Deadline.from_dict(raw))]
                 if diff := diff_deadlines(old, post.deadlines, now):
+                    deadline_diffs[post.bbsidx] = diff
+            elif post.bbsidx in settled or (
+                entry.get("change_pending") and not entry.get("deadlines")
+            ):
+                # 마감이 없던 글의 본문·첨부에 마감이 새로 생김
+                if diff := diff_deadlines([], post.deadlines, now):
                     deadline_diffs[post.bbsidx] = diff
             if entry.get("event_rules") == EVENT_RULES_VERSION:
                 retry = bool(entry.get("change_pending"))
@@ -557,6 +664,8 @@ class Bot:
                 # 목록 스캔이 '잘린 제목이 온전해진 것'으로 보고 제목 변경 알림을 삼킵니다.
                 post.full_title = None
             state.update_details(post, now)
+            if post.deadlines_unknown and state.needs_dates(post.bbsidx):
+                entry.setdefault("rescan", 0)  # 제목이 바뀐 글의 첨부를 못 받음 → 다시 읽음
             if gained:
                 # 카드를 보낸 뒤에 알게 된 날짜 → '카드로 이미 알렸음'으로 치지 않고 리마인더를 보냄
                 entry["dates_added_at"] = now.isoformat(timespec="seconds")
@@ -571,6 +680,51 @@ class Bot:
                 entry.pop("checked_at", None)  # 다음 실행에서 바로 다시 읽어 알림을 재시도
                 entry["change_pending"] = True  # 옛 마감이 이미 지났어도 다시 읽도록
         if not dry_run and (report.deadline_changes or report.event_changes):
+            self._checkpoint(state, report, now)
+
+    def _mark_removed(
+        self,
+        state: State,
+        report: RunReport,
+        removed: list[tuple[str, dict[str, Any]]],
+        now: datetime,
+        dry_run: bool,
+    ) -> None:
+        """게시판에서 내려간 글: 리마인더·브리핑·캘린더에서 빼고, 남은 일정이 있었으면 알립니다.
+
+        같은 제목으로 다시 올라온 글이 있으면 그 글이 대신하므로 알리지 않습니다.
+        """
+        if not removed:
+            return
+        gone = {bbsidx for bbsidx, _ in removed}
+        current = [
+            ref
+            for bbsidx, entry in state.seen.items()
+            if bbsidx not in gone and (ref := self._ref(bbsidx, entry)) is not None
+        ] + [self._post_ref(post) for post in report.new_posts]
+        for bbsidx, entry in removed:
+            ref = self._ref(bbsidx, entry)
+            log.info("🗑  #%s 게시판에서 내려간 글입니다: %s", bbsidx, entry.get("title"))
+            if ref is None or not self._ref_matches_filters(ref):
+                continue
+            deadlines = [
+                d
+                for raw in entry.get("deadlines") or []
+                if (d := Deadline.from_dict(raw)) and d.at >= now
+            ]
+            events = [
+                e
+                for raw in entry.get("events") or []
+                if (e := Event.from_dict(raw)) and e.finish >= now and not e.cancelled
+            ]
+            if (deadlines or events) and not any(is_repost(ref, other) for other in current):
+                report.removed.append((ref, deadlines, events))
+        message = build_removed_message(report.removed, now) if report.removed else None
+        if not self._send_change(report, message, "내려간 공지", dry_run):
+            return  # 표시하지 않고 두면 다음 실행이 다시 확인해 알립니다
+        for _, entry in removed:
+            entry["gone_at"] = now.isoformat(timespec="seconds")
+        if message is not None and not dry_run:
             self._checkpoint(state, report, now)
 
     def _send_change(
@@ -618,6 +772,15 @@ class Bot:
             entry.pop("change_pending", None)
             # 행사 정보 보충 대상(삭제된 글 등)은 매 실행 다시 시도하지 않도록 확인 표시만
             entry["event_rules"] = EVENT_RULES_VERSION
+            passed = State.followups_passed(entry, now)
+            if passed > int(entry.get("followups") or 0) and not (report.failed or dry_run):
+                # 후속 확인(1·3·7일)이 한 번 실패했다고 그 차례를 써 버리지 않습니다
+                tries = int(entry.get("detail_failures") or 0) + 1
+                if tries < RESCAN_LIMIT:
+                    entry["detail_failures"] = tries
+                else:
+                    entry.pop("detail_failures", None)
+                    entry["followups"] = passed
             if "rescan" in entry and not (report.failed or dry_run):
                 attempts = int(entry["rescan"] or 0) + 1
                 if attempts < RESCAN_LIMIT:
@@ -646,8 +809,10 @@ class Bot:
                 "detail_failed_at",
                 "checked_at",
                 "change_pending",
+                "dates_from",
             ):
                 entry.pop(key, None)
+            entry["dates_lost"] = True  # 되살아나도 '마감 추가' 로 알리지 않도록
         else:
             entry["detail_failures"] = failures
             entry["detail_failed_at"] = entry["checked_at"]
@@ -687,8 +852,8 @@ class Bot:
                 recent[: settings.feed_size], home=home, self_url=feed_url, title=feed_title
             ),
         }
+        event_items: list[EventItem] = []
         if settings.events:
-            event_items = []
             for bbsidx, entry, event in state.events():
                 ref = self._ref(bbsidx, entry)
                 if ref is None or not self._ref_matches_filters(ref):
@@ -696,6 +861,13 @@ class Bot:
                 stamp = _parse_time(entry.get("first_seen")) or event.start
                 event_items.append(EventItem(ref, event, stamp))
             outputs[EVENTS_ICS_NAME] = build_events_ics(event_items, url=home, title=events_title)
+        outputs[SCHEDULE_NAME] = build_schedule(
+            items,
+            event_items,
+            [ref for ref, _ in recent[:SCHEDULE_RECENT]],
+            self.clock(),
+            title=brand(settings.boards),
+        )
         for name, content in outputs.items():
             try:
                 if write_if_changed(directory / name, content):
@@ -889,7 +1061,16 @@ class Bot:
         """
         cap = self.settings.max_posts_per_run
         selected: dict[str, list[Post]] = {}
-        for post in report.new_posts:
+        kept: list[Post] = []
+        for post in report.new_posts:  # 최신 글부터
+            head = next(
+                (p for p in kept if is_repost(self._post_ref(p), self._post_ref(post))), None
+            )
+            if head is not None and head.board == post.board:
+                head.duplicates.append(post)  # 최신 글의 카드에 이전 글로 표시
+            else:
+                kept.append(post)
+        for post in kept:
             chosen = selected.setdefault(post.board, [])
             if len(chosen) >= cap:
                 if self._matches_filters(post):
@@ -904,23 +1085,44 @@ class Bot:
                 report.filtered.append(post)
         return {key: posts for key, posts in selected.items() if posts}
 
-    def _link_twins(self, state: State, to_send: dict[str, list[Post]], now: datetime) -> None:
+    def _link_twins(
+        self,
+        state: State,
+        to_send: dict[str, list[Post]],
+        now: datetime,
+        absent: Iterable[str] = (),
+    ) -> None:
         """새 글에 다른 사이트의 같은 제목 공지를 이어 줍니다 (그쪽에만 마감이 있기도 함)."""
         posts = [post for chosen in to_send.values() for post in chosen]
         if not posts:
             return
         known: list[tuple[NoticeRef, list[Deadline]]] = []
+        gone: set[str] = set()
         for bbsidx, entry in state.seen.items():
-            ref = self._ref(bbsidx, entry)
+            ref = self._ref(bbsidx, entry, include_gone=True)
             if ref is not None and self._ref_matches_filters(ref):
+                if entry.get("gone_at"):
+                    gone.add(bbsidx)
                 raw = entry.get("deadlines") or []
                 known.append((ref, [d for item in raw if (d := Deadline.from_dict(item))]))
         fresh = [(self._post_ref(post), post.deadlines) for post in posts]
         for post, (ref, _) in zip(posts, fresh, strict=True):
             post.twins = [
-                Twin(other, next((d for d in sorted(ds, key=lambda d: d.at) if d.at >= now), None))
-                for other, ds in [*known, *fresh]
-                if other.bbsidx != ref.bbsidx and same_notice(ref, other)
+                Twin(
+                    other,
+                    next((d for d in sorted(ds, key=lambda d: d.at) if d.at >= now), None),
+                    # 목록에서 사라진 이전 글은 곧 삭제로 확인될 글이므로 링크를 걸지 않습니다
+                    gone=other.bbsidx in gone or (other.bbsidx in absent and is_repost(ref, other)),
+                )
+                for other, ds in [
+                    *known,
+                    *fresh,
+                    *((self._post_ref(older), []) for older in post.duplicates),
+                ]
+                if other.bbsidx != ref.bbsidx
+                and same_notice(ref, other)
+                # 내려간 글은 같은 게시판에 다시 올린 경우에만 보여 줍니다
+                and (other.bbsidx not in gone or is_repost(ref, other))
             ]
 
     @staticmethod
@@ -992,8 +1194,11 @@ class Bot:
     def _remember_sent(self, state: State, post: Post, now: datetime) -> None:
         """알린 글을 기록. 상세를 읽지 못했으면 마감·행사를 나중에라도 읽도록 표시합니다."""
         state.remember(post, now)
-        if self.settings.fetch_details and not post.detail_loaded:
+        unread = not post.detail_loaded or (post.deadlines_unknown and not post.deadlines)
+        if self.settings.fetch_details and unread:
             state.seen[post.bbsidx]["detail_pending"] = 0
+        for older in post.duplicates:
+            self._remember_sent(state, older, now)
 
     def _send_title_changes(
         self, state: State, report: RunReport, changes: list[TitleChange], now: datetime
@@ -1160,6 +1365,7 @@ class Bot:
             calendar_url=calendar_subscribe_url(settings),
             events=events,
             events_calendar_url=calendar_subscribe_url(settings, EVENTS_ICS_NAME),
+            schedule_url=schedule_page_url(settings),
         )
 
     def _auto_digest(
@@ -1290,7 +1496,9 @@ class Bot:
                 **state.digest,
                 "next_slot": next_slot.isoformat(timespec="minutes") if next_slot else None,
             },
-            "rescan_pending": sum(1 for entry in state.seen.values() if "rescan" in entry),
+            "rescan_pending": sum(
+                1 for e in state.seen.values() if "rescan" in e and not e.get("gone_at")
+            ),
             "event_backfill_pending": sum(
                 1
                 for bbsidx, entry in state.recheck_candidates(now, timedelta(0))
@@ -1301,6 +1509,7 @@ class Bot:
 
 
 DETAIL_PENDING_LIMIT = 8  # 상세를 한 번도 못 읽은 글을 다시 시도하는 횟수 (하루 5회 안팎 실행)
+DOCUMENT_DAYS = 60  # 이보다 오래된 글의 첨부는 받지 않음
 SEMINAR_LOOKUP_DAYS = 60  # 이보다 오래된 세미나 글은 일정 목록을 찾지 않음
 DETAIL_FAILURE_LIMIT = 3
 _EPOCH = datetime(2026, 1, 1, tzinfo=KST)  # 결정적 출력을 위한 고정 기본값
@@ -1314,6 +1523,16 @@ def calendar_subscribe_url(settings: Settings, name: str = ICS_NAME) -> str | No
         return None
     ics = f"{settings.export_base_url}/{name}".replace("https://", "webcal://", 1)
     return "https://calendar.google.com/calendar/render?cid=" + quote(ics, safe="")
+
+
+def schedule_page_url(settings: Settings) -> str | None:
+    """전체 일정 페이지: bot-state 브랜치의 README (raw 주소에서 저장소·브랜치를 얻음)."""
+    match = re.fullmatch(
+        r"https://raw\.githubusercontent\.com/([^/]+/[^/]+)/(.+)", settings.export_base_url or ""
+    )
+    if not settings.exports or match is None:
+        return None
+    return f"https://github.com/{match.group(1)}/tree/{match.group(2)}"
 
 
 def _parse_time(value: str | None) -> datetime | None:

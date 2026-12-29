@@ -18,7 +18,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
 
 from gses_bot.boards import BOARDS, brand, key_number, key_order
-from gses_bot.deadlines import Deadline, calendar_window
+from gses_bot.deadlines import Deadline, calendar_window, fmt_deadline
 from gses_bot.events import Event, fmt_event_time
 from gses_bot.models import NoticeRef
 from gses_bot.utils import KST
@@ -31,6 +31,8 @@ ICS_NAME = "deadlines.ics"
 EVENTS_ICS_NAME = "events.ics"
 EVENTS_CALENDAR_TITLE = "서울대 환경대학원 세미나·행사"
 FEED_NAME = "feed.xml"
+SCHEDULE_NAME = "schedule.md"
+SCHEDULE_RECENT = 20
 CALENDAR_TITLE = "서울대 환경대학원 공지 마감"
 FEED_TITLE = "서울대학교 환경대학원 게시판"
 
@@ -242,6 +244,88 @@ def build_atom(
         parts += [f"    <summary>{escape(summary)}</summary>", "  </entry>"]
     parts.append("</feed>")
     return "\n".join(parts) + "\n"
+
+
+# ---------------------------------------------------------------------- 일정 페이지 (Markdown 표)
+def _md(text: str) -> str:
+    """표 칸 안에 넣을 글: 표·링크·서식 문자를 글자 그대로 보이게."""
+    text = escape(" ".join(text.split()))
+    return "".join(f"\\{char}" if char in "\\`*_[]|~#" else char for char in text)
+
+
+def _md_link(ref: NoticeRef) -> str:
+    url = ref.url.replace("(", "%28").replace(")", "%29").replace("|", "%7C")
+    return f"[{_md(ref.title)}]({url})"
+
+
+def _md_table(head: Sequence[str], rows: Sequence[Sequence[str]]) -> list[str]:
+    return [
+        f"| {' | '.join(head)} |",
+        f"|{'---|' * len(head)}",
+        *(f"| {' | '.join(row)} |" for row in rows),
+        "",
+    ]
+
+
+def build_schedule(
+    deadlines: Sequence[CalendarItem],
+    events: Sequence[EventItem],
+    recent: Sequence[NoticeRef],
+    now: datetime,
+    *,
+    title: str,
+) -> str:
+    """다가오는 마감·행사와 최근 글을 한눈에 보는 Markdown. bot-state 브랜치의 README 가 됩니다.
+
+    'D-3' 처럼 날마다 바뀌는 값은 넣지 않습니다 (일정이 바뀐 실행에서만 커밋되도록).
+    """
+    lines = [f"# {_md(title)} 일정", ""]
+    coming = sorted(
+        (item for item in deadlines if item.deadline.at >= now),
+        key=lambda item: (item.deadline.at, key_order(item.ref.bbsidx)),
+    )
+    lines += [f"## ⏰ 다가오는 마감 {len(coming)}건", ""]
+    if coming:
+        rows = []
+        for item in coming:
+            boards = [item.ref, *(ref for ref, _ in item.also)]
+            rows.append(
+                (
+                    f"**{fmt_deadline(item.deadline)}**",
+                    _md(item.deadline.label) or "마감",
+                    _md_link(item.ref),
+                    " · ".join(BOARDS[ref.board].name for ref in boards),
+                )
+            )
+        lines += _md_table(("마감", "내용", "공지", "게시판"), rows)
+    else:
+        lines += ["예정된 마감이 없습니다.", ""]
+    ahead = sorted(
+        (item for item in events if item.event.finish >= now),
+        key=lambda item: (item.event.start, key_order(item.ref.bbsidx)),
+    )
+    if ahead:
+        lines += [f"## 🕒 다가오는 행사 {len(ahead)}건", ""]
+        rows = [
+            (
+                f"**{_md(fmt_event_time(item.event))}**"
+                + (" ❌ 취소" if item.event.cancelled else ""),
+                _md(item.event.place) or "-",
+                _md_link(item.ref),
+                BOARDS[item.ref.board].name,
+            )
+            for item in ahead
+        ]
+        lines += _md_table(("일시", "장소", "행사", "게시판"), rows)
+    if recent:
+        lines += ["## 🆕 최근 글", ""]
+        rows = [
+            (f"{ref.posted:%m.%d}" if ref.posted else "-", _md_link(ref), BOARDS[ref.board].name)
+            for ref in recent
+        ]
+        lines += _md_table(("등록일", "제목", "게시판"), rows)
+    lines += ["공지에서 자동으로 뽑은 일정입니다. 신청 전에 원문을 확인하세요.", ""]
+    return "\n".join(lines)
 
 
 def write_if_changed(path: Path, content: str) -> bool:

@@ -36,6 +36,17 @@ class FakeResponse:
     encoding: str | None = "utf-8"
     headers: dict[str, str] = field(default_factory=dict)
     payload: Any = None
+    content: bytes = b""
+    url: str = ""
+
+    def __enter__(self) -> FakeResponse:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        return None
+
+    def iter_content(self, size: int):
+        yield from (self.content[i : i + size] for i in range(0, len(self.content), size))
 
     def json(self) -> Any:
         if self.payload is None:
@@ -49,7 +60,18 @@ class FakeSession:
     def __init__(self, pages: dict[str, str] | None = None, fail: set[str] | None = None) -> None:
         self.pages = dict(pages or {})
         self.fail = set(fail or ())
+        self.files: dict[str, bytes] = {}  # 첨부 (POST 는 'URL#bid')
+        self.redirects: dict[str, str] = {}  # 첨부 주소 → 넘겨진 주소
         self.calls: list[tuple[str, dict[str, Any]]] = []
+
+    def request(self, method: str, url: str, data: dict | None = None, **kwargs: Any):
+        key = f"{url}#{data['bid']}" if data else url
+        self.calls.append((key, {"method": method}))
+        if key in self.fail:
+            return FakeResponse(status_code=503)
+        if key in self.files:
+            return FakeResponse(content=self.files[key], url=self.redirects.get(url, url))
+        return FakeResponse(status_code=404)
 
     def get(self, url: str, timeout: float | None = None, headers: dict | None = None):
         self.calls.append((url, {"headers": headers}))

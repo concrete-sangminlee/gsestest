@@ -18,7 +18,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from urllib.parse import urlencode
 
@@ -66,8 +66,22 @@ _PATTERNS = [
         r"(?!\d)" + _WD_EN + r"(?:,?\s*(?P<y>20\d{2}))?" + _WD_EN.replace("wd", "wd2"),
         re.I,
     ),
-    # (~11/30) — 제목에 자주 쓰는 마감 표기. 물결 뒤에 오는 경우만.
-    re.compile(r"(?<=[~～])\s*(?P<m>\d{1,2})\s*[./]\s*(?P<d>\d{1,2})(?!\d)" + _WD, re.I),
+    # (~11/30) — 제목에 자주 쓰는 마감 표기. 물결 뒤에 오는 경우만 ('~ 1/2 point', '~ 1/2선' 제외).
+    re.compile(
+        r"(?<=[~～])\s*(?P<m>\d{1,2})\s*[./]\s*(?P<d>\d{1,2})(?!\d)(?!\s*(?:선(?![착발정택])|지점|point|of\b))"
+        + _WD,
+        re.I,
+    ),
+    # (1/7까지), 1.18까지, 12.11/18시까지 — 요일 없는 짧은 표기는 바로 뒤가 '까지' 일 때만.
+    # 점으로 쓴 것은 평점('3.5까지')과 섞이지 않게 일이 두 자리인 경우만 (gsai-18683).
+    re.compile(
+        # '수업일수 1/2까지', '학점의 1/2까지' 는 분수입니다 ('강의 1/7까지' 는 날짜)
+        r"(?<![^강회]의)(?<![^강회]의 )(?<!일수)(?<!일수 )(?<!학점)(?<!학점 )(?<!인원)(?<!인원 )"
+        r"(?<!정원)(?<!정원 )"
+        r"(?<![\d./~])(?P<m>\d{1,2})(?:\s*/\s*|\.\s?(?=\d\d))(?P<d>\d{1,2})(?!\d)\.?"
+        r"(?=[\s/,]*(?:(?:오전|오후)?\s*\d{1,2}(?::\d{2}|\s*시)\s*(?:[ap]m\s*)?)?까지)",
+        re.I,
+    ),
 ]
 
 _TIME = re.compile(
@@ -90,6 +104,8 @@ _FROM = re.compile(
     r"(?::\s*\d{2}|시|[ap]\.?m\b)|자정|정오|midnight|noon)))",
     re.I,
 )
+# '임기시작일(2027. 2. 10.) 기준' — 시각 없는 기준일은 마감이 아닙니다 ('18:00 기준' 은 마감 시각)
+_AS_OF = re.compile(r"^[\s,)\]]{0,3}(?:\([^)]{0,12}\))?\s{0,2}기준")
 # '기존에 안내된 … 일정(12.7 ~ 12.11 17:00)을 부득이하게 연기합니다' — 더는 유효하지 않은 일정
 # (AI대학원 snuai-74). 새 일정이 같은 줄에 있으면('→', '변경 후', '…까지로') 그대로 읽습니다.
 _SUPERSEDED_OLD = re.compile(r"기존|당초|종전|변경\s*전")
@@ -118,6 +134,8 @@ _EVENT_TITLE = re.compile(
 # 환불·반환 일정표는 '이 날짜까지 취소하면 얼마를 돌려받는지' 안내라 마감 알림 대상이 아닙니다
 # (#6304 '다. 환불기간 및 환불액' 아래 3개 구간). '환불 신청 …까지' 처럼 강한 단어가 있으면 유지.
 _INFO_WORDS = re.compile(r"환불|반환")
+# '개강 전(12. 21.까지): mySNU > … > 환불신청에서' — 메뉴 이름 속 '신청' 은 마감 신호가 아님
+_MENU_PATH = re.compile(r"까지\s*[)）]\s*[:：][^>]*>.*")
 _URL = re.compile(r"https?://\S+")
 # 휴일·제외일 안내 (#5401 '공휴일(10.9.(수))', #5047 '10.9.(월) (공휴일) 방문제출 불가')
 _EXCLUDED_DAY = re.compile(r"공휴일|휴무|개교기념일|미운영|불가|제외")
@@ -125,7 +143,9 @@ _EXCLUDED_DAY = re.compile(r"공휴일|휴무|개교기념일|미운영|불가|�
 _TERM_WORDS = re.compile(r"(?:계약|근무|활동|수업|연구|사업|임용|수혜|연구\s*방문)\s*기간")
 _PERIOD_LABELS = {"기간", "일정", "일시", "행사기간", "운영기간", "개최기간"}
 # 소제목 표시 ('가.', '1.', '①', '■'). '○ ● ㅇ -' 는 목록 글머리라 소제목으로 보지 않습니다.
-_HEADING = re.compile(r"^\s*(?:[가나다라마바사아자차카타파하][.)]|\d{1,2}[.)]|[①-⑳]|[■□▶◆◇]\s)")
+_HEADING = re.compile(
+    r"^\s*(?:[가나다라마바사아자차카타파하][.)]|\d{1,2}[.)]|[①-⑳]|[■□▶◆◇]\s|[Ⅰ-Ⅻ][.)\s]|\d\s+(?=[가-힣]))"
+)
 _GENERIC_CELLS = {
     "구분",
     "비고",
@@ -157,7 +177,7 @@ _SECTION = re.compile(r"^\s*[❍○●ㅇ]\s*\S")
 _LABEL_PREFIX = re.compile(
     # 번호 바로 뒤가 숫자면 날짜입니다 ('10.15.(개교기념일)' 의 '10.' 은 목록 번호가 아님, #6235)
     r"^[\s\-–‧·•*※★☆ㅇ○●◎■□▶►>❍|]*"
-    r"(?:[(（]?\d{1,2}[).）](?!\d)|[가나다라마바사아자차카타파하][.)]|[①-⑳])?\s*"
+    r"(?:[(（]?\d{1,2}[).）](?!\d)|[가나다라마바사아자차카타파하][.)]|[①-⑳]|[Ⅰ-Ⅻ][.)]?)?\s*"
 )
 
 
@@ -413,6 +433,20 @@ def _label(line: str, first: _Hit, last: _Hit, context: str, section: str = "") 
     return re.sub(r"[\s(\[·:~\-]+$", "", label[:LABEL_MAX])
 
 
+def _heading_name(line: str) -> str:
+    """소제목에서 번호를 뗀 이름 ('1 납부 및 고지서 출력 기간' 처럼 점 없는 번호 포함)."""
+    return _clean_label(re.sub(r"^\s*\d\s+(?=[가-힣])", "", line))
+
+
+def _outline_kind(line: str) -> str:
+    """소제목 번호의 종류 ('1.', '가.', '①', 'Ⅰ'). 같은 종류면 같은 단계의 항목입니다."""
+    match = _HEADING.match(line)
+    if match is None:
+        return ""
+    mark = re.sub(r"[가-하]", "가", re.sub(r"\d{1,2}", "1", match.group().strip()))
+    return re.sub(r"[Ⅰ-Ⅻ].*", "Ⅰ", re.sub(r"[①-⑳]", "①", mark))
+
+
 def _is_generic(label: str) -> bool:
     return _SPACED_PERIOD.sub("기간", label).replace(" ", "") in _GENERIC_LABELS
 
@@ -478,21 +512,31 @@ def extract_deadlines(
     last_range: tuple[date | None, date, str] | None = None  # 바로 앞 기간 (시작, 끝, 라벨)
     superseded: set[date] = set()  # '연장:' 줄로 밀려난 옛 마감
     round_group = ""  # 표의 '(1차)' 칸이 속한 묶음 이름 ('수업료 납부')
+    outline: dict[str, str] = {}  # 단계별 소제목 (번호 종류 → 이름)
+    headings: dict[date, str] = {}  # 마감마다 그 위의 소제목 (라벨이 겹치거나 비었을 때 씀)
     for position, raw_line in enumerate(lines):
         is_title = position == len(lines) - 1
         line = normalize_ws(raw_line.replace("～", "~").replace("〜", "~").replace("∼", "~"))
         if not line:
             continue
         hits = _find_hits(line) if re.search(r"\d", line) and line not in skip_lines else []
+        # '12. 28.(월) …' 처럼 날짜로 시작하는 줄은 번호가 아닙니다
+        kind = "" if hits and hits[0].start == 0 else _outline_kind(line)
+        if kind:
+            while kind in outline:
+                outline.popitem()
+        parent = next(reversed(outline.values()), "")
+        if kind:
+            outline[kind] = "" if hits or re.search(r"[:：]\s*\S", line) else _heading_name(line)
         if _HEADING.match(line) or _SECTION.match(line):
             # '2. 접수기간 :' 처럼 콜론이나 날짜가 붙은 소제목도 이름만 씁니다.
-            name = _clean_label((line[: hits[0].start] if hits else line).split(":")[0])
+            name = _heading_name((line[: hits[0].start] if hits else line).split(":")[0])
             if not _ROUND.fullmatch(name):
                 section = name if len(name) <= 30 else ""
                 section_strong = bool(_STRONG_WORDS.search(line))
         if not hits:
             if _HEADING.match(line) and len(line) <= 60:
-                heading = _clean_label(line)
+                heading = _heading_name(line)
                 previous_cell = ""
                 row_cells = []
                 after_date_line = False
@@ -538,7 +582,7 @@ def extract_deadlines(
         informational = _INFO_WORDS.search(line) or (
             bare_row and heading and _INFO_WORDS.search(heading)
         )
-        if informational and not _STRONG_WORDS.search(line):
+        if informational and not _STRONG_WORDS.search(_MENU_PATH.sub("", line)):
             continue
         line_label = _clean_label(line[: hits[0].start]).replace(" ", "")
         if event_post and not strong and line_label in _PERIOD_LABELS:
@@ -576,6 +620,8 @@ def extract_deadlines(
             year_hint = resolved.year
             if starts_range or _FROM.match(line[hit.end :]):
                 continue  # 기간의 시작일·'…부터' 는 마감이 아님
+            if hit.hour is None and _AS_OF.match(line[hit.end :]):
+                continue
 
             strength = 0
             if _UNTIL.match(line[hit.end :]) and (strong or not is_event or round_deadline):
@@ -633,7 +679,30 @@ def extract_deadlines(
                     previous = (previous[0], Deadline(at, previous[1].label, True))
                 strength = min(strength, previous[0])
             found[resolved] = _merge(previous, (strength, candidate))
-    return sorted((item[1] for item in found.values()), key=lambda d: d.at)
+            if found[resolved][1].label == label and not is_title:
+                headings[resolved] = parent
+    return _tell_apart({day: item[1] for day, item in found.items()}, headings)
+
+
+def _tell_apart(found: dict[date, Deadline], headings: dict[date, str]) -> list[Deadline]:
+    """'신청기간' 이 셋이면 어느 것인지 알 수 없으므로 소제목을 붙입니다: '재입학(복적) · 신청기간'.
+
+    라벨이 비었을 때도('1. 기간: …') 위의 소제목('Ⅰ 등록〔재학생…〕')을 이름으로 씁니다 (#6343).
+    """
+    labels = [deadline.label for deadline in found.values()]
+    result = []
+    for day, deadline in found.items():
+        name = re.split(r"[:：〔\[<]", headings.get(day, ""), maxsplit=1)[0].strip()
+        repeated = bool(deadline.label) and labels.count(deadline.label) > 1
+        if (
+            (repeated or not deadline.label)
+            and 2 <= len(name) <= 30
+            and not _is_generic(name)
+            and name not in deadline.label
+        ):
+            deadline = replace(deadline, label=_prefixed(name, deadline.label))
+        result.append(deadline)
+    return sorted(result, key=lambda d: d.at)
 
 
 def _merge(
@@ -676,7 +745,7 @@ def fmt_dday(days: int) -> str:
 
 
 # 추출 규칙이 바뀌면 올립니다. 규칙 변경으로 달라진 마감은 '마감 변경' 알림 없이 조용히 갱신됩니다.
-RULES_VERSION = 10
+RULES_VERSION = 11
 # 캘린더 링크의 제목 길이: 한글은 URL 인코딩으로 약 9배 길어지므로 짧게
 # (Slack section 3000자 안에 링크가 온전히 들어가게)
 GCAL_TEXT_MAX = 80

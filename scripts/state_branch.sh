@@ -67,9 +67,16 @@ restore() {
 EXPORT_FILES="deadlines.ics events.ics feed.xml"
 
 write_readme() {
+  local schedule
+  schedule="$(dirname "$STATE_FILE")/schedule.md"
   local raw="https://raw.githubusercontent.com/${GITHUB_REPOSITORY:-<owner>/<repo>}/$BRANCH"
   {
-    printf '# %s\n\n' "$BRANCH"
+    # 봇이 만든 일정 표가 있으면 맨 위에 (브랜치 첫 화면이 곧 '전체 일정' 페이지)
+    if [ -f "$schedule" ]; then
+      cat "$schedule"
+      printf '\n---\n\n'
+    fi
+    printf '## 이 브랜치의 파일\n\n'
     printf 'GSES Notice Bot 이 자동으로 관리하는 상태 브랜치입니다. 직접 수정하지 마세요.\n\n'
     printf '| 파일 | 용도 |\n|---|---|\n'
     printf '| [state.json](state.json) | 처리한 글·마감·리마인더 기록 (커밋 이력 = 처리 이력) |\n'
@@ -106,7 +113,10 @@ save() {
     find "$worktree" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
   fi
 
-  write_readme "$worktree/README.md"
+  # ping·status·dry-run 처럼 일정 표를 만들지 않는 실행이 공개된 일정 페이지를 지우지 않도록
+  if [ -f "$(dirname "$STATE_FILE")/schedule.md" ] || [ ! -f "$worktree/README.md" ]; then
+    write_readme "$worktree/README.md"
+  fi
   cp "$STATE_FILE" "$worktree/$FILE_IN_BRANCH"
   git -C "$worktree" add README.md "$FILE_IN_BRANCH"
   # 구독용 내보내기 파일 (봇이 state 옆에 생성)

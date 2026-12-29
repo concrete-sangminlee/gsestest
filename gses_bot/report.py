@@ -82,6 +82,12 @@ def summary_markdown(report: RunReport) -> str:
                 f"| {fmt_deadline(old) if old else '(추가)'} | {fmt_deadline(new)} | "
                 f"{_md_escape(new.label or '-')} | [{_md_escape(ref.title[:60])}]({ref.url}) |"
             )
+    if report.removed:
+        lines += ["", f"**🗑️ 게시판에서 내려간 공지 {len(report.removed)}건**", ""]
+        lines += [
+            f"- {BOARDS[ref.board].name} #{ref.bbsidx} {_md_escape(ref.title[:60])}"
+            for ref, _, _ in report.removed
+        ]
     if report.event_reminders or report.event_changes:
         verb = "보낼" if report.dry_run else "보낸"
         lines += ["", f"**🕒 {verb} 행사 알림**", "", "| 종류 | 일시 | 글 |", "|---|---|---|"]

@@ -18,6 +18,7 @@ from gses_bot.boards import key_site
 from gses_bot.models import NoticeRef
 
 MAX_GAP_DAYS = 30  # 학기마다 반복되는 공지와 섞이지 않게
+REPOST_GAP_DAYS = 14  # 같은 게시판에 다시 올린 글로 보는 간격
 MIN_KEY_LENGTH = 10  # '합격자 발표' 같은 짧은 제목은 학과마다 다른 공지
 
 # 제목 끝에 덧붙인 기한·일정 표시: (~12/28), (12.11/18시까지), (26.12.03업데이트)
@@ -35,12 +36,34 @@ def title_key(title: str) -> str | None:
     return text if len(text) >= MIN_KEY_LENGTH else None
 
 
-def _near(a: date | None, b: date | None) -> bool:
-    return a is not None and b is not None and abs((a - b).days) <= MAX_GAP_DAYS
+def _near(a: date | None, b: date | None, days: int = MAX_GAP_DAYS) -> bool:
+    return a is not None and b is not None and abs((a - b).days) <= days
+
+
+def _exact_key(title: str) -> str:
+    return re.sub(r"[\W_]+", "", title).lower()
+
+
+def is_repost(a: NoticeRef, b: NoticeRef) -> bool:
+    """같은 사이트에 같은 제목으로 다시 올린 글인가.
+
+    고치려고 지웠다 새로 올리는 경우입니다 (gsai 소속 변경 신청 안내가 하루에 세 번).
+    학교 안에서는 회차·기한만 다른 공지가 흔하므로 제목 전체가 같아야 합니다.
+    """
+    if a.bbsidx == b.bbsidx or key_site(a.bbsidx) != key_site(b.bbsidx):
+        return False
+    key = _exact_key(a.title)
+    return (
+        len(key) >= MIN_KEY_LENGTH
+        and key == _exact_key(b.title)
+        and _near(a.posted, b.posted, REPOST_GAP_DAYS)
+    )
 
 
 def same_notice(a: NoticeRef, b: NoticeRef) -> bool:
-    if key_site(a.bbsidx) == key_site(b.bbsidx) or not _near(a.posted, b.posted):
+    if key_site(a.bbsidx) == key_site(b.bbsidx):
+        return is_repost(a, b)
+    if not _near(a.posted, b.posted):
         return False
     key = title_key(a.title)
     return key is not None and key == title_key(b.title)
