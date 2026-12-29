@@ -600,12 +600,12 @@ class Bot:
                 old = [d for raw in entry.get("deadlines") or [] if (d := Deadline.from_dict(raw))]
                 if diff := diff_deadlines(old, post.deadlines, now):
                     deadline_diffs[post.bbsidx] = diff
-            elif post.bbsidx in settled or (
-                entry.get("change_pending") and not entry.get("deadlines")
-            ):
+            elif (
                 # 마감이 없던 글의 본문·첨부에 마감이 새로 생김
-                if diff := diff_deadlines([], post.deadlines, now):
-                    deadline_diffs[post.bbsidx] = diff
+                post.bbsidx in settled
+                or (entry.get("change_pending") and not entry.get("deadlines"))
+            ) and (diff := diff_deadlines([], post.deadlines, now)):
+                deadline_diffs[post.bbsidx] = diff
             if entry.get("event_rules") == EVENT_RULES_VERSION:
                 retry = bool(entry.get("change_pending"))
                 old_events = [e for raw in entry.get("events") or [] if (e := Event.from_dict(raw))]
