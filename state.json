@@ -42,10 +42,10 @@
           "has_time": false
         }
       ],
-      "rules": 10,
+      "rules": 11,
       "event_rules": 5,
-      "checked_at": "2026-12-29T03:54:05+09:00",
-      "rescan": 0
+      "checked_at": "2026-12-30T02:52:59+09:00",
+      "followups": 3
     },
     "snuai-77": {
       "board": "snuai_contract",
@@ -178,7 +178,7 @@
       "first_seen": "2026-12-23T16:06:04+09:00",
       "posted": "2026-12-23",
       "event_rules": 5,
-      "rescan": 0
+      "followups": 2
     },
     "6357": {
       "board": "notice",
@@ -187,7 +187,7 @@
       "first_seen": "2026-12-22T10:39:16+09:00",
       "posted": "2026-12-22",
       "event_rules": 5,
-      "rescan": 0
+      "followups": 3
     },
     "6356": {
       "board": "notice",
@@ -301,13 +301,13 @@
           "has_time": true
         }
       ],
-      "rules": 10,
+      "rules": 11,
       "event_rules": 5,
-      "checked_at": "2026-12-29T18:57:00+09:00",
+      "checked_at": "2026-12-30T02:52:59+09:00",
       "reminded": [
         "2026-12-28T18:00+09:00|1"
       ],
-      "rescan": 0
+      "followups": 3
     },
     "6349": {
       "board": "notice",
@@ -369,10 +369,10 @@
           "has_time": false
         }
       ],
-      "rules": 10,
+      "rules": 11,
       "event_rules": 5,
-      "checked_at": "2026-12-29T03:54:05+09:00",
-      "rescan": 0
+      "checked_at": "2026-12-30T02:52:59+09:00",
+      "followups": 3
     },
     "6346": {
       "board": "notice",
@@ -725,10 +725,10 @@
           "has_time": false
         }
       ],
-      "rules": 10,
-      "checked_at": "2026-12-29T07:48:15+09:00",
+      "rules": 11,
+      "checked_at": "2026-12-30T02:52:59+09:00",
       "event_rules": 5,
-      "rescan": 0
+      "followups": 3
     },
     "6322": {
       "board": "notice",
@@ -2168,10 +2168,10 @@
           "has_time": false
         }
       ],
-      "rules": 10,
+      "rules": 11,
       "event_rules": 5,
-      "checked_at": "2026-12-29T03:54:05+09:00",
-      "rescan": 0
+      "checked_at": "2026-12-30T02:52:59+09:00",
+      "followups": 2
     },
     "gsai-18695": {
       "board": "gsai",
@@ -2497,9 +2497,9 @@
           "has_time": true
         }
       ],
-      "rules": 10,
-      "checked_at": "2026-12-29T03:54:05+09:00",
-      "rescan": 0
+      "rules": 11,
+      "checked_at": "2026-12-30T02:52:59+09:00",
+      "followups": 3
     },
     "gsai-18588": {
       "board": "gsai",
@@ -2647,5 +2647,5 @@
     "events": 5
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-30T01:50:59+09:00"
+  "updated_at": "2026-12-30T02:52:59+09:00"
 }
