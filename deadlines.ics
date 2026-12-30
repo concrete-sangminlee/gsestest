@@ -609,6 +609,26 @@ TRIGGER:-P1D
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:gses-gsai-18712-20261231T1459@gses-notice-bot
+DTSTAMP:20261230T020144Z
+DTSTART;VALUE=DATE:20261231
+DTEND;VALUE=DATE:20270101
+SUMMARY:⏰ 신청방법 마감 — 2026년 외국인 유학생 한국어
+ 능력시험(TOPIK) II 응시료 지원 안내
+DESCRIPTION:AI협동과정 공지 · 2026년 외국인 유학생 한국어
+ 능력시험(TOPIK) II 응시료 지원 안내\nhttps://gsai.snu.ac.kr/cat
+ egory/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18712
+URL:https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?bo
+ ard_mode=VIEW&bid=18712
+CATEGORIES:AI협동과정 공지
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:⏰ 신청방법 마감
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:gses-6353-20261231T1459@gses-notice-bot
 DTSTAMP:20261217T061841Z
 DTSTART;VALUE=DATE:20261231
@@ -657,6 +677,25 @@ DESCRIPTION:공지사항 · 2027학년도 제1학기 특별수강생 선발
  계획 알림\nhttps://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6355
 URL:https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6355
 CATEGORIES:공지사항
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:⏰ 접수기간 마감
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gses-6362-20270106T0000@gses-notice-bot
+DTSTAMP:20261230T020144Z
+DTSTART:20270105T233000Z
+DTEND:20270106T000000Z
+SUMMARY:⏰ 접수기간 마감 — 환경대학원 박사후연구원(인
+ 구감소\,도시쇠퇴\,지방소멸 분야) 채용 공고
+DESCRIPTION:새소식 · 환경대학원 박사후연구원(인구감소\,
+ 도시쇠퇴\,지방소멸 분야) 채용 공고\nhttps://gses.snu.ac.kr/n
+ ews/notice/news?md=v&bbsidx=6362
+URL:https://gses.snu.ac.kr/news/notice/news?md=v&bbsidx=6362
+CATEGORIES:새소식
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
@@ -798,6 +837,29 @@ TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:⏰ 사진 교체 마감
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gses-gsai-18716-20270125T1459@gses-notice-bot
+DTSTAMP:20261230T020144Z
+DTSTART;VALUE=DATE:20270125
+DTEND;VALUE=DATE:20270126
+SUMMARY:⏰ 한국장학재단 학자금지원구간 산정을 위한 대
+ 출신청 기간 마감 — 2027학년도 1학기 대학원 선한인재
+ 장학생(경제사정곤란자-생활비) 신청 안내(~3/5까지)
+DESCRIPTION:AI협동과정 공지 · 2027학년도 1학기 대학원 선한
+ 인재장학생(경제사정곤란자-생활비) 신청 안내(~3/5까지)
+ \nhttps://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?boa
+ rd_mode=VIEW&bid=18716
+URL:https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?bo
+ ard_mode=VIEW&bid=18716
+CATEGORIES:AI협동과정 공지
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:⏰ 한국장학재단 학자금지원구간 산정을 위한 
+ 대출신청 기간 마감
 TRIGGER:-P1D
 END:VALARM
 END:VEVENT
@@ -986,6 +1048,28 @@ TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:⏰ 복학(복귀) · 신청기간 마감
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:gses-gsai-18716-20270305T0900@gses-notice-bot
+DTSTAMP:20261230T020144Z
+DTSTART:20270305T083000Z
+DTEND:20270305T090000Z
+SUMMARY:⏰ mySNU 포털 장학금신청 마감 — 2027학년도 1학기 
+ 대학원 선한인재장학생(경제사정곤란자-생활비) 신청 
+ 안내(~3/5까지)
+DESCRIPTION:AI협동과정 공지 · 2027학년도 1학기 대학원 선한
+ 인재장학생(경제사정곤란자-생활비) 신청 안내(~3/5까지)
+ \nhttps://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?boa
+ rd_mode=VIEW&bid=18716
+URL:https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?bo
+ ard_mode=VIEW&bid=18716
+CATEGORIES:AI협동과정 공지
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:⏰ mySNU 포털 장학금신청 마감
 TRIGGER:-P1D
 END:VALARM
 END:VEVENT

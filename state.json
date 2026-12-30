@@ -76,7 +76,7 @@
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-12-07",
       "event_rules": 5,
-      "rescan": 0
+      "followups": 3
     },
     "snuai-75": {
       "board": "snuai",
@@ -91,13 +91,13 @@
           "has_time": false
         }
       ],
-      "rules": 10,
+      "rules": 11,
       "event_rules": 5,
-      "checked_at": "2026-12-24T20:44:35+09:00",
+      "checked_at": "2026-12-30T11:01:44+09:00",
       "reminded": [
         "2026-12-23T23:59+09:00|1"
       ],
-      "rescan": 0
+      "followups": 3
     },
     "snuai-74": {
       "board": "snuai_contract",
@@ -106,7 +106,8 @@
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-12-04",
       "event_rules": 5,
-      "rescan": 0
+      "rescan": 1,
+      "detail_failures": 1
     },
     "snuai-73": {
       "board": "snuai_contract",
@@ -143,6 +144,23 @@
       "category": null,
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-08-25"
+    },
+    "6362": {
+      "board": "news",
+      "title": "환경대학원 박사후연구원(인구감소,도시쇠퇴,지방소멸 분야) 채용 공고",
+      "category": "대학원 기타",
+      "first_seen": "2026-12-30T11:01:44+09:00",
+      "posted": "2026-12-30",
+      "deadlines": [
+        {
+          "at": "2027-01-06T09:00+09:00",
+          "label": "접수기간",
+          "has_time": true
+        }
+      ],
+      "rules": 11,
+      "event_rules": 5,
+      "checked_at": "2026-12-30T11:01:44+09:00"
     },
     "6360": {
       "board": "notice",
@@ -266,7 +284,7 @@
       ],
       "rules": 11,
       "event_rules": 5,
-      "checked_at": "2026-12-30T06:23:17+09:00",
+      "checked_at": "2026-12-30T11:01:44+09:00",
       "followups": 3,
       "reminded": [
         "2026-12-31T23:59+09:00|1"
@@ -495,7 +513,7 @@
       "first_seen": "2026-12-07T10:56:44+09:00",
       "posted": "2026-12-07",
       "event_rules": 5,
-      "rescan": 0
+      "followups": 3
     },
     "6341": {
       "board": "news",
@@ -510,13 +528,13 @@
           "has_time": true
         }
       ],
-      "rules": 10,
+      "rules": 11,
       "event_rules": 5,
-      "checked_at": "2026-12-25T03:59:05+09:00",
+      "checked_at": "2026-12-30T11:01:44+09:00",
       "reminded": [
         "2026-12-21T18:00+09:00|1"
       ],
-      "rescan": 0
+      "followups": 3
     },
     "6339": {
       "board": "notice",
@@ -2210,6 +2228,48 @@
       "first_seen": "2026-11-05T18:28:45+09:00",
       "posted": "2021-09-08"
     },
+    "gsai-18716": {
+      "board": "gsai",
+      "title": "2027학년도 1학기 대학원 선한인재장학생(경제사정곤란자-생활비) 신청 안내(~3/5까지)",
+      "category": "장학/국제",
+      "first_seen": "2026-12-30T11:01:44+09:00",
+      "posted": "2026-12-30",
+      "deadlines": [
+        {
+          "at": "2027-01-25T23:59+09:00",
+          "label": "한국장학재단 학자금지원구간 산정을 위한 대출신청 기간",
+          "has_time": false
+        },
+        {
+          "at": "2027-03-05T18:00+09:00",
+          "label": "mySNU 포털 장학금신청",
+          "has_time": true
+        }
+      ],
+      "rules": 11,
+      "event_rules": 5,
+      "checked_at": "2026-12-30T11:01:44+09:00"
+    },
+    "gsai-18712": {
+      "board": "gsai",
+      "title": "2026년 외국인 유학생 한국어능력시험(TOPIK) II 응시료 지원 안내",
+      "category": "장학/국제",
+      "first_seen": "2026-12-30T11:01:44+09:00",
+      "posted": "2026-12-30",
+      "deadlines": [
+        {
+          "at": "2026-12-31T23:59+09:00",
+          "label": "신청방법",
+          "has_time": false
+        }
+      ],
+      "rules": 11,
+      "event_rules": 5,
+      "checked_at": "2026-12-30T11:01:44+09:00",
+      "reminded": [
+        "2026-12-31T23:59+09:00|1"
+      ]
+    },
     "gsai-18706": {
       "board": "gsai",
       "title": "AI대학원 신설에 따른 소속 변경 신청 안내(1차)_1.18까지",
@@ -2377,7 +2437,7 @@
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-12-04",
       "event_rules": 5,
-      "rescan": 0
+      "followups": 3
     },
     "gsai-18642": {
       "board": "gsai",
@@ -2386,7 +2446,7 @@
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-12-03",
       "event_rules": 5,
-      "rescan": 0
+      "followups": 3
     },
     "gsai-18635": {
       "board": "gsai",
@@ -2702,5 +2762,5 @@
     "events": 5
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-30T08:26:37+09:00"
+  "updated_at": "2026-12-30T11:01:44+09:00"
 }
