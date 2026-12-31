@@ -858,8 +858,8 @@
       "first_seen": "2026-11-17T18:04:27+09:00",
       "posted": "2026-11-17",
       "event_rules": 5,
-      "checked_at": "2026-12-25T23:55:48+09:00",
-      "rescan": 0
+      "checked_at": "2026-12-31T09:38:02+09:00",
+      "followups": 3
     },
     "6317": {
       "board": "seminars",
@@ -868,8 +868,8 @@
       "first_seen": "2026-11-17T18:04:27+09:00",
       "posted": "2026-11-17",
       "event_rules": 5,
-      "checked_at": "2026-12-25T23:55:48+09:00",
-      "rescan": 0
+      "checked_at": "2026-12-31T09:38:02+09:00",
+      "followups": 3
     },
     "6316": {
       "board": "news",
@@ -884,13 +884,13 @@
           "has_time": false
         }
       ],
-      "rules": 10,
-      "checked_at": "2026-12-25T23:55:48+09:00",
+      "rules": 11,
+      "checked_at": "2026-12-31T09:38:02+09:00",
       "event_rules": 5,
       "reminded": [
         "2026-12-18T23:59+09:00|1"
       ],
-      "rescan": 0
+      "followups": 3
     },
     "6315": {
       "board": "notice",
@@ -899,8 +899,8 @@
       "first_seen": "2026-11-17T13:39:37+09:00",
       "posted": "2026-11-17",
       "event_rules": 5,
-      "checked_at": "2026-12-25T23:55:48+09:00",
-      "rescan": 0
+      "checked_at": "2026-12-31T09:38:02+09:00",
+      "followups": 3
     },
     "6314": {
       "board": "seminars",
@@ -909,8 +909,8 @@
       "first_seen": "2026-11-16T16:12:04+09:00",
       "posted": "2026-11-16",
       "event_rules": 5,
-      "checked_at": "2026-12-26T00:09:49+09:00",
-      "rescan": 0
+      "checked_at": "2026-12-31T09:38:02+09:00",
+      "followups": 3
     },
     "6313": {
       "board": "seminars",
@@ -920,8 +920,8 @@
       "posted": "2026-11-16",
       "full_title": "[환경대학원 제262차 콜로키움] Seeing Walkable Cities Through Street View Images and AI: Why, What, How, and For Whom?",
       "event_rules": 5,
-      "checked_at": "2026-12-26T00:09:49+09:00",
-      "rescan": 0
+      "checked_at": "2026-12-31T09:38:02+09:00",
+      "followups": 3
     },
     "6312": {
       "board": "notice",
@@ -2561,9 +2561,9 @@
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-11-17",
       "event_rules": 5,
-      "rules": 10,
-      "checked_at": "2026-12-25T23:55:48+09:00",
-      "rescan": 0
+      "rules": 11,
+      "checked_at": "2026-12-31T09:38:02+09:00",
+      "followups": 3
     },
     "gsai-18601": {
       "board": "gsai",
@@ -2572,8 +2572,8 @@
       "first_seen": "2026-12-10T11:16:34+09:00",
       "posted": "2026-11-16",
       "event_rules": 5,
-      "checked_at": "2026-12-25T23:55:48+09:00",
-      "rescan": 0
+      "checked_at": "2026-12-31T09:38:02+09:00",
+      "followups": 3
     },
     "gsai-18590": {
       "board": "gsai",
@@ -2739,5 +2739,5 @@
     "events": 5
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-31T08:49:06+09:00"
+  "updated_at": "2026-12-31T09:38:02+09:00"
 }
