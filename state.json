@@ -24,6 +24,23 @@
     }
   },
   "seen": {
+    "snuai-79": {
+      "board": "snuai",
+      "title": "[해양시스템공학연구소] 2027년 상반기 한화오션-서울대 산학장학생 모집 안내",
+      "category": null,
+      "first_seen": "2026-12-31T15:54:50+09:00",
+      "posted": "2026-12-31",
+      "deadlines": [
+        {
+          "at": "2027-01-10T23:59+09:00",
+          "label": "신청 기한",
+          "has_time": true
+        }
+      ],
+      "rules": 11,
+      "event_rules": 5,
+      "checked_at": "2026-12-31T15:54:50+09:00"
+    },
     "snuai-78": {
       "board": "snuai",
       "title": "2027학년도 1학기 신입생 등 신규 구성원 S-CARD 배부 계획 및 발급 안내",
@@ -159,7 +176,8 @@
       ],
       "rules": 11,
       "event_rules": 5,
-      "checked_at": "2026-12-30T11:01:44+09:00"
+      "checked_at": "2026-12-31T15:54:50+09:00",
+      "followups": 1
     },
     "6360": {
       "board": "notice",
@@ -195,7 +213,7 @@
       "first_seen": "2026-12-23T16:06:04+09:00",
       "posted": "2026-12-23",
       "event_rules": 5,
-      "followups": 2
+      "followups": 3
     },
     "6357": {
       "board": "notice",
@@ -283,7 +301,7 @@
       ],
       "rules": 11,
       "event_rules": 5,
-      "checked_at": "2026-12-31T08:49:06+09:00",
+      "checked_at": "2026-12-31T15:54:50+09:00",
       "followups": 3,
       "reminded": [
         "2026-12-31T23:59+09:00|1"
@@ -2237,7 +2255,8 @@
       ],
       "rules": 11,
       "event_rules": 5,
-      "checked_at": "2026-12-30T11:01:44+09:00"
+      "checked_at": "2026-12-31T15:54:50+09:00",
+      "followups": 1
     },
     "gsai-18712": {
       "board": "gsai",
@@ -2254,10 +2273,11 @@
       ],
       "rules": 11,
       "event_rules": 5,
-      "checked_at": "2026-12-31T08:49:06+09:00",
+      "checked_at": "2026-12-31T15:54:50+09:00",
       "reminded": [
         "2026-12-31T23:59+09:00|1"
-      ]
+      ],
+      "followups": 1
     },
     "gsai-18706": {
       "board": "gsai",
@@ -2739,5 +2759,5 @@
     "events": 5
   },
   "created_at": "2026-11-05T18:28:45+09:00",
-  "updated_at": "2026-12-31T09:38:02+09:00"
+  "updated_at": "2026-12-31T15:54:50+09:00"
 }
