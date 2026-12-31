@@ -1,11 +1,9 @@
 # 서울대학교 환경대학원·AI협동과정·AI대학원 일정
 
-## ⏰ 다가오는 마감 27건
+## ⏰ 다가오는 마감 25건
 
 | 마감 | 내용 | 공지 | 게시판 |
 |---|---|---|---|
-| **12.31 (목)** | 신청방법 | [2026년 외국인 유학생 한국어능력시험(TOPIK) II 응시료 지원 안내](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18712) | AI협동과정 공지 |
-| **12.31 (목)** | 공모기간 | [2026년 SNU 연구실 안전 동영상 공모전 안내](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6353) | 공지사항 |
 | **01.04 (월)** | 저소득증빙서류 제출 필요 | [2027학년도 1학기 대학원생 교내장학금 신청 안내(12.11/18시까지)](https://gsai.snu.ac.kr/category/board-89-GN-XLpzHDEo-20220216190236/?board_mode=VIEW&bid=18615) | AI협동과정 공지 |
 | **01.05 (화)** | 접수기간 | [2027학년도 제1학기 특별수강생 선발계획 알림](https://gses.snu.ac.kr/news/notice/notice?md=v&bbsidx=6355) | 공지사항 |
 | **01.06 (수) 09:00** | 접수기간 | [환경대학원 박사후연구원(인구감소,도시쇠퇴,지방소멸 분야) 채용 공고](https://gses.snu.ac.kr/news/notice/news?md=v&bbsidx=6362) | 새소식 |
